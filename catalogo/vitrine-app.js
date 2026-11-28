@@ -80,7 +80,7 @@
     '.va-top{margin:14px 16px 0;border-radius:18px;background:#F2F2F4;color:#1c1826;padding:16px 0 14px;overflow:hidden}.va-top h2 svg{color:var(--brand)}.va-top h2 small{color:#6b6577}',
     '.va-top h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:17px;margin:0 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.va-top h2 span{display:flex;align-items:center;gap:6px}.va-top h2 small{font-size:12px;font-weight:600;opacity:.85}',
     '.va-top .va-rank{padding:2px 16px 4px;scroll-padding:0 16px}',
-    '.va-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '.va-grade,.va-grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
     '.va-card{border:0;background:#fff;padding:0;text-align:left;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--brand);color:#111827;display:flex;flex-direction:column}',
     '.va-card .ft{position:relative;aspect-ratio:1;min-height:0;flex:0 0 auto;overflow:hidden;background:#fff}.va-card .ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.va-card .ft.inteira img{object-fit:contain;padding:8%;box-sizing:border-box}',
     // iPad/iPhone antigo (Safari < 15): sem suporte a proporcao por CSS a foto ficava com altura zero e o cartao sem imagem.
@@ -217,7 +217,7 @@
     '.va-top{margin:22px 32px 0;padding:22px 0 18px}.va-top h2{font-size:22px;margin:0 24px 14px}.va-top .va-rank{padding:2px 24px 4px}',
     '.va-sec{padding:28px 32px 6px}.va-sec h2{font-size:22px}',
     '.va-rank{grid-auto-columns:220px;gap:14px}',
-    '.va-grade{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}',
+    '.va-grade,.va-grade2{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}',
     '.va-card{transition:transform .15s,box-shadow .2s}.va-card:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--brand),0 10px 24px rgba(0,0,0,.08)}',
     '.va-card .nm{font-size:14px}.va-card .pr{font-size:16.5px}.va-card .bt{padding:10px;font-size:13.5px}.va-card .bt:hover{background:var(--brand);color:#fff}',
     '.va-tab{display:none!important}',
@@ -283,15 +283,24 @@
   function desconto(p) { if (!X.temOferta(p)) return 0; var d = Math.round((1 - X.preco(p) / Number(p.originalPrice)) * 100); return d > 0 && d <= 85 ? d : 0; }
   function provas(p) { return (contagem && contagem[p.id]) || 0; }
   function maisProvados() {
-    var l = X.catalog.filter(function (p) { return p.img; });
+    var l = X.catalog.filter(function (p) { return p.img && !ehLente(p); });
     if (contagem) l = l.filter(provas).sort(function (a, b) { return provas(b) - provas(a); });
     return l.slice(0, 10);
   }
-  function novidades() { return X.catalog.filter(function (p) { return p.img; }).slice().sort(function (a, b) { return (a.createdAt < b.createdAt) ? 1 : -1; }).slice(0, 10); }
-  function promo() { return X.catalog.filter(function (p) { return p.img && desconto(p); }).sort(function (a, b) { return desconto(b) - desconto(a); }).slice(0, 10); }
+  function novidades() { return X.catalog.filter(function (p) { return p.img && !ehLente(p); }).slice().sort(function (a, b) { return (a.createdAt < b.createdAt) ? 1 : -1; }).slice(0, 10); }
+  function promo() { return X.catalog.filter(function (p) { return p.img && desconto(p) && !ehLente(p); }).sort(function (a, b) { return desconto(b) - desconto(a); }).slice(0, 10); }
+  // 28/11/2026 (Lucas): lente (categoria "Lentes…" ou produto que começa com "Lente") não entra no meio das armações:
+  // no início fica numa seção própria "Lentes", sem botão Provar. Na categoria Lentes ou na busca aparece normal.
+  function ehLente(p) {
+    if ((p.cats || [p.cat]).some(function (c) { return /^lentes?\b/.test(norm(c)); })) return true;
+    var n = norm(p.name); return /^lentes?\b/.test(n) && !/oculos|armac/.test(n);
+  }
+  function inicio() { return !estado.cat && !norm(estado.q); }
+  function lentes() { return X.catalog.filter(ehLente); }
   function lista() {
     var q = norm(estado.q);
     return X.catalog.filter(function (p) {
+      if (!estado.cat && !q && ehLente(p)) return false;
       if (estado.cat === '__promo') { if (!desconto(p)) return false; }
       else if (estado.cat === '__novos') { if (novidades().indexOf(p) < 0) return false; }
       else if (estado.cat === '__alta') { if (maisProvados().indexOf(p) < 0) return false; }
@@ -318,7 +327,7 @@
       (i != null ? '<span class="pos">#' + (i + 1) + '</span>' : '') + (d ? '<span class="off">-' + d + '%</span>' : '') +
       (n >= 3 && !_SEM_PROV ? '<span class="fire">' + IC.trend + ' ' + n + ' provaram</span>' : '') + '</div>' +
       '<div class="in"><div class="nm">' + esc(p.name) + '</div><div class="pr">' + X.brl(X.preco(p)) + (d ? '<span class="de">' + X.brl(p.originalPrice) + '</span>' : '') + '</div>' +
-      (_SEM_PROV ? '<span class="bt">Ver peça</span>' : '<span class="bt" data-provar="' + esc(p.id) + '">' + IC.spark + ' ' + (X.ehKit(p) ? 'Ver o kit' : 'Provar') + '</span>') + '</div></button>';
+      (ehLente(p) ? '<span class="bt">Ver lente</span>' : _SEM_PROV ? '<span class="bt">Ver peça</span>' : '<span class="bt" data-provar="' + esc(p.id) + '">' + IC.spark + ' ' + (X.ehKit(p) ? 'Ver o kit' : 'Provar') + '</span>') + '</div></button>';
   }
 
   function slides() {
@@ -397,7 +406,8 @@
       '<div class="va-stories" data-bl="categorias"></div>' +
       _tx('<div class="va-busca" data-bl="busca"><input type="search" placeholder="' + esc(texto('busca', 'Buscar armação')) + '" aria-label="Buscar armação" autocomplete="off"><div class="va-chips"></div></div>') +
       '<div class="va-top" data-bl="top"><h2><span>' + IC.trend + ' Top 10 mais provados</span><small>últimos 30 dias</small></h2><div class="va-rank"></div></div>' +
-      '<div class="va-sec" data-bl="grade"><h2><span class="va-tit">Todas</span><small class="va-n"></small></h2><div class="va-grade"></div></div>' +
+      '<div class="va-sec" data-bl="grade"><h2><span class="va-tit">Todas</span><small class="va-n"></small></h2><div class="va-grade"></div>' +
+      '<div class="va-lentes" hidden><h2 style="margin-top:22px"><span>Lentes</span><small class="va-ln"></small></h2><div class="va-grade2"></div></div></div>' +
       '</div>' +
       '<nav class="va-tab' + (ig ? ' c4' : '') + '"><a class="on" data-acao="inicio">' + IC.home + 'Início</a><a data-acao="busca">' + IC.busca + 'Buscar</a>' +
         (ig ? '<a class="ig" href="' + esc(ig) + '" target="_blank" rel="noopener"><i>' + IC.insta + '</i>Instagram</a>' : '') +
@@ -467,6 +477,8 @@
   }
   function pintaGrade() {
     var l = lista();
+    var lz = inicio() ? lentes() : [], bl = root.querySelector('.va-lentes');
+    if (bl) { bl.hidden = !lz.length; bl.querySelector('.va-grade2').innerHTML = lz.map(function (p) { return card(p); }).join(''); bl.querySelector('.va-ln').textContent = lz.length + (lz.length === 1 ? ' item' : ' itens'); }
     root.querySelector('.va-grade').innerHTML = l.length ? l.map(function (p) { return card(p); }).join('') : _tx('<p class="va-vazio">Nenhuma armação encontrada.</p>');
     root.querySelector('.va-n').textContent = l.length + (l.length === 1 ? ' item' : ' itens');
     root.querySelector('.va-tit').textContent = titulo();
