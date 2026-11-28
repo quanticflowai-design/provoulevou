@@ -1379,7 +1379,18 @@
       (!termo || textoBusca(p.name).includes(termo)) &&
       (!slugFixa || !p.unit || slugUnidade(p.unit) === slugFixa)
     ).sort((a, b) => Number(b.featured) - Number(a.featured) || (a.position - b.position));
-    visiveis.forEach(p => {
+    // 28/11/2026 (Lucas): no início, lente sai da grade das armações e vai para a seção "Lentes" logo abaixo.
+    const ehLente = p => (p.cats || [p.cat]).some(c => /^lentes?\b/.test(semAcento(c))) || (/^lentes?\b/.test(semAcento(p.name)) && !/oculos|armac/.test(semAcento(p.name)));
+    const naHome = !catFiltro && !termo;
+    const lentesHome = naHome ? visiveis.filter(ehLente) : [];
+    if (naHome) for (let i = visiveis.length - 1; i >= 0; i--) if (ehLente(visiveis[i])) visiveis.splice(i, 1);
+    let secLentes = $('#catalog-lentes');
+    if (!secLentes) { secLentes = document.createElement('section'); secLentes.id = 'catalog-lentes'; secLentes.className = 'catalog-lentes';
+      const h = document.createElement('h2'); h.className = 'app-sec-tit'; h.textContent = 'Lentes'; h.style.margin = '24px 0 12px';
+      const g = document.createElement('div'); g.className = grid.className; g.id = 'catalog-lentes-grid'; secLentes.append(h, g); grid.parentNode.insertBefore(secLentes, grid.nextSibling); }
+    const gridLentes = $('#catalog-lentes-grid'); gridLentes.innerHTML = ''; secLentes.hidden = !lentesHome.length;
+    [...visiveis, ...lentesHome].forEach(p => {
+      const destino = lentesHome.includes(p) ? gridLentes : grid;
       // DOM seguro: nome do produto vem do lojista, nunca concatenar em HTML.
       const card = document.createElement('div');
       card.className = 'prod-card';
@@ -1396,6 +1407,7 @@
       precos.appendChild(preco);
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'pc-try'; btn.textContent = layoutApp() ? 'Provar' : 'Provar virtualmente';
+      if (ehLente(p)) btn.hidden = true;   // lente não se prova no rosto
       if (p.featured) {
         const selo = document.createElement('span'); selo.className = 'product-badge'; selo.textContent = 'Destaque'; body.appendChild(selo);
       }
@@ -1432,7 +1444,7 @@
       });
       // Resto do card abre a página do produto (detalhe e compra).
       card.addEventListener('click', () => openProduct(p));
-      grid.appendChild(card);
+      destino.appendChild(card);
     });
     // "Seu catálogo está vazio" só depois que o servidor respondeu: antes disso
     // não se sabe se está vazio ou ainda carregando.
