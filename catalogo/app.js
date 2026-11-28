@@ -1921,7 +1921,10 @@
   function renderAdminCategorias() {
     const box = $('#admin-categorias-opcoes');
     if (!box) return;
-    const todas = normalizaCategorias(categoriasDaLoja(true).concat(adminCategoriasSelecionadas), MAX_CATS_LOJA);
+    // 28/11/2026: os blocos fixos do tema (ex.: Óticas Original: Armações, Óculos de Sol, Lentes) aparecem como opção no cadastro
+    const fixas = ((storeRow && storeRow.tema && Array.isArray(storeRow.tema.catsFixas)) ? storeRow.tema.catsFixas : [])
+      .map(c => c && (typeof c.cat === 'string' ? c.cat : c.nome)).filter(c => c && String(c).indexOf('__') !== 0);
+    const todas = normalizaCategorias(categoriasDaLoja(true).concat(fixas, adminCategoriasSelecionadas), MAX_CATS_LOJA);
     const ehSel = c => adminCategoriasSelecionadas.some(s => s.localeCompare(c, 'pt-BR', { sensitivity: 'base' }) === 0);
     // marcadas primeiro: com 30+ categorias a recém-criada sumia lá no fim da lista
     const disponiveis = todas.filter(ehSel).concat(todas.filter(c => !ehSel(c)));
