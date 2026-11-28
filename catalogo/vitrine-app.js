@@ -80,7 +80,7 @@
     '.va-top{margin:14px 16px 0;border-radius:18px;background:#F2F2F4;color:#1c1826;padding:16px 0 14px;overflow:hidden}.va-top h2 svg{color:var(--brand)}.va-top h2 small{color:#6b6577}',
     '.va-top h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:17px;margin:0 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.va-top h2 span{display:flex;align-items:center;gap:6px}.va-top h2 small{font-size:12px;font-weight:600;opacity:.85}',
     '.va-top .va-rank{padding:2px 16px 4px;scroll-padding:0 16px}',
-    '.va-grade,.va-grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '.va-grade,.va-grade2,.va-grade3{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
     '.va-card{border:0;background:#fff;padding:0;text-align:left;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--brand);color:#111827;display:flex;flex-direction:column}',
     '.va-card .ft{position:relative;aspect-ratio:1;min-height:0;flex:0 0 auto;overflow:hidden;background:#fff}.va-card .ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.va-card .ft.inteira img{object-fit:contain;padding:8%;box-sizing:border-box}',
     // iPad/iPhone antigo (Safari < 15): sem suporte a proporcao por CSS a foto ficava com altura zero e o cartao sem imagem.
@@ -217,7 +217,7 @@
     '.va-top{margin:22px 32px 0;padding:22px 0 18px}.va-top h2{font-size:22px;margin:0 24px 14px}.va-top .va-rank{padding:2px 24px 4px}',
     '.va-sec{padding:28px 32px 6px}.va-sec h2{font-size:22px}',
     '.va-rank{grid-auto-columns:220px;gap:14px}',
-    '.va-grade,.va-grade2{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}',
+    '.va-grade,.va-grade2,.va-grade3{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}',
     '.va-card{transition:transform .15s,box-shadow .2s}.va-card:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--brand),0 10px 24px rgba(0,0,0,.08)}',
     '.va-card .nm{font-size:14px}.va-card .pr{font-size:16.5px}.va-card .bt{padding:10px;font-size:13.5px}.va-card .bt:hover{background:var(--brand);color:#fff}',
     '.va-tab{display:none!important}',
@@ -296,15 +296,25 @@
     var n = norm(p.name); return /^lentes?\b/.test(n) && !/oculos|armac/.test(n);
   }
   function inicio() { return !estado.cat && !norm(estado.q); }
+  // 28/11/2026 (Lucas, Óticas Original): loja com bloco fixo "Óculos de Sol" ganha a seção Óculos de Sol no início
+  // (antes de Lentes) e os blocos Óculos de Sol / Lentes / Armações filtram pelo tipo, mesmo com outro nome de categoria.
+  function ehSol(p) { return (p.cats || [p.cat]).some(function (c) { return /^(oculos (de )?sol|oculos solar(es)?|solar(es)?|sol)$/.test(norm(c)); }); }
+  function catSol(c) { return /^(oculos (de )?sol|oculos solar(es)?|solar(es)?|sol)$/.test(norm(c)); }
+  function catLente(c) { return /^lentes?\b/.test(norm(c)); }
+  function catArm(c) { return /^armac(ao|oes)$/.test(norm(c)); }
+  function temSolFixa() { return catsFixas().some(function (c) { return catSol(typeof c.cat === 'string' ? c.cat : c.nome); }); }
+  function solares() { return X.catalog.filter(function (p) { return ehSol(p) && !ehLente(p); }); }
   function lentes() { return X.catalog.filter(ehLente); }
   function lista() {
     var q = norm(estado.q);
     return X.catalog.filter(function (p) {
-      if (!estado.cat && !q && ehLente(p)) return false;
+      if (!estado.cat && !q && (ehLente(p) || (temSolFixa() && ehSol(p)))) return false;
       if (estado.cat === '__promo') { if (!desconto(p)) return false; }
       else if (estado.cat === '__novos') { if (novidades().indexOf(p) < 0) return false; }
       else if (estado.cat === '__alta') { if (maisProvados().indexOf(p) < 0) return false; }
-      else if (estado.cat && !X.temCat(p, estado.cat)) return false;
+      else if (estado.cat && !X.temCat(p, estado.cat) &&
+        !(catSol(estado.cat) && ehSol(p)) && !(catLente(estado.cat) && ehLente(p)) &&
+        !(catArm(estado.cat) && !ehSol(p) && !ehLente(p) && !X.catalog.some(function (x) { return X.temCat(x, estado.cat); }))) return false;
       return !q || norm(p.name).indexOf(q) >= 0 || (p.cats || []).some(function (c) { return norm(c).indexOf(q) >= 0; });
     });
   }
@@ -407,6 +417,7 @@
       _tx('<div class="va-busca" data-bl="busca"><input type="search" placeholder="' + esc(texto('busca', 'Buscar armação')) + '" aria-label="Buscar armação" autocomplete="off"><div class="va-chips"></div></div>') +
       '<div class="va-top" data-bl="top"><h2><span>' + IC.trend + ' Top 10 mais provados</span><small>últimos 30 dias</small></h2><div class="va-rank"></div></div>' +
       '<div class="va-sec" data-bl="grade"><h2><span class="va-tit">Todas</span><small class="va-n"></small></h2><div class="va-grade"></div>' +
+      '<div class="va-sol" hidden><h2 style="margin-top:22px"><span>Óculos de Sol</span><small class="va-sn"></small></h2><div class="va-grade3"></div></div>' +
       '<div class="va-lentes" hidden><h2 style="margin-top:22px"><span>Lentes</span><small class="va-ln"></small></h2><div class="va-grade2"></div></div></div>' +
       '</div>' +
       '<nav class="va-tab' + (ig ? ' c4' : '') + '"><a class="on" data-acao="inicio">' + IC.home + 'Início</a><a data-acao="busca">' + IC.busca + 'Buscar</a>' +
@@ -477,6 +488,8 @@
   }
   function pintaGrade() {
     var l = lista();
+    var sz = inicio() && temSolFixa() ? solares() : [], bs = root.querySelector('.va-sol');
+    if (bs) { bs.hidden = !sz.length; bs.querySelector('.va-grade3').innerHTML = sz.map(function (p) { return card(p); }).join(''); bs.querySelector('.va-sn').textContent = sz.length + (sz.length === 1 ? ' item' : ' itens'); }
     var lz = inicio() ? lentes() : [], bl = root.querySelector('.va-lentes');
     if (bl) { bl.hidden = !lz.length; bl.querySelector('.va-grade2').innerHTML = lz.map(function (p) { return card(p); }).join(''); bl.querySelector('.va-ln').textContent = lz.length + (lz.length === 1 ? ' item' : ' itens'); }
     root.querySelector('.va-grade').innerHTML = l.length ? l.map(function (p) { return card(p); }).join('') : _tx('<p class="va-vazio">Nenhuma armação encontrada.</p>');
