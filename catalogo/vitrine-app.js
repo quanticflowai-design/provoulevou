@@ -134,7 +134,7 @@
     '.vp-selo-pv{position:absolute;right:12px;top:12px;width:88px;height:88px;z-index:3;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 3px 10px rgba(0,0,0,.22));animation:va-tremida 3s infinite}',
     '.vp-selo-pv img{width:100%;height:100%;object-fit:contain;padding:0!important;background:none!important}',
     '@media(min-width:900px){.va-selo{width:46px;height:46px}.vp-selo-pv{width:88px;height:88px;right:18px;top:18px}}',
-    '.va-gear{display:none!important;position:absolute;left:54px;top:12px}html.is-lojista .va-gear{display:flex!important}.va-ico.va-gear svg,.va-ico.va-gear svg.i{width:19px;height:19px}body.va-ed .va-gear{display:none!important}',
+    '.va-gear{display:none!important;position:absolute;left:50px;top:calc(50% - 21px)}html.is-lojista .va-gear{display:flex!important}.va-ico.va-gear svg,.va-ico.va-gear svg.i{width:19px;height:19px}body.va-ed .va-gear{display:none!important}',
     '.va-head{position:relative}body.va-ed .va-marca{cursor:pointer;outline:2px dashed var(--brand);outline-offset:4px;border-radius:10px}',
     'body.va-ed .va-head{padding-bottom:34px}body.va-ed .va-marca:after{content:"Toque no logo para mudar o tamanho";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;font-weight:700;line-height:1;color:#fff;background:#111;padding:5px 10px;border-radius:999px;white-space:nowrap}',
     '.va-logo-tam{position:absolute;left:50%;top:100%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 10px 24px rgba(0,0,0,.25);font:700 12px "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap}',
