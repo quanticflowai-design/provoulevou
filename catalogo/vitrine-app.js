@@ -590,8 +590,7 @@
       '<div class="ok2"><button type="button" data-acao="ed-bn-form-x">Cancelar</button><button type="button" class="pri" data-acao="ed-bn-form-ok">Usar este banner</button></div></div>' : '';
     return '<div class="cab"><b>Seus banners</b><span>' + ED.sl.length + ' de 8</span></div>' +
       '<div class="lista">' + lista + '</div>' +
-      '<div class="add"><button type="button" data-acao="ed-bn-img"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Imagem</button><button type="button" data-acao="ed-bn-txt"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Texto</button>' +
-      '<span class="alt">Altura <button type="button" data-acao="ed-bn-prop" data-v=""' + (ED.prop ? '' : ' class="on"') + '>Baixo</button><button type="button" data-acao="ed-bn-prop" data-v="2/1"' + (ED.prop === '2/1' ? ' class="on"' : '') + '>Alto</button></span></div>' +
+      '<div class="add"><button type="button" data-acao="ed-bn-img"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Imagem</button><button type="button" data-acao="ed-bn-txt"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Texto</button>' + '</div>' +
       form + '<p class="dica">Imagem ideal: ' + (ED.prop === '2/1' ? '1800 × 900' : '1800 × 600') + ' px. Deixe o texto no centro da arte.</p>';
   }
   function repintaBanner() {
