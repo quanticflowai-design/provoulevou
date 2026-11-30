@@ -279,6 +279,17 @@
     'body.va-ed .va-ed-sel{outline:2px solid #005bd3;outline-offset:4px;border-radius:12px}',
     'body.va-ed .va-blocos > [data-bl]{cursor:pointer;transition:outline-color .15s}body.va-ed .va-blocos > [data-bl]:hover:not(.va-ed-sel){outline:1px dashed #8a8a8a;outline-offset:4px;border-radius:12px}',
     'body.va-ed .va-head{padding-bottom:10px}body.va-ed .va-marca:after{content:none}body.va-ed .va-marca{outline:none}',
+    // 30/11 v3: gaveta do item (embaixo, só aberta com item escolhido)
+    '.va-ed-painel{top:auto!important;left:50%!important;right:auto!important;bottom:0!important;width:min(560px,100%)!important;max-height:58vh!important;transform:translate(-50%,105%);transition:transform .22s ease;border-right:0!important;border-radius:18px 18px 0 0!important;box-shadow:0 -10px 34px rgba(0,0,0,.25)!important;display:flex;flex-direction:column;overflow:hidden!important}',
+    '.va-ed-painel.on{transform:translate(-50%,0)}.va-ed-painel .pn-puxa{display:none!important}',
+    'body.va-ed{padding-left:0!important;padding-bottom:0!important}body.va-ed.va-ed-aberto{padding-bottom:60vh!important}',
+    '.pn-cab2{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;border-bottom:1px solid #eee}.pn-cab2 b{flex:1;font-size:15px;font-weight:700}.pn-cab2 b small{font-weight:500;color:#8a8a8a;font-size:12px}',
+    '.pn-pronto{height:34px;border:0;border-radius:9px;padding:0 16px;background:#303030;color:#fff;font:600 13.5px/1 Inter,system-ui,sans-serif;cursor:pointer}',
+    '.va-ed-painel .pn-in{flex:1;overflow-y:auto;padding:14px}',
+    '.pn-pe{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fafafa}',
+    '.pn-pe button{height:38px;border:0;border-radius:9px;background:#fff;color:#303030;font:600 12.5px/1 Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;box-shadow:0 -1px 0 0 #b5b5b5 inset,0 0 0 1px rgba(0,0,0,.1) inset}.pn-pe button:disabled{opacity:.35;cursor:default}.pn-pe svg{width:15px;height:15px}',
+    '.va-ed-bar .dica{font-weight:500;font-size:12.5px;color:#616161;text-align:center;display:block!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+    'body.va-ed .va-blocos > [data-bl]{outline:1px dashed rgba(128,128,128,.55);outline-offset:3px;border-radius:12px}body.va-ed .va-blocos > [data-bl].va-ed-sel{outline:2.5px solid #005bd3;outline-offset:3px}',
     // editor de banners dentro do painel
     '.va-ed-painel .va-bned{display:block;margin:0;padding:0 4px;border:0;background:none;font-weight:400;color:#303030}',
     '.va-ed-painel .va-bned .cab{margin:0 0 8px}.va-ed-painel .va-bned .cab b{font-size:13px;font-weight:600}',
@@ -608,52 +619,51 @@
     [].forEach.call(box.querySelectorAll(':scope > [data-bl]'), function (s) { s.classList.toggle('va-ed-sel', s.getAttribute('data-bl') === ED.sel); });
     pintaPainel();
   }
+  // 30/11/2026 (Lucas): "clicar no item e abrir embaixo para editar o item". Sem lista de seções:
+  // o lojista toca na parte da loja e sobe uma gaveta só dela (opções + mover/esconder + Pronto).
+  var PN_DICA = { busca: 'A barra de busca da loja.', top: 'Os 10 produtos mais provados dos últimos 30 dias.', grade: 'A lista com todos os seus produtos.' };
   function pintaPainel() {
     var p = document.getElementById('va-ed-painel'); if (!p || !ED.on) return;
-    var c = cfgBlocos(), h = '';
-    if (!ED.vista) {
-      h = '<div class="pn-cab"><b>Página inicial</b><small>Clique numa seção para editar. As setas mudam a ordem e o olho esconde dos clientes.</small></div><div class="pn-lista">' +
-        c.ordem.map(function (id, k) {
-          var oc = c.ocultos.indexOf(id) >= 0;
-          return '<div class="pn-row' + (ED.sel === id ? ' sel' : '') + (oc ? ' oc' : '') + '" data-acao="ed-sel" data-id="' + id + '">' +
-            '<span class="pn-ic">' + svgPn(PN_IC[id] || PN_IC.grade) + '</span>' +
-            '<span class="pn-nm">' + esc(nomeBloco(id)) + (oc ? '<small>Escondida</small>' : '') + '</span>' +
-            '<span class="pn-bts">' +
-              '<button type="button" data-acao="ed-sobe" data-id="' + id + '" title="Subir"' + (k === 0 ? ' disabled' : '') + '>' + IC.cima + '</button>' +
-              '<button type="button" data-acao="ed-desce" data-id="' + id + '" title="Descer"' + (k === c.ordem.length - 1 ? ' disabled' : '') + '>' + IC.baixo + '</button>' +
-              '<button type="button" data-acao="ed-olho" data-id="' + id + '" title="' + (oc ? 'Mostrar' : 'Esconder') + '">' + (oc ? IC.olhoX : IC.olho) + '</button>' +
-            '</span>' + (PN_OPC[id] ? '<span class="pn-seta">›</span>' : '') + '</div>';
+    var id = ED.sel;
+    p.classList.toggle('on', !!id); document.body.classList.toggle('va-ed-aberto', !!id);
+    if (!id) { p.innerHTML = ''; return; }
+    var c = cfgBlocos(), k = c.ordem.indexOf(id), oc = c.ocultos.indexOf(id) >= 0, h = '';
+    if (id === 'perfil') {
+      var atual = ED.logo != null ? ED.logo : X.escalaLogo();
+      h = '<p class="pn-rot">Tamanho do logo</p><div class="pn-seg">' + TAM_LOGO.map(function (x) {
+        var sel = Math.abs(atual - x[1]) < 0.13 || (x[1] === 0.75 && atual < 0.85) || (x[1] === 1.5 && atual > 1.25);
+        return '<button type="button" class="' + (sel ? 'on' : '') + '" data-acao="ed-logo-tam" data-v="' + x[1] + '">' + x[0] + '</button>';
+      }).join('') + '</div><p class="pn-ajuda" style="margin-top:10px">Para trocar a imagem do logo ou as cores, use a Área do lojista → Aparência.</p>';
+    } else if (id === 'banner') {
+      h = '<div class="va-bned">' + edBannerHTML() + '</div>';
+    } else if (id === 'categorias') {
+      var cats = [''].concat(X.cats || []);
+      h = '<p class="pn-ajuda" style="margin-bottom:10px">Toque em "Trocar foto" para mudar a foto da bolinha.</p><div class="pn-cats">' +
+        cats.map(function (ct) {
+          var im = ct ? capaCategoria(ct) : ((ED.catImgs && ED.catImgs['']) || (X.tema && X.tema.catImgs && (X.tema.catImgs[''] || X.tema.catImgs['Todas'])) || '');
+          var url = im && im !== '__mosaico' ? (/^data:/.test(im) ? im : MINI(im, 120)) : '';
+          return '<div class="pn-cat"><span class="th">' + (url ? '<img src="' + esc(url) + '" alt="">' : '') + '</span><span class="nm">' + esc(ct || texto('todas', 'Todas')) + '</span>' +
+            '<button type="button" data-acao="ed-cat-foto" data-c="' + esc(ct) + '">Trocar foto</button></div>';
         }).join('') + '</div>';
     } else {
-      h = '<button type="button" class="pn-volta" data-acao="ed-volta">‹ ' + esc(nomeBloco(ED.vista)) + '</button>';
-      if (ED.vista === 'perfil') {
-        var atual = ED.logo != null ? ED.logo : X.escalaLogo();
-        h += '<div class="pn-bloco"><p class="pn-rot">Tamanho do logo</p><div class="pn-seg">' + TAM_LOGO.map(function (x) {
-          var sel = Math.abs(atual - x[1]) < 0.13 || (x[1] === 0.75 && atual < 0.85) || (x[1] === 1.5 && atual > 1.25);
-          return '<button type="button" class="' + (sel ? 'on' : '') + '" data-acao="ed-logo-tam" data-v="' + x[1] + '">' + x[0] + '</button>';
-        }).join('') + '</div></div><div class="pn-bloco"><p class="pn-rot">Logo e cores</p><p class="pn-ajuda">Para trocar o arquivo do logo ou as cores da loja, use a Área do lojista → Aparência.</p></div>';
-      } else if (ED.vista === 'banner') {
-        h += '<div class="va-bned">' + edBannerHTML() + '</div>';
-      } else if (ED.vista === 'categorias') {
-        var cats = [''].concat(X.cats || []);
-        h += '<div class="pn-bloco"><p class="pn-ajuda">A foto aparece na bolinha da categoria. Sem foto escolhida, usamos a armação mais provada dela.</p></div><div class="pn-cats">' +
-          cats.map(function (ct) {
-            var im = ct ? capaCategoria(ct) : ((ED.catImgs && ED.catImgs['']) || (X.tema && X.tema.catImgs && (X.tema.catImgs[''] || X.tema.catImgs['Todas'])) || '');
-            var url = im && im !== '__mosaico' ? (/^data:/.test(im) ? im : MINI(im, 120)) : '';
-            return '<div class="pn-cat"><span class="th">' + (url ? '<img src="' + esc(url) + '" alt="">' : '') + '</span><span class="nm">' + esc(ct || texto('todas', 'Todas')) + '</span>' +
-              '<button type="button" data-acao="ed-cat-foto" data-c="' + esc(ct) + '">Trocar foto</button></div>';
-          }).join('') + '</div>';
-      }
+      h = '<p class="pn-ajuda">' + esc(PN_DICA[id] || '') + '</p>';
     }
-    p.innerHTML = '<div class="pn-puxa" data-acao="ed-gaveta" aria-hidden="true"></div><div class="pn-in">' + h + '</div>';
+    p.innerHTML = '<div class="pn-cab2"><span class="pn-ic">' + svgPn(PN_IC[id] || PN_IC.grade) + '</span><b>' + esc(nomeBloco(id)) + (oc ? ' <small>· escondido</small>' : '') + '</b>' +
+      '<button type="button" class="pn-pronto" data-acao="ed-volta">Pronto</button></div>' +
+      '<div class="pn-in">' + h + '</div>' +
+      '<div class="pn-pe">' +
+        '<button type="button" data-acao="ed-sobe" data-id="' + id + '"' + (k <= 0 ? ' disabled' : '') + '>' + IC.cima + ' Subir</button>' +
+        '<button type="button" data-acao="ed-desce" data-id="' + id + '"' + (k >= c.ordem.length - 1 ? ' disabled' : '') + '>' + IC.baixo + ' Descer</button>' +
+        '<button type="button" data-acao="ed-olho" data-id="' + id + '">' + (oc ? IC.olhoX + ' Mostrar' : IC.olho + ' Esconder') + '</button>' +
+      '</div>';
   }
-  function selBloco(id, abrir) {
-    ED.sel = id; if (abrir && PN_OPC[id]) ED.vista = id;
+  function selBloco(id) {
+    ED.sel = id; ED.vista = id; ED.bnForm = null;
     ferramentas();
     var s = root.querySelector('.va-blocos > [data-bl="' + id + '"]');
-    if (s) s.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    var p = document.getElementById('va-ed-painel'); if (p) { p.classList.remove('min'); p.scrollTop = 0; }
+    if (s) { var y = s.getBoundingClientRect().top + window.pageYOffset - 70; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
   }
+
   // ─────────── Banners no Personalizar (30/11/2026, Lucas) ───────────
   // O lojista troca os banners ali mesmo, vendo o banner de verdade em cima. Vale ao tocar em Salvar.
   var BN_AUTO = { mais: 'Mais provados', novos: 'Novidades', promo: 'Em promoção' };
@@ -756,7 +766,7 @@
     var bar = document.getElementById('va-ed-bar'), pn = document.getElementById('va-ed-painel');
     if (on && !bar) {
       bar = document.createElement('div'); bar.id = 'va-ed-bar'; bar.className = 'va-ed-bar';
-      bar.innerHTML = '<button type="button" class="sair" data-acao="ed-cancelar" title="Sair sem salvar">' + IC.volta + '</button><b>Personalizar catálogo</b><span class="esp"></span><button type="button" class="desc" data-acao="ed-cancelar">Descartar</button><button type="button" class="ok" data-acao="ed-salvar">Salvar</button>';
+      bar.innerHTML = '<button type="button" class="sair" data-acao="ed-cancelar" title="Sair sem salvar">' + IC.volta + '</button><b>Personalizar</b><span class="esp dica">Toque no que quer mudar</span><button type="button" class="desc" data-acao="ed-cancelar">Descartar</button><button type="button" class="ok" data-acao="ed-salvar">Salvar</button>';
       bar.addEventListener('click', clique); document.body.appendChild(bar);
     } else if (!on && bar) bar.remove();
     if (on && !pn) {
@@ -901,8 +911,8 @@
     else if (/^ed-bn-/.test(a)) bnCliques(a, el);
     else if (a === 'ed-logo') { if (ED.on) selBloco('perfil', true); }
     else if (a === 'ed-logo-tam') { ED.logo = Number(el.getAttribute('data-v')); document.documentElement.style.setProperty('--logo-escala', String(ED.logo)); pintaPainel(); }
-    else if (a === 'ed-sel') selBloco(el.getAttribute('data-id'), true);
-    else if (a === 'ed-volta') { ED.vista = null; ED.bnForm = null; pintaPainel(); }
+    else if (a === 'ed-sel') selBloco(el.getAttribute('data-id'));
+    else if (a === 'ed-volta') { ED.sel = null; ED.vista = null; ED.bnForm = null; ferramentas(); }
     else if (a === 'ed-gaveta') { var pg = document.getElementById('va-ed-painel'); if (pg) pg.classList.toggle('min'); }
     else if (a === 'ed-cat-foto') escolheFotoCat(el.getAttribute('data-c'));
     else if (a === 'ed-cancelar') { ED.cfg = null; ED.logo = null; ED.catImgs = {}; ED.sl = null; ED.prop = null; ED.bnForm = null; ED.slMexeu = false; document.documentElement.style.setProperty('--logo-escala', String(X.escalaLogo())); ligaEdicao(false); monta(); }
