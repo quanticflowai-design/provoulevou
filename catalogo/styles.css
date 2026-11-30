@@ -1567,3 +1567,176 @@ html:has(#screen-admin.active), body:has(#screen-admin.active) { background: #f6
   #screen-admin .admin-aba { padding: 24px 32px 0; }
   .cad .admin-fields.cad-campos { max-width: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAINEL v2 — padrão de painel de loja (Shopify/Nuvemshop) · 30/11/2026, Lucas
+   Neutro (não pega a cor da loja), Inter, cartões brancos sobre cinza, barra
+   lateral no computador, botão principal preto, foco azul.
+   ═══════════════════════════════════════════════════════════════════════════ */
+#screen-admin {
+  --p-bg: #f1f1f1; --p-side: #ebebeb; --p-card: #ffffff; --p-text: #303030; --p-sub: #616161; --p-mute: #8a8a8a;
+  --p-border: #e3e3e3; --p-input: #8a8a8a; --p-focus: #005bd3; --p-hover: #f7f7f7; --p-sel: #f1f1f1;
+  --p-shadow: 0 1px 0 0 rgba(26,26,26,.07), 0 1px 0 0 rgba(208,208,208,.4) inset, 1px 0 0 0 #ccc inset, -1px 0 0 0 #ccc inset, 0 -1px 0 0 #ccc inset;
+  --p-card-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.06);
+  --ink: var(--p-text); --ink-2: var(--p-sub); --muted: var(--p-mute); --line: var(--p-border); --bg: var(--p-bg); --card: #fff;
+  --brand: #303030; --brand-dark: #1a1a1a; --brand-soft: #f1f1f1; --on-brand: #fff; --ok: #29845a;
+  --cta: #303030; --cta-dark: #1a1a1a; --on-cta: #fff;
+  font-family: 'Inter', 'Hanken Grotesk', system-ui, sans-serif; font-size: 13.5px; color: var(--p-text);
+  background: var(--p-bg) !important; -webkit-font-smoothing: antialiased;
+}
+html:has(#screen-admin.active), body:has(#screen-admin.active), #app:has(#screen-admin.active) { background: #f1f1f1 !important; }
+#screen-admin * { font-family: inherit; }
+#screen-admin :is(h1,h2,h3,h4) { font-family: 'Inter', system-ui, sans-serif !important; letter-spacing: -.01em; color: var(--p-text); }
+
+/* barra de topo preta */
+#screen-admin .admin-top { background: #1a1a1a !important; min-height: 56px; padding: 0 16px 0 150px !important; display: flex; align-items: center; justify-content: space-between; }
+#screen-admin .admin-top h2 { color: #fff !important; font-size: 15px !important; font-weight: 600; }
+#screen-admin > .back { position: absolute !important; top: 0; left: 0; margin: 10px 0 0 12px !important; height: 36px; padding: 0 12px; border: 0 !important; border-radius: 8px; background: #303030 !important; color: #fff !important; font-size: 13px; font-weight: 600; z-index: 32; }
+#screen-admin > .back:hover { background: #404040 !important; }
+#screen-admin .btn-sair { background: #303030 !important; color: #e3e3e3 !important; border: 0 !important; border-radius: 8px; height: 32px; padding: 0 12px; font-size: 13px; font-weight: 600; }
+#screen-admin .btn-sair:hover { background: #404040 !important; color: #fff !important; }
+
+/* navegação */
+#screen-admin .admin-menu { background: #fff !important; border-bottom: 1px solid var(--p-border) !important; box-shadow: none !important; gap: 2px; padding: 6px 8px !important; }
+#screen-admin .admin-menu-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px !important; margin: 0 !important; border: 0 !important; border-radius: 8px !important; color: var(--p-sub); font-size: 13px; font-weight: 600; background: none; }
+#screen-admin .admin-menu-btn .am-ic { width: 17px; height: 17px; flex: none; }
+#screen-admin .admin-menu-btn:hover { background: var(--p-hover) !important; color: var(--p-text); }
+#screen-admin .admin-menu-btn.ativo { background: var(--p-sel) !important; color: var(--p-text); }
+#screen-admin .admin-menu-btn[hidden] { display: none !important; }
+@media (min-width: 1000px) {
+  #screen-admin .admin-box { grid-template-columns: 232px minmax(0, 1fr) !important; grid-template-rows: auto 1fr; }
+  #screen-admin .admin-top { grid-column: 1 / -1; grid-row: 1; padding-left: 170px !important; }
+  #screen-admin .admin-menu { grid-column: 1; grid-row: 2 / span 3; flex-direction: column; flex-wrap: nowrap !important; align-self: start; position: sticky; top: 0; height: calc(100dvh - 56px); overflow-y: auto; background: var(--p-side) !important; border: 0 !important; padding: 12px 10px !important; gap: 2px; }
+  #screen-admin .admin-menu-btn { width: 100%; justify-content: flex-start; }
+  #screen-admin .admin-menu-btn.ativo { background: #fff !important; box-shadow: 0 1px 0 rgba(0,0,0,.05); }
+  #screen-admin .admin-aba { grid-column: 2; grid-row: 2; padding: 24px 32px 48px !important; max-width: 1060px !important; margin: 0 !important; width: 100%; justify-self: center; }
+}
+
+/* cabeçalho de página */
+#screen-admin .pg-head, #screen-admin .cad-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px !important; max-width: none !important; }
+#screen-admin .pg-tit, #screen-admin .cad-titulo { margin: 0; font-size: 20px !important; font-weight: 700 !important; line-height: 1.25; color: var(--p-text); }
+#screen-admin .pg-sub, #screen-admin .cad-sub { margin: 3px 0 0; font-size: 13px; color: var(--p-sub); }
+
+/* botões */
+#screen-admin .btn-primary { background: #303030 !important; color: #fff !important; border: 0 !important; border-radius: 8px !important; box-shadow: 0 -1px 0 1px rgba(0,0,0,.8) inset, 0 0 0 1px #303030 inset, 0 .5px 0 1.5px rgba(255,255,255,.25) inset !important; font-weight: 600 !important; font-size: 13.5px !important; min-height: 36px; padding: 0 14px; width: auto; transform: none !important; }
+#screen-admin .btn-primary:hover { background: #1a1a1a !important; }
+#screen-admin .btn-primary:disabled { background: #e3e3e3 !important; color: #b5b5b5 !important; box-shadow: none !important; }
+#screen-admin .btn-outline { background: #fff !important; color: var(--p-text) !important; border: 0 !important; border-radius: 8px !important; box-shadow: 0 -1px 0 0 #b5b5b5 inset, 0 0 0 1px rgba(0,0,0,.1) inset, 0 .5px 0 1.5px #fff inset !important; font-weight: 600 !important; font-size: 13.5px !important; min-height: 36px; padding: 0 12px; }
+#screen-admin .btn-outline:hover { background: #fafafa !important; }
+#screen-admin .admin-aba-novo { width: auto !important; margin: 0 !important; white-space: nowrap; }
+
+/* campos */
+#screen-admin input[type="text"], #screen-admin input[type="search"], #screen-admin input[type="number"], #screen-admin input[type="email"], #screen-admin input[type="password"], #screen-admin input[type="tel"], #screen-admin input:not([type]), #screen-admin select, #screen-admin textarea {
+  border: 1px solid var(--p-input) !important; border-color: #8a8a8a66 !important; border-radius: 8px !important; background: #fdfdfd !important; color: var(--p-text) !important;
+  font: 400 13.5px/1.3 'Inter', system-ui, sans-serif !important; box-shadow: none !important; min-height: 36px; }
+#screen-admin :is(input, select):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]) { height: 36px; padding: 0 10px !important; }
+#screen-admin textarea { padding: 8px 10px !important; }
+#screen-admin :is(input, select, textarea):hover { border-color: #616161 !important; }
+#screen-admin :is(input, select, textarea):focus { outline: 2px solid var(--p-focus) !important; outline-offset: 1px; border-color: #8a8a8a !important; box-shadow: none !important; }
+#screen-admin input::placeholder, #screen-admin textarea::placeholder { color: #a8a8a8 !important; }
+#screen-admin .cad .cad-campo > span, #screen-admin .cad-campo-rot { font-size: 13px !important; font-weight: 500 !important; color: var(--p-text); }
+#screen-admin .cad-moeda { position: relative; display: block; }
+#screen-admin .cad-moeda i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--p-sub); font-size: 13px; pointer-events: none; }
+#screen-admin .cad-moeda input { padding-left: 32px !important; width: 100%; }
+
+/* cartões (todas as abas) */
+#screen-admin :is(.cad-sec, .tema-box, .prov-card, .cat-links, .cat-order, .bulk-editor, .lza-form, .lza-lista-box, .admin-filtros-card) {
+  background: #fff !important; border: 0 !important; border-radius: 12px !important; box-shadow: var(--p-card-shadow) !important; padding: 16px !important; margin: 0 0 16px !important; }
+#screen-admin .cad .cad-sec { margin: 0 !important; gap: 14px; }
+#screen-admin .cad .cad-sec-tit, #screen-admin :is(.tema-tit, .prov-tit, .cat-links-tit, .admin-sub) { font-size: 14px !important; font-weight: 650 !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--p-text) !important; margin: 0 0 2px; }
+#screen-admin .cad-ajuda, #screen-admin :is(.tema-sub, .cat-order-sub, .admin-hint) { color: var(--p-sub) !important; font-size: 13px !important; font-weight: 400 !important; }
+
+/* cadastro: 2 colunas no computador */
+#screen-admin .cad-head { max-width: none; }
+#screen-admin .admin-add.cad { display: block !important; }
+#screen-admin .cad .cad-grid { display: grid !important; grid-template-columns: 1fr; gap: 16px; align-items: start; max-width: none !important; }
+#screen-admin .cad-main, #screen-admin .cad-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 900px) {
+  #screen-admin .cad .cad-grid { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); }
+  #screen-admin .cad-side { position: sticky; top: 16px; }
+  #screen-admin .cad .cad-barra { grid-column: 1 / -1; }
+}
+/* mídia */
+#screen-admin .cad .cad-fotos { background: none; border: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+#screen-admin .cad .admin-uploader { width: 100%; max-width: none !important; aspect-ratio: auto; min-height: 140px; height: auto; border: 1px dashed #b5b5b5 !important; border-radius: 12px; background: #fff !important; display: grid; place-items: center; }
+#screen-admin .cad .admin-uploader:hover { background: #fafafa !important; border-color: #8a8a8a !important; }
+#screen-admin .cad #admin-up-empty { position: static; gap: 8px; padding: 24px; }
+#screen-admin .cad .cad-up-bt { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; background: #fff; color: var(--p-text); font-size: 13px; font-weight: 600; box-shadow: 0 -1px 0 0 #b5b5b5 inset, 0 0 0 1px rgba(0,0,0,.1) inset; }
+#screen-admin .cad #admin-up-empty small { color: var(--p-sub); font-size: 12px; font-weight: 400; }
+#screen-admin .cad .admin-uploader:has(#admin-up-preview:not([hidden])) { aspect-ratio: 1 / 1; max-width: 220px !important; min-height: 0; justify-self: start; border-style: solid !important; }
+#screen-admin .cad #admin-up-preview { position: absolute; inset: 0; }
+#screen-admin .cad .admin-add-foto { align-self: flex-start; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; font-size: 13px; box-shadow: 0 -1px 0 0 #b5b5b5 inset, 0 0 0 1px rgba(0,0,0,.1) inset; }
+#screen-admin .cad .admin-variacoes { background: none !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; display: flex; flex-direction: column; gap: 10px; }
+#screen-admin .cad .admin-variacao { background: #fff; border: 1px solid var(--p-border); border-radius: 10px; }
+#screen-admin .cad .admin-variante-foto { border: 1px solid var(--p-border) !important; border-radius: 8px; }
+#screen-admin .cad .variant-order button, #screen-admin .cad .admin-variante-remover { border: 0 !important; border-radius: 8px; background: #fff; box-shadow: 0 -1px 0 0 #b5b5b5 inset, 0 0 0 1px rgba(0,0,0,.1) inset; color: var(--p-text); }
+#screen-admin .cad .variant-order button:first-child:disabled { background: #f1f1f1; box-shadow: none; color: var(--p-sub); }
+#screen-admin .cad .cad-mais { border: 0 !important; background: none; color: var(--p-focus) !important; padding: 0 !important; height: auto; font-weight: 600; font-size: 13px; }
+#screen-admin .cad .cad-mais:hover { text-decoration: underline; }
+/* chips de categoria e tamanho */
+#screen-admin .admin-cat-chip { height: 28px !important; padding: 0 10px !important; border-radius: 8px !important; border: 0 !important; background: #f1f1f1 !important; color: var(--p-text) !important; font-size: 12.5px !important; font-weight: 500 !important; box-shadow: none !important; }
+#screen-admin .admin-cat-chip.sel { background: #303030 !important; color: #fff !important; }
+#screen-admin .cad .cad-linha-add .btn-outline { height: 36px !important; min-height: 36px; padding: 0 12px !important; font-size: 13px !important; border-radius: 8px !important; }
+/* chaves */
+#screen-admin .cad .cad-chave { font-size: 13.5px; font-weight: 500; }
+#screen-admin .cad .cad-chave small { font-size: 12.5px; color: var(--p-sub); font-weight: 400; }
+#screen-admin .cad .cad-chave input[type=checkbox] { width: 36px; height: 20px; background: #e3e3e3; }
+#screen-admin .cad .cad-chave input[type=checkbox]::after { width: 16px; height: 16px; top: 2px; left: 2px; }
+#screen-admin .cad .cad-chave input[type=checkbox]:checked { background: #303030; }
+#screen-admin .cad .cad-chave input[type=checkbox]:checked::after { transform: translateX(16px); }
+/* barra de salvar */
+#screen-admin .cad .cad-barra { display: flex !important; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; margin: 0; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 -4px 20px rgba(0,0,0,.08); }
+#screen-admin .cad .cad-barra > button { flex: none !important; height: 36px !important; min-height: 36px !important; font-size: 13.5px !important; padding: 0 14px !important; }
+#screen-admin .cad .cad-barra-txt { margin-right: auto; color: var(--p-sub); font-size: 12.5px; }
+#screen-admin .cad .cad-barra > .cad-cancelar { box-shadow: none !important; background: none !important; color: var(--p-sub) !important; }
+@media (max-width: 899px) {
+  #screen-admin .cad .cad-barra-txt { display: none; }
+  #screen-admin .cad .cad-barra > button { flex: 1 !important; }
+  #screen-admin .cad .cad-barra > .cad-cancelar { flex: none !important; }
+}
+
+/* lista de produtos: tabela */
+#screen-admin .admin-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fff; border-radius: 12px 12px 0 0; padding: 10px 12px; box-shadow: var(--p-card-shadow); margin: 0; position: relative; z-index: 1; }
+#screen-admin .admin-filtros input[type=search] { flex: 1 1 220px; }
+#screen-admin .admin-filtro-status { display: flex; gap: 2px; }
+#screen-admin .admin-filtro-status button { height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--p-sub); font-size: 13px; font-weight: 600; cursor: pointer; }
+#screen-admin .admin-filtro-status button.on { background: #f1f1f1; color: var(--p-text); }
+#screen-admin .bulk-toolbar { display: flex; align-items: center; gap: 10px; background: #fafafa; padding: 8px 12px; margin: 0; border-top: 1px solid var(--p-border); box-shadow: 1px 0 0 rgba(0,0,0,.06), -1px 0 0 rgba(0,0,0,.06); font-size: 12.5px; color: var(--p-sub); }
+#screen-admin .bulk-toolbar .btn-outline { min-height: 28px; height: 28px; font-size: 12.5px !important; margin-left: auto; }
+#screen-admin .admin-list { display: flex; flex-direction: column; gap: 0 !important; background: #fff; border-radius: 0 0 12px 12px; box-shadow: var(--p-card-shadow); overflow: hidden; margin-bottom: 16px; }
+#screen-admin .admin-item { border: 0 !important; border-top: 1px solid var(--p-border) !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; padding: 10px 12px !important; gap: 12px; }
+#screen-admin .admin-item:hover { background: #fafafa !important; }
+#screen-admin .admin-item img { width: 40px !important; height: 40px !important; border-radius: 8px !important; border: 1px solid var(--p-border); background: #fff; object-fit: cover; }
+#screen-admin .admin-item .ai-name { font-size: 13.5px; font-weight: 600; color: var(--p-text); }
+#screen-admin .admin-item .ai-price { color: var(--p-text) !important; font-weight: 500; font-size: 13.5px; }
+#screen-admin .ai-status { display: inline-flex !important; align-items: center; height: 20px; padding: 0 8px; margin: 4px 6px 0 0 !important; border-radius: 8px; background: #e3e3e3; color: #4a4a4a !important; font-size: 11.5px !important; font-weight: 500; }
+#screen-admin .admin-item .ai-order-btn, #screen-admin .admin-item :is(.ai-edit, .ai-link, .ai-duplicate) { background: none !important; color: var(--p-sub) !important; border-radius: 8px; }
+#screen-admin .admin-item :is(.ai-edit, .ai-link, .ai-del, .ai-duplicate, .ai-order-btn):hover { background: #f1f1f1 !important; color: var(--p-text) !important; filter: none; }
+#screen-admin .admin-item .ai-del { background: none !important; color: #8e1f0b !important; }
+#screen-admin .admin-item .ai-duplicate { padding: 0 8px; height: 32px; font-size: 12.5px; font-weight: 600; }
+#screen-admin .admin-count { font-size: 13px; }
+#screen-admin .admin-filtro-vazio { background: #fff; padding: 24px; margin: 0; text-align: center; color: var(--p-sub); box-shadow: var(--p-card-shadow); }
+
+/* abas com cartões próprios */
+#screen-admin .tema-campo, #screen-admin .tema-logo { color: var(--p-text); }
+#screen-admin .estoque-filtro { height: 30px; padding: 0 10px; border: 0 !important; border-radius: 8px; background: #fff; box-shadow: var(--p-card-shadow); font-size: 13px; font-weight: 600; color: var(--p-sub); }
+#screen-admin .estoque-filtro.sel { background: #303030; color: #fff; }
+#screen-admin .admin-aba-vazia { border: 1px dashed #b5b5b5; background: #fff; border-radius: 12px; color: var(--p-sub); }
+
+@media (max-width: 999px) {
+  #screen-admin .admin-top { padding: 0 12px 0 120px !important; }
+  #screen-admin .admin-menu { position: sticky; top: 0; }
+  #screen-admin .admin-aba { padding: 16px 12px 40px !important; }
+  #screen-admin .pg-tit, #screen-admin .cad-titulo { font-size: 18px !important; }
+}
+@media (max-width: 600px) {
+  #screen-admin > .back { position: absolute !important; }
+  #screen-admin .admin-top { flex-wrap: nowrap !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+}
+#screen-admin .bulk-toolbar .btn-outline { width: auto !important; flex: none; }
+#screen-admin#screen-admin .cad-moeda input { padding-left: 34px !important; }
+@media (max-width: 999px) { #screen-admin#screen-admin .admin-top { padding-left: 168px !important; } #screen-admin .admin-top h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 420px) { #screen-admin .admin-top h2 { display: none; } }
+#screen-admin .tema-acoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+#screen-admin .tema-acoes > button, #screen-admin .prov-card .btn-primary, #screen-admin .prov-card .btn-outline { width: auto !important; flex: none !important; min-height: 36px !important; height: 36px; padding: 0 14px !important; }
+#screen-admin .tema-campo { padding: 8px 0; border-top: 1px solid #f1f1f1; }

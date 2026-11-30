@@ -134,6 +134,7 @@
     '.vp-selo-pv{position:absolute;right:12px;top:12px;width:88px;height:88px;z-index:3;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 3px 10px rgba(0,0,0,.22));animation:va-tremida 3s infinite}',
     '.vp-selo-pv img{width:100%;height:100%;object-fit:contain;padding:0!important;background:none!important}',
     '@media(min-width:900px){.va-selo{width:46px;height:46px}.vp-selo-pv{width:88px;height:88px;right:18px;top:18px}}',
+    '.va-gear{display:none!important;position:absolute;left:54px;top:12px}html.is-lojista .va-gear{display:flex!important}body.va-ed .va-gear{display:none!important}',
     '.va-head{position:relative}body.va-ed .va-marca{cursor:pointer;outline:2px dashed var(--brand);outline-offset:4px;border-radius:10px}',
     'body.va-ed .va-head{padding-bottom:34px}body.va-ed .va-marca:after{content:"Toque no logo para mudar o tamanho";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;font-weight:700;line-height:1;color:#fff;background:#111;padding:5px 10px;border-radius:999px;white-space:nowrap}',
     '.va-logo-tam{position:absolute;left:50%;top:100%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 10px 24px rgba(0,0,0,.25);font:700 12px "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap}',
@@ -250,6 +251,47 @@
     'html.tema-escuro .va-dest span.bt{background:var(--on-brand);color:var(--brand)}',
     'html.tema-escuro .va-edt{background:var(--card);border-color:var(--line)}',
     'html.tema-escuro .va-edt button{background:var(--bg);border-color:var(--line);color:var(--ink)}',
+    // Personalizar v2 — editor no padrão Shopify (30/11/2026)
+    'body.va-ed .va-ed-btn{display:none!important}',
+    '.va-ed-bar{position:fixed;top:0;left:0;right:0;height:56px;z-index:80;display:flex;align-items:center;gap:10px;padding:0 12px;background:#fff;color:#303030;border-bottom:1px solid #e3e3e3;font:600 14px/1 Inter,"Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.06)}',
+    '.va-ed-bar .esp{flex:1;display:block!important}.va-ed-bar b{font-weight:650;font-size:14px;white-space:nowrap}',
+    '.va-ed-bar button{height:34px;border:0;border-radius:8px;padding:0 14px;font:600 13.5px/1 inherit;cursor:pointer;background:#fff;color:#303030;box-shadow:0 -1px 0 0 #b5b5b5 inset,0 0 0 1px rgba(0,0,0,.1) inset}',
+    '.va-ed-bar .sair{width:34px;padding:0;display:grid;place-items:center;box-shadow:none}.va-ed-bar .sair:hover{background:#f1f1f1}.va-ed-bar .sair svg{width:18px;height:18px}',
+    '.va-ed-bar .ok{background:#303030;color:#fff;box-shadow:0 -1px 0 1px rgba(0,0,0,.8) inset,0 0 0 1px #303030 inset,0 .5px 0 1.5px rgba(255,255,255,.25) inset}.va-ed-bar .ok:disabled{opacity:.6}',
+    '.va-ed-painel{position:fixed;z-index:79;background:#fff;color:#303030;font:400 13.5px/1.4 Inter,"Plus Jakarta Sans",system-ui,sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+    '.va-ed-painel *{box-sizing:border-box}.va-ed-painel .pn-in{padding:12px}',
+    '.va-ed-painel .pn-puxa{display:none}',
+    '@media(min-width:1000px){.va-ed-painel{top:56px;left:0;bottom:0;width:340px;border-right:1px solid #e3e3e3}body.va-ed{padding-left:340px}}',
+    '@media(max-width:999px){.va-ed-painel{left:0;right:0;bottom:0;max-height:48vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);transition:max-height .2s}.va-ed-painel.min{max-height:64px;overflow:hidden}.va-ed-painel .pn-puxa{display:block;width:40px;height:5px;border-radius:9px;background:#d4d4d4;margin:8px auto 0;cursor:pointer;padding:0}.va-ed-painel .pn-puxa::before{content:"";display:block;height:24px;margin-top:-10px}body.va-ed{padding-bottom:50vh}.va-ed-bar .desc{display:none}}',
+    '.pn-cab{padding:4px 4px 10px}.pn-cab b{display:block;font-size:14px;font-weight:650}.pn-cab small{display:block;margin-top:4px;color:#616161;font-size:12.5px}',
+    '.pn-lista{display:flex;flex-direction:column;gap:2px}',
+    '.pn-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px 4px 10px;border-radius:8px;cursor:pointer;user-select:none}.pn-row:hover{background:#f7f7f7}.pn-row.sel{background:#f1f1f1}',
+    '.pn-ic{width:20px;height:20px;color:#616161;flex:none}.pn-ic svg{width:20px;height:20px;display:block}',
+    '.pn-nm{flex:1;min-width:0;font-weight:550;font-size:13.5px}.pn-nm small{display:block;font-weight:400;font-size:12px;color:#8a8a8a}.pn-row.oc .pn-nm{color:#8a8a8a}',
+    '.pn-bts{display:flex;gap:2px;opacity:.55}.pn-row:hover .pn-bts,.pn-row.sel .pn-bts{opacity:1}',
+    '.pn-bts button{width:30px;height:30px;border:0;border-radius:8px;background:none;color:#4a4a4a;display:grid;place-items:center;cursor:pointer;padding:0}.pn-bts button:hover{background:#e3e3e3}.pn-bts button:disabled{opacity:.3;cursor:default;background:none}.pn-bts svg{width:16px;height:16px}',
+    '.pn-seta{color:#8a8a8a;font-size:18px;width:14px;text-align:center}',
+    '.pn-volta{display:flex;align-items:center;gap:6px;height:36px;margin:0 0 8px;padding:0 8px;border:0;border-radius:8px;background:none;color:#303030;font:650 14px/1 inherit;cursor:pointer}.pn-volta:hover{background:#f1f1f1}',
+    '.pn-bloco{padding:8px 4px 12px}.pn-rot{margin:0 0 8px;font-weight:600;font-size:13px}.pn-ajuda{margin:0;color:#616161;font-size:12.5px}',
+    '.pn-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;background:#f1f1f1;border-radius:10px}.pn-seg button{height:32px;border:0;border-radius:8px;background:none;color:#4a4a4a;font:600 13px inherit;cursor:pointer}.pn-seg button.on{background:#fff;color:#303030;box-shadow:0 1px 2px rgba(0,0,0,.12)}',
+    '.pn-cats{display:flex;flex-direction:column;gap:6px}.pn-cat{display:flex;align-items:center;gap:10px;padding:6px;border:1px solid #e3e3e3;border-radius:10px}.pn-cat .th{width:40px;height:40px;border-radius:50%;background:#f1f1f1;overflow:hidden;flex:none}.pn-cat .th img{width:100%;height:100%;object-fit:cover}.pn-cat .nm{flex:1;font-weight:550}',
+    '.pn-cat button,.va-ed-painel .va-bned button{height:30px;border:0;border-radius:8px;padding:0 10px;background:#fff;color:#303030;font:600 12.5px/1 inherit;cursor:pointer;box-shadow:0 -1px 0 0 #b5b5b5 inset,0 0 0 1px rgba(0,0,0,.1) inset}',
+    'body.va-ed .va-ed-sel{outline:2px solid #005bd3;outline-offset:4px;border-radius:12px}',
+    'body.va-ed .va-blocos > [data-bl]{cursor:pointer;transition:outline-color .15s}body.va-ed .va-blocos > [data-bl]:hover:not(.va-ed-sel){outline:1px dashed #8a8a8a;outline-offset:4px;border-radius:12px}',
+    'body.va-ed .va-head{padding-bottom:10px}body.va-ed .va-marca:after{content:none}body.va-ed .va-marca{outline:none}',
+    // editor de banners dentro do painel
+    '.va-ed-painel .va-bned{display:block;margin:0;padding:0 4px;border:0;background:none;font-weight:400;color:#303030}',
+    '.va-ed-painel .va-bned .cab{margin:0 0 8px}.va-ed-painel .va-bned .cab b{font-size:13px;font-weight:600}',
+    '.va-ed-painel .va-bned .lista{flex-direction:column;overflow:visible;gap:6px}',
+    '.va-ed-painel .va-bned .it{flex:none;flex-direction:row;align-items:center;gap:10px;padding:6px;border:1px solid #e3e3e3;border-radius:10px;background:#fff}.va-ed-painel .va-bned .it.sel{border-color:#005bd3;box-shadow:0 0 0 1px #005bd3}',
+    '.va-ed-painel .va-bned .mini{width:96px;flex:none;border-radius:6px}',
+    '.va-ed-painel .va-bned .bts{flex:1;justify-content:flex-end;gap:4px}.va-ed-painel .va-bned .bts button{min-width:30px;padding:0 8px}.va-ed-painel .va-bned .bts button:nth-child(3){flex:none}',
+    '.va-ed-painel .va-bned .bts .rm{color:#8e1f0b}.va-ed-painel .va-bned .bts .rm.conf{background:#c70a24;color:#fff;box-shadow:none}',
+    '.va-ed-painel .va-bned .add{margin-top:10px;gap:6px}.va-ed-painel .va-bned .add>button{flex:1;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0!important;color:#303030!important;background:#fff!important}',
+    '.va-ed-painel .va-bned .frm{border-radius:10px;border:1px solid #e3e3e3;background:#fafafa}.va-ed-painel .va-bned .frm .ok2 .pri{background:#303030;color:#fff;box-shadow:none}',
+    '.va-ed-painel .va-bned .frm input[type=text],.va-ed-painel .va-bned .frm select{height:36px;border:1px solid #8a8a8a66;border-radius:8px;font:400 13.5px inherit}',
+    '.va-ed-painel .va-bned .frm input:focus,.va-ed-painel .va-bned .frm select:focus{outline:2px solid #005bd3;outline-offset:1px;border-color:#8a8a8a}',
+    '.va-ed-painel .va-bned .dica{color:#616161}',
     // editor de banners no Personalizar (30/11/2026)
     '.va-edt.va-bned{display:block;margin-top:6px;padding:12px;font-weight:600;color:#111827}',
     '.va-bned .cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.va-bned .cab span{font-size:11.5px;color:#6b7280;font-weight:600}',
@@ -431,6 +473,8 @@
       // 27/10 (Lucas): topo = menu (esquerda) · logo (meio) · sacola com as provas do cliente (direita)
       '<div class="va-head" data-bl="perfil">' +
         '<button type="button" class="va-ico" data-acao="menu" aria-label="Abrir menu">' + IC.menu + '</button>' +
+        // 30/11/2026 (Lucas): engrenagem ao lado do menu leva direto à área do lojista (só aparece logado)
+        '<button type="button" class="va-ico va-gear" data-acao="admin" aria-label="Área do lojista" title="Área do lojista">' + IC.gear + '</button>' +
         '<div class="va-marca" data-acao="ed-logo">' + (L.logo
           ? '<img class="va-logo" src="' + esc(X.tema && typeof X.tema.soLogo === 'string' ? X.tema.soLogo : L.logo) + '" alt="' + esc(L.nome) + '">'
           : (L.logo ? '<span class="va-av"><img src="' + esc(L.logo) + '" alt=""></span>' : '') + '<h1>' + esc(L.nome) + '</h1>') + '</div>' +
@@ -544,20 +588,71 @@
     c.ordem.forEach(function (id) { var s = box.querySelector(':scope > [data-bl="' + id + '"]'); if (s) box.appendChild(s); });
     [].forEach.call(box.querySelectorAll(':scope > [data-bl]'), function (s) { s.classList.toggle('va-oculto', c.ocultos.indexOf(s.getAttribute('data-bl')) >= 0); });
   }
+  // ─────────── Personalizar v2 (30/11/2026, Lucas): editor de tema no padrão Shopify ───────────
+  // Painel fixo (lateral no computador, gaveta embaixo no celular) com as seções da página. Clicar numa
+  // seção destaca ela na prévia e abre as opções dela (Perfil = logo, Banner = banners, Categorias = fotos).
+  var PN_IC = {
+    perfil: '<path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/><circle cx="12" cy="8" r="4"/>',
+    banner: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>',
+    busca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    categorias: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="12" cy="12" r="3"/>',
+    top: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    grade: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
+  };
+  var PN_OPC = { perfil: 1, banner: 1, categorias: 1 };
+  function svgPn(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+  function nomeBloco(id) { return (BLOCOS.find(function (x) { return x[0] === id; }) || [id, id])[1]; }
   function ferramentas() {
     var box = root.querySelector('.va-blocos'); if (!box) return;
     [].forEach.call(box.querySelectorAll('.va-edt'), function (e) { e.remove(); });
-    var c = cfgBlocos();
-    [].forEach.call(box.querySelectorAll(':scope > [data-bl]'), function (s) {
-      var id = s.getAttribute('data-bl'), nome = (BLOCOS.find(function (x) { return x[0] === id; }) || [id, id])[1], oculto = c.ocultos.indexOf(id) >= 0;
-      var t = document.createElement('div'); t.className = 'va-edt' + (oculto ? ' oc' : '');
-      t.innerHTML = '<span class="nm">' + esc(nome) + (oculto ? ' <em>· escondida para os clientes</em>' : '') + '</span>' +
-        '<button type="button" data-acao="ed-sobe" data-id="' + id + '" title="Subir">' + IC.cima + '</button>' +
-        '<button type="button" data-acao="ed-desce" data-id="' + id + '" title="Descer">' + IC.baixo + '</button>' +
-        '<button type="button" class="olho" data-acao="ed-olho" data-id="' + id + '" title="' + (oculto ? 'Mostrar' : 'Esconder') + '">' + (oculto ? IC.olhoX + ' Mostrar' : IC.olho + ' Esconder') + '</button>';
-      box.insertBefore(t, s);
-      if (id === 'banner' && !oculto) { var p = document.createElement('div'); p.className = 'va-edt va-bned'; p.innerHTML = edBannerHTML(); box.insertBefore(p, s.nextSibling); }
-    });
+    [].forEach.call(box.querySelectorAll(':scope > [data-bl]'), function (s) { s.classList.toggle('va-ed-sel', s.getAttribute('data-bl') === ED.sel); });
+    pintaPainel();
+  }
+  function pintaPainel() {
+    var p = document.getElementById('va-ed-painel'); if (!p || !ED.on) return;
+    var c = cfgBlocos(), h = '';
+    if (!ED.vista) {
+      h = '<div class="pn-cab"><b>Página inicial</b><small>Clique numa seção para editar. As setas mudam a ordem e o olho esconde dos clientes.</small></div><div class="pn-lista">' +
+        c.ordem.map(function (id, k) {
+          var oc = c.ocultos.indexOf(id) >= 0;
+          return '<div class="pn-row' + (ED.sel === id ? ' sel' : '') + (oc ? ' oc' : '') + '" data-acao="ed-sel" data-id="' + id + '">' +
+            '<span class="pn-ic">' + svgPn(PN_IC[id] || PN_IC.grade) + '</span>' +
+            '<span class="pn-nm">' + esc(nomeBloco(id)) + (oc ? '<small>Escondida</small>' : '') + '</span>' +
+            '<span class="pn-bts">' +
+              '<button type="button" data-acao="ed-sobe" data-id="' + id + '" title="Subir"' + (k === 0 ? ' disabled' : '') + '>' + IC.cima + '</button>' +
+              '<button type="button" data-acao="ed-desce" data-id="' + id + '" title="Descer"' + (k === c.ordem.length - 1 ? ' disabled' : '') + '>' + IC.baixo + '</button>' +
+              '<button type="button" data-acao="ed-olho" data-id="' + id + '" title="' + (oc ? 'Mostrar' : 'Esconder') + '">' + (oc ? IC.olhoX : IC.olho) + '</button>' +
+            '</span>' + (PN_OPC[id] ? '<span class="pn-seta">›</span>' : '') + '</div>';
+        }).join('') + '</div>';
+    } else {
+      h = '<button type="button" class="pn-volta" data-acao="ed-volta">‹ ' + esc(nomeBloco(ED.vista)) + '</button>';
+      if (ED.vista === 'perfil') {
+        var atual = ED.logo != null ? ED.logo : X.escalaLogo();
+        h += '<div class="pn-bloco"><p class="pn-rot">Tamanho do logo</p><div class="pn-seg">' + TAM_LOGO.map(function (x) {
+          var sel = Math.abs(atual - x[1]) < 0.13 || (x[1] === 0.75 && atual < 0.85) || (x[1] === 1.5 && atual > 1.25);
+          return '<button type="button" class="' + (sel ? 'on' : '') + '" data-acao="ed-logo-tam" data-v="' + x[1] + '">' + x[0] + '</button>';
+        }).join('') + '</div></div><div class="pn-bloco"><p class="pn-rot">Logo e cores</p><p class="pn-ajuda">Para trocar o arquivo do logo ou as cores da loja, use a Área do lojista → Aparência.</p></div>';
+      } else if (ED.vista === 'banner') {
+        h += '<div class="va-bned">' + edBannerHTML() + '</div>';
+      } else if (ED.vista === 'categorias') {
+        var cats = [''].concat(X.cats || []);
+        h += '<div class="pn-bloco"><p class="pn-ajuda">A foto aparece na bolinha da categoria. Sem foto escolhida, usamos a armação mais provada dela.</p></div><div class="pn-cats">' +
+          cats.map(function (ct) {
+            var im = ct ? capaCategoria(ct) : ((ED.catImgs && ED.catImgs['']) || (X.tema && X.tema.catImgs && (X.tema.catImgs[''] || X.tema.catImgs['Todas'])) || '');
+            var url = im && im !== '__mosaico' ? (/^data:/.test(im) ? im : MINI(im, 120)) : '';
+            return '<div class="pn-cat"><span class="th">' + (url ? '<img src="' + esc(url) + '" alt="">' : '') + '</span><span class="nm">' + esc(ct || texto('todas', 'Todas')) + '</span>' +
+              '<button type="button" data-acao="ed-cat-foto" data-c="' + esc(ct) + '">Trocar foto</button></div>';
+          }).join('') + '</div>';
+      }
+    }
+    p.innerHTML = '<div class="pn-puxa" data-acao="ed-gaveta" aria-hidden="true"></div><div class="pn-in">' + h + '</div>';
+  }
+  function selBloco(id, abrir) {
+    ED.sel = id; if (abrir && PN_OPC[id]) ED.vista = id;
+    ferramentas();
+    var s = root.querySelector('.va-blocos > [data-bl="' + id + '"]');
+    if (s) s.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    var p = document.getElementById('va-ed-painel'); if (p) { p.classList.remove('min'); p.scrollTop = 0; }
   }
   // ─────────── Banners no Personalizar (30/11/2026, Lucas) ───────────
   // O lojista troca os banners ali mesmo, vendo o banner de verdade em cima. Vale ao tocar em Salvar.
@@ -590,7 +685,7 @@
       '<div class="ok2"><button type="button" data-acao="ed-bn-form-x">Cancelar</button><button type="button" class="pri" data-acao="ed-bn-form-ok">Usar este banner</button></div></div>' : '';
     return '<div class="cab"><b>Seus banners</b><span>' + ED.sl.length + ' de 8</span></div>' +
       '<div class="lista">' + lista + '</div>' +
-      '<div class="add"><button type="button" data-acao="ed-bn-img"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Imagem</button><button type="button" data-acao="ed-bn-txt"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Texto</button>' + '</div>' +
+      '<div class="add"><button type="button" data-acao="ed-bn-img"' + (ED.sl.length >= 8 ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg> Adicionar imagem</button><button type="button" data-acao="ed-bn-txt"' + (ED.sl.length >= 8 ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg> Adicionar texto</button>' + '</div>' +
       form + '<p class="dica">Imagem ideal: ' + (ED.prop === '2/1' ? '1800 × 900' : '1800 × 600') + ' px. Deixe o texto no centro da arte.</p>';
   }
   function repintaBanner() {
@@ -598,7 +693,7 @@
     var sl = slides().map(slideHTML).filter(Boolean); ban.n = Math.max(sl.length, 1);
     tri.innerHTML = sl.join(''); b.style.aspectRatio = propBanner() || '';
     ban.i = Math.min(ban.i, ban.n - 1); vaiBanner(ban.i, true);
-    var p = root.querySelector('.va-bned'); if (p) p.innerHTML = edBannerHTML();
+    var p = document.querySelector('#va-ed-painel .va-bned'); if (p) p.innerHTML = edBannerHTML();
   }
   function bnMexeu() { ED.slMexeu = true; ED.bnRm = -1; repintaBanner(); }
   function bnEscolheImg(idx) {
@@ -622,7 +717,7 @@
     else if (a === 'ed-bn-rm') { if (ED.bnRm !== i) { ED.bnRm = i; repintaBanner(); return; } ED.sl.splice(i, 1); ED.bnSel = -1; bnMexeu(); }
     else if (a === 'ed-bn-troca') { var x = ED.sl[i]; ED.bnSel = i; vaiBanner(i); if (x.tipo === 'img') bnEscolheImg(i); else { ED.bnForm = { i: i, titulo: x.titulo || '', sub: x.sub || '', fundo: /^#[0-9a-f]{6}$/i.test(x.fundo || '') ? x.fundo : '#6d3bef', auto: x.auto || 'mais' }; repintaBanner(); } }
     else if (a === 'ed-bn-img') bnEscolheImg(-1);
-    else if (a === 'ed-bn-txt') { ED.bnForm = { i: -1, titulo: '', sub: '', fundo: '#6d3bef', auto: 'mais' }; repintaBanner(); var t = root.querySelector('.va-bned [data-bn="titulo"]'); if (t) t.focus(); }
+    else if (a === 'ed-bn-txt') { ED.bnForm = { i: -1, titulo: '', sub: '', fundo: '#6d3bef', auto: 'mais' }; repintaBanner(); var t = document.querySelector('.va-bned [data-bn="titulo"]'); if (t) t.focus(); }
     else if (a === 'ed-bn-prop') { ED.prop = el.getAttribute('data-v') || ''; bnMexeu(); }
     else if (a === 'ed-bn-form-x') { ED.bnForm = null; repintaBanner(); }
     else if (a === 'ed-bn-form-ok') {
@@ -656,16 +751,20 @@
     }).join('');
   }
   function ligaEdicao(on) {
-    ED.on = on; if (on) ED.cfg = cfgBlocos();
+    ED.on = on; if (on) { ED.cfg = cfgBlocos(); ED.vista = null; ED.sel = null; }
     document.body.classList.toggle('va-ed', on);
-    var bar = document.getElementById('va-ed-bar');
+    var bar = document.getElementById('va-ed-bar'), pn = document.getElementById('va-ed-painel');
     if (on && !bar) {
       bar = document.createElement('div'); bar.id = 'va-ed-bar'; bar.className = 'va-ed-bar';
-      bar.innerHTML = '<b>Personalizar</b><span>Setas mudam a ordem, o olho esconde a seção e tocar na bolinha da categoria troca a foto.</span><button type="button" data-acao="ed-cancelar">Cancelar</button><button type="button" class="ok" data-acao="ed-salvar">Salvar</button>';
+      bar.innerHTML = '<button type="button" class="sair" data-acao="ed-cancelar" title="Sair sem salvar">' + IC.volta + '</button><b>Personalizar catálogo</b><span class="esp"></span><button type="button" class="desc" data-acao="ed-cancelar">Descartar</button><button type="button" class="ok" data-acao="ed-salvar">Salvar</button>';
       bar.addEventListener('click', clique); document.body.appendChild(bar);
     } else if (!on && bar) bar.remove();
+    if (on && !pn) {
+      pn = document.createElement('aside'); pn.id = 'va-ed-painel'; pn.className = 'va-ed-painel'; pn.setAttribute('aria-label', 'Seções do catálogo');
+      pn.addEventListener('click', clique); document.body.appendChild(pn);
+    } else if (!on && pn) pn.remove();
     if (on) { ferramentas(); window.scrollTo({ top: 0 }); var a = document.getElementById('app'); if (a) a.scrollTop = 0; }
-    else { [].forEach.call(root.querySelectorAll('.va-edt,.va-logo-tam'), function (e) { e.remove(); }); }
+    else { [].forEach.call(root.querySelectorAll('.va-edt,.va-logo-tam,.va-ed-sel'), function (e) { if (e.classList.contains('va-ed-sel')) e.classList.remove('va-ed-sel'); else e.remove(); }); }
     autoBanner();
   }
   function moveBloco(id, d) {
@@ -691,7 +790,7 @@
         g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
         g.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, n, n);
         URL.revokeObjectURL(url);
-        ED.catImgs[cat] = c.toDataURL('image/jpeg', 0.82); pintaStories();
+        ED.catImgs[cat] = c.toDataURL('image/jpeg', 0.82); pintaStories(); pintaPainel();
       };
       img.onerror = function () { X.aviso('Não consegui abrir essa imagem.'); };
       img.src = url;
@@ -775,8 +874,12 @@
 
   function produto(id) { return X.catalog.find(function (p) { return String(p.id) === String(id); }); }
   function clique(ev) {
-    var el = ev.target.closest('[data-provar],[data-p],[data-cat],[data-acao]'); if (!el || !(root.contains(el) || el.closest('#va-ed-bar'))) return;
-    if (ED.on && el.hasAttribute('data-cat') && el.getAttribute('data-cat').indexOf('__')) { ev.preventDefault(); escolheFotoCat(el.getAttribute('data-cat')); return; }
+    var el = ev.target.closest('[data-provar],[data-p],[data-cat],[data-acao]'); if (ED.on && root.contains(ev.target) && !(el && /^ed-/.test(el.getAttribute('data-acao') || '')) && !(el && el.hasAttribute('data-cat'))) {
+      var sb = ev.target.closest('.va-blocos > [data-bl]'); ev.preventDefault();
+      if (sb) selBloco(sb.getAttribute('data-bl'), true); return;
+    }
+    if (!el || !(root.contains(el) || el.closest('#va-ed-bar') || el.closest('#va-ed-painel'))) return;
+    if (ED.on && el.hasAttribute('data-cat') && el.getAttribute('data-cat').indexOf('__')) { ev.preventDefault(); selBloco('categorias', true); escolheFotoCat(el.getAttribute('data-cat')); return; }
     if (ED.on && !/^(ed-|editar)/.test(el.getAttribute('data-acao') || '')) { ev.preventDefault(); return; }
     if (el.hasAttribute('data-provar')) { ev.preventDefault(); ev.stopPropagation(); var pp = produto(el.getAttribute('data-provar')); if (pp) X.provar(pp); return; }
     if (el.hasAttribute('data-p')) { var p = produto(el.getAttribute('data-p')); if (p) X.abrir(p); return; }
@@ -796,8 +899,12 @@
     else if (a === 'ed-olho') olhoBloco(el.getAttribute('data-id'));
     else if (a === 'ed-salvar') salvaEdicao();
     else if (/^ed-bn-/.test(a)) bnCliques(a, el);
-    else if (a === 'ed-logo') { if (ED.on) menuLogo(); }
-    else if (a === 'ed-logo-tam') { ED.logo = Number(el.getAttribute('data-v')); document.documentElement.style.setProperty('--logo-escala', String(ED.logo)); menuLogo(); }
+    else if (a === 'ed-logo') { if (ED.on) selBloco('perfil', true); }
+    else if (a === 'ed-logo-tam') { ED.logo = Number(el.getAttribute('data-v')); document.documentElement.style.setProperty('--logo-escala', String(ED.logo)); pintaPainel(); }
+    else if (a === 'ed-sel') selBloco(el.getAttribute('data-id'), true);
+    else if (a === 'ed-volta') { ED.vista = null; ED.bnForm = null; pintaPainel(); }
+    else if (a === 'ed-gaveta') { var pg = document.getElementById('va-ed-painel'); if (pg) pg.classList.toggle('min'); }
+    else if (a === 'ed-cat-foto') escolheFotoCat(el.getAttribute('data-c'));
     else if (a === 'ed-cancelar') { ED.cfg = null; ED.logo = null; ED.catImgs = {}; ED.sl = null; ED.prop = null; ED.bnForm = null; ED.slMexeu = false; document.documentElement.style.setProperty('--logo-escala', String(X.escalaLogo())); ligaEdicao(false); monta(); }
     else if (a === 'inicio') { estado.cat = ''; estado.q = ''; root.querySelector('.va-busca input').value = ''; pintaGrade(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('app').scrollTop = 0; }
     // 28/10 (Lucas): a lupa do rodapé já abre o teclado na busca. O foco tem que ser no próprio toque
