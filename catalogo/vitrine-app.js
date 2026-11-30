@@ -284,6 +284,8 @@
     '.va-ed-aviso .ic{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#f1f1f1;color:#303030;margin-bottom:12px}',
     '.va-ed-aviso b{display:block;font-size:17px;font-weight:700;margin-bottom:6px}.va-ed-aviso p{margin:0 0 18px;color:#616161;font-size:13.5px}',
     '.va-ed-aviso button{width:100%;height:44px;border:0;border-radius:11px;background:#303030;color:#fff;font:600 14.5px/1 Inter,system-ui,sans-serif;cursor:pointer}',
+    // 30/11/2026 (Óticas Original): descrição do produto em cinza fixo sumia no fundo escuro
+    'html.tema-escuro .vp-txt{color:#ffffff!important}',
     // 30/11 v3: gaveta do item (embaixo, só aberta com item escolhido)
     '.va-ed-painel{top:auto!important;left:50%!important;right:auto!important;bottom:0!important;width:min(560px,100%)!important;max-height:58vh!important;transform:translate(-50%,105%);transition:transform .22s ease;border-right:0!important;border-radius:18px 18px 0 0!important;box-shadow:0 -10px 34px rgba(0,0,0,.25)!important;display:flex;flex-direction:column;overflow:hidden!important}',
     '.va-ed-painel.on{transform:translate(-50%,0)}.va-ed-painel .pn-puxa{display:none!important}',
