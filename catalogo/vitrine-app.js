@@ -189,13 +189,13 @@
     '.vp-wa+.vp-wa{margin-top:8px}.vp-wa-un span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:380px){.vp-wa-un{font-size:14px}}',
     '.pl-esc-wa{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.pl-esc-wa>div{background:#fff;color:#17171b;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:18px 16px 22px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}@media(min-width:600px){.pl-esc-wa{align-items:center}.pl-esc-wa>div{border-radius:18px}}.pl-esc-wa h3{margin:0 0 4px;font-size:17px}.pl-esc-wa p{margin:0 0 14px;font-size:13.5px;color:#6b6577}.pl-esc-wa .pl-esc-un{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;background:#25d366;color:#fff;border-radius:14px;padding:14px;margin:0 0 8px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.pl-esc-wa .pl-esc-un svg{width:20px;height:20px;flex:0 0 auto}.pl-esc-wa .pl-esc-x{display:block;width:100%;border:0;background:none;color:#6b6577;font:inherit;font-weight:500;padding:10px;cursor:pointer}',
     '.vp-gar{display:grid;gap:10px;margin:20px 0 4px;padding:14px;border:1px solid #eef0f3;border-radius:14px}',
-    '.vp-gar div{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#6b7280;line-height:1.35}.vp-gar b{display:block;color:#111827;font-size:13.5px}',
+    '.vp-gar div{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:#6b7280;line-height:1.4}.vp-gar b{display:block;color:#111827;font-size:16px}',
     '.vp-gar svg{flex:0 0 20px;width:20px;height:20px;color:var(--brand);margin-top:1px}',
     '.vp-sec{border-top:1px solid #eef0f3;margin-top:18px}.vp-sec summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px 0;font-weight:800;font-size:15px}',
     '.vp-sec summary::-webkit-details-marker{display:none}.vp-sec summary:after{content:"+";font-size:20px;font-weight:400;color:#6b7280}.vp-sec[open] summary:after{content:"−"}',
     '.vp-txt{font-size:16px;line-height:1.65;color:#4b5563;white-space:pre-line;padding-bottom:14px}',
-    '.vp-tab{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:14px}.vp-tab td{padding:9px 0;border-bottom:1px solid #eef0f3}.vp-tab td:first-child{color:#6b7280;width:45%}',
-    '.vp-passos{display:grid;gap:12px;padding-bottom:14px}.vp-passos div{display:flex;gap:12px;align-items:center;font-size:13.5px;color:#4b5563}',
+    '.vp-tab{width:100%;border-collapse:collapse;font-size:16px;margin-bottom:14px}.vp-tab td{padding:9px 0;border-bottom:1px solid #eef0f3}.vp-tab td:first-child{color:#6b7280;width:45%}',
+    '.vp-passos{display:grid;gap:12px;padding-bottom:14px}.vp-passos div{display:flex;gap:12px;align-items:center;font-size:16px;line-height:1.45;color:#4b5563}',
     '.vp-passos i{flex:0 0 28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}',
     '.vp-relw{max-width:1120px;margin:0 auto;padding:8px 16px 110px}.vp-relw h3{font-size:18px;margin:18px 0 12px}',
     '.vp-relg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}',
@@ -286,6 +286,8 @@
     '.va-ed-aviso button{width:100%;height:44px;border:0;border-radius:11px;background:#303030;color:#fff;font:600 14.5px/1 Inter,system-ui,sans-serif;cursor:pointer}',
     // 30/11/2026 (Óticas Original): descrição do produto em cinza fixo sumia no fundo escuro
     'html.tema-escuro .vp-txt{color:#ffffff!important}',
+    // 30/11/2026 (Lucas/Óticas Original): no tema escuro os textos da página do produto em branco
+    'html.tema-escuro .vp-passos div,html.tema-escuro .vp-tab td,html.tema-escuro .vp-tab td:first-child,html.tema-escuro .vp-gar div,html.tema-escuro .vp-gar b{color:#ffffff!important}',
     // 30/11 v3: gaveta do item (embaixo, só aberta com item escolhido)
     '.va-ed-painel{top:auto!important;left:50%!important;right:auto!important;bottom:0!important;width:min(560px,100%)!important;max-height:58vh!important;transform:translate(-50%,105%);transition:transform .22s ease;border-right:0!important;border-radius:18px 18px 0 0!important;box-shadow:0 -10px 34px rgba(0,0,0,.25)!important;display:flex;flex-direction:column;overflow:hidden!important}',
     '.va-ed-painel.on{transform:translate(-50%,0)}.va-ed-painel .pn-puxa{display:none!important}',
