@@ -135,7 +135,7 @@
     '.vp-selo-pv img{width:100%;height:100%;object-fit:contain;padding:0!important;background:none!important}',
     '@media(min-width:900px){.va-selo{width:46px;height:46px}.vp-selo-pv{width:88px;height:88px;right:18px;top:18px}}',
     '.va-head{position:relative}body.va-ed .va-marca{cursor:pointer;outline:2px dashed var(--brand);outline-offset:4px;border-radius:10px}',
-    'body.va-ed .va-marca:after{content:"Toque para mudar o tamanho";position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:var(--brand);white-space:nowrap}',
+    'body.va-ed .va-head{padding-bottom:34px}body.va-ed .va-marca:after{content:"Toque no logo para mudar o tamanho";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;font-weight:700;line-height:1;color:#fff;background:#111;padding:5px 10px;border-radius:999px;white-space:nowrap}',
     '.va-logo-tam{position:absolute;left:50%;top:100%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 10px 24px rgba(0,0,0,.25);font:700 12px "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap}',
     '.va-logo-tam button{border:0;border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.14);color:#fff;font:700 12.5px inherit;cursor:pointer}.va-logo-tam button.sel{background:#fff;color:#111}',
     '.va-oculto{display:none!important}body.va-ed .va-oculto{display:block!important;opacity:.35}body.va-ed .va-stories.va-oculto{display:flex!important}body.va-ed .va-busca.va-oculto{display:block!important}',
@@ -249,7 +249,28 @@
     'html.tema-escuro .va-slide,html.tema-escuro .va-dest,html.tema-escuro .va-card .bt:hover,html.tema-escuro .va-qtd,html.tema-escuro .vp-passos i,html.tema-escuro .va-provas .vazio button{color:var(--on-brand)}',
     'html.tema-escuro .va-dest span.bt{background:var(--on-brand);color:var(--brand)}',
     'html.tema-escuro .va-edt{background:var(--card);border-color:var(--line)}',
-    'html.tema-escuro .va-edt button{background:var(--bg);border-color:var(--line);color:var(--ink)}'
+    'html.tema-escuro .va-edt button{background:var(--bg);border-color:var(--line);color:var(--ink)}',
+    // editor de banners no Personalizar (30/11/2026)
+    '.va-edt.va-bned{display:block;margin-top:6px;padding:12px;font-weight:600;color:#111827}',
+    '.va-bned .cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.va-bned .cab span{font-size:11.5px;color:#6b7280;font-weight:600}',
+    '.va-bned .lista{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}',
+    '.va-bned .it{flex:0 0 150px;display:flex;flex-direction:column;gap:5px;padding:5px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff}.va-bned .it.sel{border-color:var(--brand)}',
+    '.va-bned .mini{position:relative;display:flex;align-items:center;width:100%;border-radius:8px;overflow:hidden;background:#f3f4f6;padding:0 8px;box-sizing:border-box}.va-bned .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',
+    '.va-bned .mini.txt b{color:#fff;font-size:11px;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+    '.va-bned .mini i{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5);color:#fff;font-style:normal;font-size:11px;font-weight:700}',
+    '.va-bned .bts{display:flex;gap:4px}.va-bned .bts button{height:28px;min-width:28px;padding:0 6px;font-size:12px}.va-bned .bts button:nth-child(3){flex:1}',
+    '.va-bned .bts .rm{color:#ef4444}.va-bned .bts .rm.conf{background:#ef4444;border-color:#ef4444;color:#fff;flex:1}',
+    '.va-bned button:disabled{opacity:.35;cursor:default}',
+    '.va-bned .add{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.va-bned .add > button{border:1.5px dashed var(--brand);color:var(--brand);background:#fff}',
+    '.va-bned .alt{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:#6b7280}.va-bned .alt button.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft,#f3f4f6)}',
+    '.va-bned .frm{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:#fff;border:1px solid #e5e7eb}.va-bned .frm .ft{font-size:13px}',
+    '.va-bned .frm label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#374151;font-weight:700}',
+    '.va-bned .frm input[type=text],.va-bned .frm select{height:42px;border:1.5px solid #e5e7eb;border-radius:10px;padding:0 10px;font:500 14px inherit;background:#fff;color:#111827;width:100%;box-sizing:border-box}',
+    '.va-bned .frm input:focus,.va-bned .frm select:focus{outline:none;border-color:var(--brand)}',
+    '.va-bned .frm .dupla{display:grid;grid-template-columns:auto 1fr;gap:8px}.va-bned .frm .cor input{width:52px;height:42px;padding:2px;border:1.5px solid #e5e7eb;border-radius:10px;background:#fff}',
+    '.va-bned .frm .ok2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.va-bned .frm .ok2 button{height:42px;font-size:13px}.va-bned .frm .ok2 .pri{background:var(--brand);border-color:var(--brand);color:var(--on-brand,#fff)}',
+    '.va-bned .dica{margin:8px 0 0;font-size:11.5px;color:#6b7280;font-weight:500}',
+    'html.tema-escuro .va-bned{color:var(--ink)}html.tema-escuro .va-bned .it,html.tema-escuro .va-bned .frm,html.tema-escuro .va-bned .add>button{background:var(--card)}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   // fonte do tema App (a da prévia)
@@ -341,8 +362,11 @@
   }
 
   function slides() {
+    if (ED.on && ED.sl) return ED.sl.length ? ED.sl : slidesPadrao();
     var t = (X.tema && Array.isArray(X.tema.slides) && X.tema.slides.length) ? X.tema.slides : null;
-    if (t) return t;
+    return t || slidesPadrao();
+  }
+  function slidesPadrao() {
     var l = [{ tipo: 'texto', titulo: 'Prove antes de comprar', sub: _tx('Veja a armação no seu rosto em segundos'), auto: 'mais' },
              { tipo: 'texto', titulo: 'Novidades na loja', sub: X.catalog.length + _tx(' armações para provar'), auto: 'novos', fundo: 'linear-gradient(120deg,#111,var(--brand-dark))' }];
     var pr = promo(); if (pr.length) l.push({ tipo: 'texto', titulo: 'Até ' + desconto(pr[0]) + '% off', sub: 'Aproveite as promoções', auto: 'promo', fundo: 'linear-gradient(120deg,#b91c1c,#ef4444)' });
@@ -394,7 +418,7 @@
     b.querySelector('.va-pts').addEventListener('click', function (e) { var i = [].indexOf.call(this.children, e.target); if (i >= 0) { vaiBanner(i); autoBanner(); } });
   }
   // tema.bannerProporcao = '2/1' (banner mais alto, texto legível no celular). Padrão 3/1.
-  function propBanner() { var v = X && X.tema && X.tema.bannerProporcao; return typeof v === 'string' && /^\d+(\.\d+)?\/\d+(\.\d+)?$/.test(v) ? v : ''; }
+  function propBanner() { var v = ED.on && ED.prop != null ? ED.prop : X && X.tema && X.tema.bannerProporcao; return typeof v === 'string' && /^\d+(\.\d+)?\/\d+(\.\d+)?$/.test(v) ? v : ''; }
   function multiUni() { return X && Array.isArray(X.unidades) && X.unidades.length > 1; }
   function monta() {
     var L = X.loja, wa = L.whatsapp && !multiUni() ? 'https://wa.me/' + String(L.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent((X.tema && X.tema.msgWhats) || ('Olá! Vim pelo catálogo da ' + L.nome + '.')) : '';
@@ -532,8 +556,94 @@
         '<button type="button" data-acao="ed-desce" data-id="' + id + '" title="Descer">' + IC.baixo + '</button>' +
         '<button type="button" class="olho" data-acao="ed-olho" data-id="' + id + '" title="' + (oculto ? 'Mostrar' : 'Esconder') + '">' + (oculto ? IC.olhoX + ' Mostrar' : IC.olho + ' Esconder') + '</button>';
       box.insertBefore(t, s);
+      if (id === 'banner' && !oculto) { var p = document.createElement('div'); p.className = 'va-edt va-bned'; p.innerHTML = edBannerHTML(); box.insertBefore(p, s.nextSibling); }
     });
   }
+  // ─────────── Banners no Personalizar (30/11/2026, Lucas) ───────────
+  // O lojista troca os banners ali mesmo, vendo o banner de verdade em cima. Vale ao tocar em Salvar.
+  var BN_AUTO = { mais: 'Mais provados', novos: 'Novidades', promo: 'Em promoção' };
+  function bnIni() {
+    if (ED.sl) return;
+    var t = (X.tema && Array.isArray(X.tema.slides) && X.tema.slides.length) ? X.tema.slides : slidesPadrao();
+    ED.sl = t.map(function (x) { var y = Object.assign({}, x); if (y.tipo !== 'img' && /armações para provar$/.test(y.sub || '')) y.sub = 'Armações novas para provar'; return y; });
+    ED.prop = (X.tema && X.tema.bannerProporcao) || '';
+  }
+  function edBannerHTML() {
+    bnIni();
+    var f = ED.bnForm;
+    var lista = ED.sl.map(function (x, i) {
+      var mini = x.tipo === 'img'
+        ? '<span class="mini" style="aspect-ratio:' + (ED.prop || '3/1') + '"><img src="' + esc(x.img) + '" alt="">' + (x._env ? '<i>Enviando…</i>' : '') + '</span>'
+        : '<span class="mini txt" style="aspect-ratio:' + (ED.prop || '3/1') + ';background:' + esc(x.fundo || 'linear-gradient(120deg,var(--brand-dark),var(--brand))') + '"><b>' + esc(x.titulo || '') + '</b></span>';
+      return '<div class="it' + (ED.bnSel === i ? ' sel' : '') + '">' + mini + '<div class="bts">' +
+        '<button type="button" data-acao="ed-bn-mov" data-i="' + i + '" data-d="-1" title="Mover para a esquerda"' + (i === 0 ? ' disabled' : '') + '>‹</button>' +
+        '<button type="button" data-acao="ed-bn-mov" data-i="' + i + '" data-d="1" title="Mover para a direita"' + (i === ED.sl.length - 1 ? ' disabled' : '') + '>›</button>' +
+        '<button type="button" data-acao="ed-bn-troca" data-i="' + i + '">' + (x.tipo === 'img' ? 'Trocar' : 'Editar') + '</button>' +
+        '<button type="button" class="rm' + (ED.bnRm === i ? ' conf' : '') + '" data-acao="ed-bn-rm" data-i="' + i + '" title="Remover">' + (ED.bnRm === i ? 'Remover?' : '✕') + '</button>' +
+        '</div></div>';
+    }).join('');
+    var form = f ? '<div class="frm"><b class="ft">' + (f.i >= 0 ? 'Editar banner de texto' : 'Novo banner de texto') + '</b>' +
+      '<label>Título<input type="text" data-bn="titulo" maxlength="40" value="' + esc(f.titulo) + '" placeholder="Ex.: Semana do óculos de sol"></label>' +
+      '<label>Frase de baixo<input type="text" data-bn="sub" maxlength="70" value="' + esc(f.sub) + '" placeholder="Ex.: Até 30% off em toda a loja"></label>' +
+      '<div class="dupla"><label>Cor do fundo<span class="cor"><input type="color" data-bn="fundo" value="' + esc(f.fundo) + '"></span></label>' +
+      '<label>Fotos ao lado<select data-bn="auto">' + Object.keys(BN_AUTO).map(function (k) { return '<option value="' + k + '"' + (f.auto === k ? ' selected' : '') + '>' + BN_AUTO[k] + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="ok2"><button type="button" data-acao="ed-bn-form-x">Cancelar</button><button type="button" class="pri" data-acao="ed-bn-form-ok">Usar este banner</button></div></div>' : '';
+    return '<div class="cab"><b>Seus banners</b><span>' + ED.sl.length + ' de 8</span></div>' +
+      '<div class="lista">' + lista + '</div>' +
+      '<div class="add"><button type="button" data-acao="ed-bn-img"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Imagem</button><button type="button" data-acao="ed-bn-txt"' + (ED.sl.length >= 8 ? ' disabled' : '') + '>+ Texto</button>' +
+      '<span class="alt">Altura <button type="button" data-acao="ed-bn-prop" data-v=""' + (ED.prop ? '' : ' class="on"') + '>Baixo</button><button type="button" data-acao="ed-bn-prop" data-v="2/1"' + (ED.prop === '2/1' ? ' class="on"' : '') + '>Alto</button></span></div>' +
+      form + '<p class="dica">Imagem ideal: ' + (ED.prop === '2/1' ? '1800 × 900' : '1800 × 600') + ' px. Deixe o texto no centro da arte.</p>';
+  }
+  function repintaBanner() {
+    var b = root.querySelector('.va-banner'), tri = b && b.querySelector('.va-trilho'); if (!tri) return;
+    var sl = slides().map(slideHTML).filter(Boolean); ban.n = Math.max(sl.length, 1);
+    tri.innerHTML = sl.join(''); b.style.aspectRatio = propBanner() || '';
+    ban.i = Math.min(ban.i, ban.n - 1); vaiBanner(ban.i, true);
+    var p = root.querySelector('.va-bned'); if (p) p.innerHTML = edBannerHTML();
+  }
+  function bnMexeu() { ED.slMexeu = true; ED.bnRm = -1; repintaBanner(); }
+  function bnEscolheImg(idx) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f || !X.subirBanner) return;
+      var tmp = { tipo: 'img', img: URL.createObjectURL(f), _env: true };
+      if (idx >= 0) ED.sl[idx] = tmp; else ED.sl.push(tmp);
+      ED.bnSel = ED.sl.indexOf(tmp); bnMexeu(); vaiBanner(ED.bnSel);
+      X.subirBanner(f).then(function (url) {
+        var i = ED.sl.indexOf(tmp); if (i >= 0) ED.sl[i] = { tipo: 'img', img: url }; repintaBanner();
+      }).catch(function () {
+        var i = ED.sl.indexOf(tmp); if (i >= 0) ED.sl.splice(i, 1); repintaBanner(); X.aviso('Não consegui enviar essa imagem. Tente outra.');
+      });
+    };
+    inp.click();
+  }
+  function bnCliques(a, el) {
+    var i = Number(el.getAttribute('data-i'));
+    if (a === 'ed-bn-mov') { var j = i + Number(el.getAttribute('data-d')); if (j < 0 || j >= ED.sl.length) return; var m = ED.sl.splice(i, 1)[0]; ED.sl.splice(j, 0, m); ED.bnSel = j; bnMexeu(); vaiBanner(j); }
+    else if (a === 'ed-bn-rm') { if (ED.bnRm !== i) { ED.bnRm = i; repintaBanner(); return; } ED.sl.splice(i, 1); ED.bnSel = -1; bnMexeu(); }
+    else if (a === 'ed-bn-troca') { var x = ED.sl[i]; ED.bnSel = i; vaiBanner(i); if (x.tipo === 'img') bnEscolheImg(i); else { ED.bnForm = { i: i, titulo: x.titulo || '', sub: x.sub || '', fundo: /^#[0-9a-f]{6}$/i.test(x.fundo || '') ? x.fundo : '#6d3bef', auto: x.auto || 'mais' }; repintaBanner(); } }
+    else if (a === 'ed-bn-img') bnEscolheImg(-1);
+    else if (a === 'ed-bn-txt') { ED.bnForm = { i: -1, titulo: '', sub: '', fundo: '#6d3bef', auto: 'mais' }; repintaBanner(); var t = root.querySelector('.va-bned [data-bn="titulo"]'); if (t) t.focus(); }
+    else if (a === 'ed-bn-prop') { ED.prop = el.getAttribute('data-v') || ''; bnMexeu(); }
+    else if (a === 'ed-bn-form-x') { ED.bnForm = null; repintaBanner(); }
+    else if (a === 'ed-bn-form-ok') {
+      var f = ED.bnForm; if (!f) return;
+      if (!f.titulo.trim()) { X.aviso('Escreva o título do banner.'); return; }
+      var nv = { tipo: 'texto', titulo: f.titulo.trim(), sub: f.sub.trim(), fundo: f.fundo, auto: f.auto };
+      if (f.i >= 0) ED.sl[f.i] = nv; else ED.sl.push(nv);
+      ED.bnSel = f.i >= 0 ? f.i : ED.sl.length - 1; ED.bnForm = null; bnMexeu(); vaiBanner(ED.bnSel);
+    }
+  }
+  // digitar no formulário de texto atualiza o banner de cima na hora (sem redesenhar o formulário)
+  document.addEventListener('input', function (ev) {
+    var el = ev.target; if (!ED.on || !ED.bnForm || !el.closest || !el.closest('.va-bned')) return;
+    var k = el.getAttribute('data-bn'); if (!k) return; ED.bnForm[k] = el.value;
+    var f = ED.bnForm, prev = { tipo: 'texto', titulo: f.titulo || 'Título do banner', sub: f.sub, fundo: f.fundo, auto: f.auto };
+    var tri = root.querySelector('.va-trilho'); if (!tri) return;
+    var lista = slides().slice(); var pos = f.i >= 0 ? f.i : lista.length; lista[pos] = prev;
+    tri.innerHTML = lista.map(slideHTML).join(''); ban.n = lista.length; vaiBanner(pos, true);
+  });
+  document.addEventListener('change', function (ev) { var el = ev.target; if (ED.on && ED.bnForm && el.matches && el.matches('.va-bned select')) { ED.bnForm.auto = el.value; el.dispatchEvent(new Event('input', { bubbles: true })); } });
   // 27/10 (Lucas): no Personalizar, tocar no logo escolhe Pequeno / Médio / Grande (vale ao Salvar)
   var TAM_LOGO = [['Pequeno', 0.75], ['Médio', 1], ['Grande', 1.5]];
   function menuLogo() {
@@ -594,8 +704,10 @@
     var b = document.querySelector('#va-ed-bar .ok'); if (b) { b.disabled = true; b.textContent = 'Salvando…'; }
     var extra = ED.logo != null ? { logoEscala: ED.logo } : null;
     if (Object.keys(ED.catImgs).length) extra = Object.assign(extra || {}, { catImgs: Object.assign({}, (X.tema && X.tema.catImgs) || {}, ED.catImgs) });
+    if (ED.sl && ED.sl.some(function (x) { return x._env; })) { if (b) { b.disabled = false; b.textContent = 'Salvar'; } X.aviso('Espere a imagem do banner terminar de enviar.'); return; }
+    if (ED.slMexeu && ED.sl) extra = Object.assign(extra || {}, { slides: ED.sl.map(function (x) { return x.tipo === 'img' ? { tipo: 'img', img: x.img } : { tipo: 'texto', titulo: x.titulo, sub: x.sub || '', fundo: x.fundo, auto: x.auto || 'mais' }; }), bannerProporcao: ED.prop || '' });
     Promise.resolve(X.salvarBlocos(cfg, extra)).then(function () {
-      X.tema = Object.assign({}, X.tema, { blocos: cfg }, extra || {}); ED.cfg = null; ED.logo = null; ED.catImgs = {}; ligaEdicao(false); aplicaBlocos(); X.aviso('Catálogo salvo ✓');
+      X.tema = Object.assign({}, X.tema, { blocos: cfg }, extra || {}); ED.cfg = null; ED.logo = null; ED.catImgs = {}; ED.sl = null; ED.prop = null; ED.bnForm = null; ED.slMexeu = false; ligaEdicao(false); monta(); X.aviso('Catálogo salvo ✓');
     }).catch(function () { if (b) { b.disabled = false; b.textContent = 'Salvar'; } X.aviso('Não consegui salvar. Tente de novo.'); });
   }
 
@@ -684,9 +796,10 @@
     else if (a === 'ed-sobe' || a === 'ed-desce') moveBloco(el.getAttribute('data-id'), a === 'ed-sobe' ? -1 : 1);
     else if (a === 'ed-olho') olhoBloco(el.getAttribute('data-id'));
     else if (a === 'ed-salvar') salvaEdicao();
+    else if (/^ed-bn-/.test(a)) bnCliques(a, el);
     else if (a === 'ed-logo') { if (ED.on) menuLogo(); }
     else if (a === 'ed-logo-tam') { ED.logo = Number(el.getAttribute('data-v')); document.documentElement.style.setProperty('--logo-escala', String(ED.logo)); menuLogo(); }
-    else if (a === 'ed-cancelar') { ED.cfg = null; ED.logo = null; ED.catImgs = {}; document.documentElement.style.setProperty('--logo-escala', String(X.escalaLogo())); ligaEdicao(false); monta(); }
+    else if (a === 'ed-cancelar') { ED.cfg = null; ED.logo = null; ED.catImgs = {}; ED.sl = null; ED.prop = null; ED.bnForm = null; ED.slMexeu = false; document.documentElement.style.setProperty('--logo-escala', String(X.escalaLogo())); ligaEdicao(false); monta(); }
     else if (a === 'inicio') { estado.cat = ''; estado.q = ''; root.querySelector('.va-busca input').value = ''; pintaGrade(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('app').scrollTop = 0; }
     // 28/10 (Lucas): a lupa do rodapé já abre o teclado na busca. O foco tem que ser no próprio toque
     // (iPhone não abre teclado em focus() dentro de setTimeout).

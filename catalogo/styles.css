@@ -1385,3 +1385,185 @@ html.pv-modal-gerando .loading-box .progress { height:6px; border-radius:99px; m
 .lza-tit { display: flex; align-items: center; gap: 9px; }
 .lza-tit .lza-thumb { width: 40px; height: 40px; }
 .lz-opcao .lz-lente-foto { width: 44px; height: 44px; border-radius: 9px; object-fit: cover; float: left; margin: 0 10px 4px 0; border: 1px solid var(--line); }
+
+/* ═══════ Cadastro/edição de produto redesenhado (30/11/2026, Lucas) ═══════
+   Seções com título, todo campo com rótulo, altura única (46px) e barra Salvar fixa embaixo.
+   Escopo .cad para vencer as regras antigas de .admin-fields (grid/order). */
+.cad-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 2px 2px 12px; }
+.cad-titulo { margin: 0; font: 800 20px/1.2 'Bricolage Grotesque', sans-serif; color: var(--ink); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.cad-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.admin-add.cad { display: grid; grid-template-columns: 1fr; gap: 12px; background: none; border: 0; box-shadow: none; padding: 0; }
+.cad .cad-fotos { width: 100%; display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-sizing: border-box; position: static; }
+.cad .admin-uploader { width: 100%; height: auto; aspect-ratio: 1 / 1; max-width: 260px; align-self: center; border: 2px dashed var(--line); border-radius: 14px; background: var(--bg); }
+.cad .admin-uploader:hover { border-color: var(--brand); }
+.cad #admin-up-empty { gap: 6px; font-size: 14px; }
+.cad #admin-up-empty small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.cad #admin-up-preview { width: 100%; height: 100%; object-fit: cover; }
+.cad .admin-add-foto { min-height: 42px; border-radius: 12px; font-size: 13.5px; }
+
+.cad .admin-fields.cad-campos { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }
+.cad .admin-fields.cad-campos > * { order: 0 !important; grid-column: auto !important; margin: 0; }
+.cad .cad-sec { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 11px; box-sizing: border-box; min-width: 0; }
+.cad .cad-sec-tit { margin: 0; font: 800 12px/1.2 'Hanken Grotesk', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: block; }
+.cad .cad-ajuda { margin: -4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.cad .cad-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cad .cad-campo > span, .cad .cad-campo-rot { font-size: 12.5px; font-weight: 700; color: var(--ink); margin: 0; }
+.cad .cad-campo > span b { color: var(--brand); }
+.cad .cad-campo-rot small { font-weight: 500; color: var(--muted); }
+.cad .cad-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cad .admin-fields input[type="text"], .cad .admin-fields input[type="number"], .cad .admin-fields select {
+  width: 100%; height: 46px; box-sizing: border-box; margin: 0; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink); font: 500 14.5px 'Hanken Grotesk', sans-serif; }
+.cad .admin-fields textarea { width: 100%; box-sizing: border-box; margin: 0; min-height: 84px; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 500 14.5px/1.45 'Hanken Grotesk', sans-serif; }
+.cad .admin-fields input:focus, .cad .admin-fields select:focus, .cad .admin-fields textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.cad .admin-fields input::placeholder, .cad .admin-fields textarea::placeholder { color: var(--muted); }
+
+/* caixas internas antigas (variantes/categorias/tamanhos) viram seções lisas */
+.cad .admin-variacoes, .cad .admin-categorias, .cad .admin-tamanhos { background: var(--card); margin: 0; }
+.cad .admin-tamanhos.cad-sub-bloco { background: none; border: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cad .admin-categorias-opcoes { margin: 0; gap: 7px; }
+.cad .admin-cat-chip { height: 36px; padding: 0 14px; border-radius: 99px; font-size: 13px; }
+.cad .cad-linha-add { display: flex; gap: 8px; margin: 0; }
+.cad .cad-linha-add input { flex: 1; min-width: 0; }
+.cad .cad-linha-add input#admin-tam-qtd { flex: 0 0 76px; }
+.cad .cad-linha-add .btn-outline { flex: none; height: 46px; padding: 0 16px; border-radius: 12px; font-size: 13.5px; width: auto; margin: 0; }
+.cad .cad-mais { align-self: flex-start; height: 40px; padding: 0 14px; border: 1.5px dashed var(--brand); border-radius: 12px; background: none; color: var(--brand); font: 700 13.5px 'Hanken Grotesk', sans-serif; cursor: pointer; }
+.cad .cad-mais:disabled { opacity: .45; cursor: default; }
+
+/* linha de cada foto/variante */
+.cad #admin-variacoes-lista { display: flex; flex-direction: column; gap: 8px; }
+.cad .admin-variacao { display: grid; grid-template-columns: 64px minmax(0, 1fr) 36px; grid-template-rows: auto auto; gap: 6px 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); flex-wrap: nowrap; }
+.cad .admin-variante-foto { grid-row: 1 / span 2; width: 64px; min-height: 0; height: 64px; padding: 0; border: 1.5px dashed var(--line); border-radius: 10px; overflow: hidden; background: var(--card); position: relative; gap: 2px; }
+.cad .admin-variante-foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.cad .admin-variante-foto img:not([hidden]) + span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 9.5px; font-weight: 700; padding: 2px 0; }
+.cad .admin-variante-foto span { font-size: 10.5px; font-weight: 600; color: var(--brand); }
+.cad .admin-variacao input[type="text"] { grid-column: 2; grid-row: 1; height: 40px; width: 100%; }
+.cad .admin-variante-remover { grid-column: 3; grid-row: 1; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.cad .admin-variante-remover:hover { color: #d64545; border-color: #d64545; }
+.cad .variant-order { grid-column: 2 / span 2; grid-row: 2; width: auto; display: flex; gap: 6px; justify-content: flex-start; order: 0; }
+.cad .variant-order button { height: 30px; min-width: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink-2, var(--ink)); font: 600 12px 'Hanken Grotesk', sans-serif; }
+.cad .variant-order button:first-child { min-width: 0; }
+.cad .variant-order button:first-child:disabled { opacity: 1; background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+
+/* chaves liga/desliga no lugar das caixinhas */
+.cad .cad-chave { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-direction: row-reverse; padding: 2px 0; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink); }
+.cad .cad-chave > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cad .cad-chave small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.cad .cad-chave input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 42px; height: 24px; flex: none; margin: 0; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.cad .cad-chave input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.cad .cad-chave input[type=checkbox]:checked { background: var(--brand); }
+.cad .cad-chave input[type=checkbox]:checked::after { transform: translateX(18px); }
+.cad .cad-sec .cad-chave + .cad-chave { border-top: 1px solid var(--line); padding-top: 11px; }
+.cad .admin-kit { margin: 0; }
+
+/* barra de salvar: fica presa embaixo enquanto o lojista rola o formulário */
+.cad .cad-barra { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 8px; padding: 10px; margin: 0 -2px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 -6px 22px rgba(20, 18, 26, .10); }
+.cad .cad-barra > button { flex: 1; height: 48px; min-height: 48px; margin: 0; padding: 0 10px; border-radius: 12px; font-size: 14.5px; font-weight: 700; width: auto; white-space: nowrap; }
+.cad .cad-barra > .btn-primary { flex: 1.4; }
+.cad .cad-barra > .cad-cancelar { flex: 0 0 auto; padding: 0 14px; border-color: transparent; background: none; color: var(--muted); }
+.cad .cad-barra > [hidden] { display: none; }
+@media (max-width: 380px) { .cad .cad-barra > button { font-size: 13.5px; } .cad .cad-dupla { gap: 8px; } }
+
+/* computador: fotos numa coluna fixa à esquerda, seções à direita */
+@media (min-width: 900px) {
+  .admin-add.cad { grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cad .cad-fotos { position: sticky; top: 16px; }
+  .cad .admin-uploader { max-width: none; }
+}
+html.tema-escuro .cad .cad-barra { box-shadow: 0 -6px 22px rgba(0,0,0,.5); }
+html.tema-escuro .cad .admin-variacao { background: rgba(255,255,255,.03); }
+.cad [hidden], .cad-head [hidden] { display: none !important; }
+.cad .cad-ajuda, .cad .admin-variacoes p.cad-ajuda { font-weight: 500 !important; font-size: 12.5px !important; color: var(--muted) !important; }
+.cad .admin-categorias-vazio { margin: 0; font-size: 12.5px; color: var(--muted); }
+.cad .cad-barra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: stretch; }
+.cad .cad-barra:has(> .cad-cancelar:not([hidden])) { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr); }
+.cad .cad-barra > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.cad .cad-barra > .cad-cancelar { padding: 0 6px; }
+@media (max-width: 899px) { .cad .admin-uploader { max-width: 190px; } }
+.cad .admin-uploader:has(#admin-up-preview:not([hidden])) { border-style: solid; }
+
+/* ═══════ Aba Banners (30/11/2026) — mesmos cartões/seções do cadastro ═══════ */
+.cad.bn { display: flex; flex-direction: column; gap: 12px; }
+.bn-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff7e6; color: #8a5a00; font-size: 13px; font-weight: 600; }
+.bn-lista { display: flex; flex-direction: column; gap: 10px; }
+.bn-item { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.bn-prev { position: relative; width: 100%; aspect-ratio: 3 / 1; border-radius: 10px; overflow: hidden; background: #f1f1f4; }
+.bn-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bn-prev.txt { display: flex; align-items: center; gap: 10px; padding: 0 16px; color: #fff; box-sizing: border-box; }
+.bn-prev.txt .t { flex: 1; min-width: 0; }
+.bn-prev.txt b { display: block; font: 800 clamp(14px, 4.2vw, 20px)/1.15 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; }
+.bn-prev.txt small { display: block; margin-top: 3px; font-size: 12px; opacity: .9; }
+.bn-prev.txt .fs { flex: none; font-size: 10.5px; font-weight: 700; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.2); }
+.bn-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bn-num { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--brand); color: var(--on-brand, #fff); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+.bn-tipo { font-size: 12px; font-weight: 700; color: var(--muted); margin-right: auto; }
+.bn-bt { height: 32px; min-width: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: 600 12.5px 'Hanken Grotesk', sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; box-sizing: border-box; }
+.bn-bt:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.bn-bt:disabled { opacity: .35; cursor: default; }
+.bn-bt.rm { color: #d64545; }
+.bn-bt.rm.conf { background: #d64545; border-color: #d64545; color: #fff; }
+.bn-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.bn-add .cad-mais, .bn-add-img { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border: 1.5px dashed var(--brand); border-radius: 12px; color: var(--brand); font: 700 13.5px 'Hanken Grotesk', sans-serif; cursor: pointer; box-sizing: border-box; background: none; }
+.bn-add-img.off { opacity: .45; pointer-events: none; }
+.bn-dica { margin: 0 !important; }
+.bn-dica b { color: var(--ink); }
+.bn-cor { display: flex; gap: 8px; }
+.cad .bn-cor input[type=color] { width: 46px; height: 46px; flex: none; padding: 3px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; }
+.cad .bn-cor input[type=text] { flex: 1; min-width: 0; text-transform: uppercase; }
+.bn-form-acoes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.bn-form-acoes > button { height: 46px; margin: 0; border-radius: 12px; font-size: 14px; font-weight: 700; width: 100%; padding: 0 10px; }
+.bn-alturas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bn-alturas button { height: 48px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 700 14px 'Hanken Grotesk', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.bn-alturas button small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.bn-alturas button.sel { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.cad.bn .cad-barra > button:disabled { opacity: .5; }
+.cad.bn input[type="text"], .cad.bn select {
+  width: 100%; height: 46px; box-sizing: border-box; margin: 0; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink); font: 500 14.5px 'Hanken Grotesk', sans-serif; }
+.cad.bn input:focus, .cad.bn select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.bn-acoes { flex-wrap: nowrap; }
+.bn-acoes .bn-tipo { white-space: nowrap; }
+@media (max-width: 420px) { .bn-acoes .bn-tipo { display: none; } .bn-acoes .bn-num { margin-right: auto; } .bn-bt { padding: 0 9px; } }
+.cad .admin-fields.cad-campos { align-items: stretch; }
+.cad .admin-fields.cad-campos > * { width: 100%; box-sizing: border-box; }
+@media (min-width: 900px) { .cad .admin-fields.cad-campos { max-width: 820px; } .cad-head, .cad.bn, #bn-aviso-classico { max-width: 1136px; } .cad.bn { max-width: 760px; } }
+
+/* ═══════ Painel do lojista em tela cheia (30/11/2026, Lucas) ═══════
+   Antes: caixa branca flutuando sobre o fundo da loja (preto na Sardim) e o formulário numa
+   segunda caixa dentro dela. Agora o painel ocupa a tela toda, com fundo claro próprio, barra
+   de topo fixa (voltar · título · sair · abas) e o conteúdo direto na página. */
+html:has(#screen-admin.active), body:has(#screen-admin.active) { background: #f6f4fb !important; }
+#app:has(#screen-admin.active) { max-width: none !important; width: 100%; background: #f6f4fb; }
+#screen-admin {
+  --ink: #14121a; --ink-2: #4a4554; --muted: #6b6577; --line: #e4e1ea;
+  --bg: #f6f4fb; --card: #ffffff;
+  padding: 0 0 40px !important; background: #f6f4fb; color: var(--ink); min-height: 100dvh;
+}
+.tema-escuro #screen-admin { --brand: #14121a; --brand-dark: #000; --brand-soft: rgba(20,18,26,.06); --on-brand: #fff; --cta: #14121a; --cta-dark: #000; --on-cta: #fff; }
+#screen-admin .admin-box, .tema-escuro #screen-admin .admin-box {
+  max-width: none !important; width: 100%; margin: 0 !important; padding: 0 !important;
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  display: grid; grid-template-columns: 100%; }
+/* barra de topo: voltar + título + sair, e as abas logo abaixo — fica presa ao rolar */
+#screen-admin > .back { position: absolute; left: 0; top: 0; z-index: 31; margin: 12px 0 0 16px !important; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--bg) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; font-size: 13px; }
+#screen-admin .admin-top { grid-row: 1; background: #fff; padding: 12px 16px 0 calc(16px + 130px); min-height: 60px; box-sizing: border-box; border-bottom: 0; }
+#screen-admin .admin-top h2 { margin: 0; font-size: 20px; }
+#screen-admin .admin-box > .muted { grid-row: 2; display: none; }
+#screen-admin .admin-menu { grid-row: 3; position: sticky; top: 0; z-index: 30; margin: 0 !important; padding: 0 12px !important; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 4px 14px rgba(20,18,26,.04); }
+#screen-admin .admin-menu-btn { padding: 14px 12px 12px; margin-bottom: -1px; border-radius: 0; }
+#screen-admin .admin-menu-btn:hover { background: none; }
+#screen-admin .admin-aba { grid-row: 4; width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 16px 0; box-sizing: border-box; }
+#screen-admin .admin-aba[hidden] { display: none; }
+@media (max-width: 600px) {
+  #screen-admin .admin-top { padding: 10px 14px 4px; flex-wrap: wrap; }
+  #screen-admin > .back { position: static; margin: 10px 0 0 14px !important; }
+  #screen-admin .admin-aba { padding: 16px 12px 0; }
+}
+@media (min-width: 900px) {
+  #screen-admin .admin-top { padding-left: 32px; padding-right: 32px; }
+  #screen-admin > .back { margin-left: 32px !important; }
+  #screen-admin .admin-top { padding-left: calc(32px + 150px); }
+  #screen-admin .admin-menu { padding: 0 24px !important; }
+  #screen-admin .admin-aba { padding: 24px 32px 0; }
+  .cad .admin-fields.cad-campos { max-width: none; }
+}

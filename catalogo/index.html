@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=173">
+  <link rel="stylesheet" href="styles.css?v=174">
 </head>
 <body>
   <div id="app">
@@ -365,99 +365,131 @@
         </nav>
 
         <div class="admin-aba" data-aba="cadastrar" role="tabpanel" hidden>
-        <div class="admin-add">
+        <!-- 30/11/2026 (Lucas): cadastro/edição redesenhado em seções, todo campo com rótulo
+             e a barra Salvar fixa embaixo. Os ids continuam os mesmos (app.js depende deles). -->
+        <div class="cad-head">
+          <div>
+            <h3 class="cad-titulo" id="cad-titulo">Novo produto</h3>
+            <p class="cad-sub" id="cad-sub">Só a foto e o nome são obrigatórios. O resto é opcional.</p>
+          </div>
+        </div>
+        <div class="admin-add cad">
           <!-- multiple: o cliente decide melhor com 2-3 ângulos, e o gerador
                acerta mais a armação recebendo mais de uma referência. -->
-          <div class="admin-fotos-col">
+          <div class="admin-fotos-col cad-fotos">
           <label class="admin-uploader" id="admin-uploader">
             <input type="file" id="admin-photo" class="file-oculto" accept="image/*" multiple>
             <div id="admin-up-empty">
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span>Fotos do produto</span>
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>
+              <span>Adicionar fotos</span>
+              <small>até 5 fotos</small>
             </div>
             <img id="admin-up-preview" alt="" hidden>
             <span class="admin-up-conta" id="admin-up-conta" hidden></span>
           </label>
-            <label class="admin-add-foto" id="admin-add-foto" for="admin-photo" hidden>+ Adicionar nova foto</label>
+            <label class="admin-add-foto" id="admin-add-foto" for="admin-photo" hidden>+ Adicionar foto</label>
             <!-- 23/11/2026 (Lucas): cada produto escolhe se a foto aparece inteira ou preenchendo o cartão -->
-            <label class="admin-check admin-foto-inteira"><input type="checkbox" id="admin-foto-inteira"> <span>Foto toda<small>Use se o produto estiver cortado. A prévia acima mostra como fica.</small></span></label>
+            <label class="admin-check admin-foto-inteira cad-chave"><input type="checkbox" id="admin-foto-inteira"> <span>Mostrar a foto inteira<small>Use se o produto aparecer cortado.</small></span></label>
           </div>
-          <div class="admin-fields">
-            <div class="admin-variacoes" id="admin-variacoes">
-              <p>Variantes e fotos do produto</p>
-              <p class="admin-variantes-ajuda">Adicione até 5 opções, cada uma com seu nome e sua foto. O cliente seleciona a variante para ver a foto correspondente.</p>
+          <div class="admin-fields cad-campos">
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Informações</h4>
+              <label class="cad-campo"><span>Nome do produto <b>*</b></span>
+                <input type="text" id="admin-name" placeholder="Ex.: Armação Gatinho Tartaruga"></label>
+              <!-- Original (maior) primeiro e promocional (menor) depois (Pytaia & Pytanga, 25/10/2026).
+                   decimal, nao numeric: o teclado "numeric" do Android nao tem virgula. -->
+              <div class="cad-dupla">
+                <label class="cad-campo"><span>Preço</span>
+                  <input type="text" id="admin-original-price" inputmode="decimal" placeholder="Ex.: 149,90"></label>
+                <label class="cad-campo"><span>Preço promocional</span>
+                  <input type="text" id="admin-price" inputmode="decimal" placeholder="Opcional"></label>
+              </div>
+              <label class="cad-campo"><span>Descrição</span>
+                <textarea id="admin-desc" rows="3" placeholder="Material, medidas, cor… (opcional)"></textarea></label>
+            </section>
+
+            <section class="cad-sec admin-variacoes" id="admin-variacoes">
+              <h4 class="cad-sec-tit">Fotos e variantes</h4>
+              <p class="cad-ajuda">Cada foto pode ter o nome de uma cor ou modelo. O cliente toca na variante e vê a foto dela. A primeira é a capa.</p>
               <div id="admin-variacoes-lista"></div>
-              <button type="button" id="btn-add-variant">+ Adicionar variante</button>
-            </div>
-            <input type="text" id="admin-name" placeholder="Nome do produto">
-            <!-- decimal, nao numeric: o teclado "numeric" do Android nao tem virgula,
-                 e o lojista so conseguia digitar preco inteiro. -->
-            <!-- Original (maior) primeiro e promocional (menor) depois: na ordem invertida o lojista
-                 digitava o preço cheio no 1º campo e levava "preço original deve ser maior" (Pytaia & Pytanga, 25/10/2026). -->
-            <input type="text" id="admin-original-price" inputmode="decimal"
-                   placeholder="Preço (opcional, ex.: 149,90)">
-            <input type="text" id="admin-price" inputmode="decimal" placeholder="Preço promocional (opcional)">
-            <div class="admin-categorias">
-              <p class="admin-categorias-tit">Categorias do produto</p>
-              <p class="admin-categorias-sub">Selecione quantas quiser.</p>
+              <button type="button" class="cad-mais" id="btn-add-variant">+ Adicionar variante</button>
+            </section>
+
+            <section class="cad-sec admin-categorias">
+              <h4 class="cad-sec-tit admin-categorias-tit">Categorias</h4>
+              <p class="cad-ajuda admin-categorias-sub">Toque para marcar. Pode marcar mais de uma.</p>
               <div class="admin-categorias-opcoes" id="admin-categorias-opcoes"></div>
-              <div class="admin-categoria-nova">
-                <input type="text" id="admin-categoria" autocomplete="off" maxlength="50"
-                       placeholder="Nova categoria (ex.: Feminino)">
-                <button type="button" class="btn-outline" id="btn-add-categoria">Adicionar</button>
+              <div class="admin-categoria-nova cad-linha-add">
+                <input type="text" id="admin-categoria" autocomplete="off" maxlength="50" placeholder="Nova categoria (ex.: Feminino)">
+                <button type="button" class="btn-outline" id="btn-add-categoria">Criar</button>
               </div>
-            </div>
-            <!-- O lojista é quem sabe em quantas vezes ele parcela: a maquininha
-                 dele, o acordo com a operadora. Calcular 12x fixo no código
-                 mostrava uma condição que muitos não praticam. -->
-            <select id="admin-parcelas">
-              <option value="">Parcelamento (opcional)</option>
-              <option value="1">à vista</option>
-              <option value="2">em até 2x</option>
-              <option value="3">em até 3x</option>
-              <option value="4">em até 4x</option>
-              <option value="5">em até 5x</option>
-              <option value="6">em até 6x</option>
-              <option value="10">em até 10x</option>
-              <option value="12">em até 12x</option>
-            </select>
-            <select id="admin-interest-type">
-              <option value="none">Parcelamento sem juros</option>
-              <option value="interest">Parcelamento com juros</option>
-            </select>
-            <label class="admin-interest" id="admin-interest-wrap" hidden>
-              <span>Juros por parcela (%)</span>
-              <input type="text" id="admin-interest-rate" inputmode="decimal" placeholder="Ex.: 2,5">
-            </label>
-            <label class="admin-unit-label" for="admin-unit">Unidade da ótica (opcional)</label>
-            <input id="admin-unit" type="text" maxlength="100" list="admin-unit-options" placeholder="Ex.: Centro, Shopping ou Alkatraz">
-            <datalist id="admin-unit-options"></datalist>
-            <label class="admin-unit-label" for="admin-estoque">Quantidade em estoque (opcional)</label>
-            <input id="admin-estoque" type="number" min="0" max="999999" step="1" inputmode="numeric" placeholder="Ex.: 10 — deixe vazio se não controla estoque">
-            <!-- 26/11/2026 (Beulá): tamanhos com quantidade. Vazio = produto sem tamanho (como hoje). -->
-            <div class="admin-categorias admin-tamanhos" id="admin-tamanhos">
-              <p class="admin-categorias-tit">Tamanhos (opcional)</p>
-              <p class="admin-categorias-sub">Para roupa e calçado: adicione cada tamanho com a quantidade. Tamanho com 0 aparece riscado para o cliente.</p>
-              <div class="admin-tam-lista" id="admin-tam-lista"></div>
-              <div class="admin-categoria-nova admin-tam-novo">
-                <input id="admin-tam-nome" type="text" maxlength="12" placeholder="Ex.: 39 ou M" autocomplete="off">
-                <input id="admin-tam-qtd" type="number" min="0" max="9999" step="1" inputmode="numeric" placeholder="Qtd">
-                <button type="button" class="btn-outline" id="admin-tam-add">Adicionar</button>
+            </section>
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Pagamento</h4>
+              <!-- O lojista é quem sabe em quantas vezes ele parcela (maquininha, operadora). -->
+              <div class="cad-dupla">
+                <label class="cad-campo"><span>Parcelamento</span>
+                  <select id="admin-parcelas">
+                    <option value="">Não mostrar</option>
+                    <option value="1">À vista</option>
+                    <option value="2">Em até 2x</option>
+                    <option value="3">Em até 3x</option>
+                    <option value="4">Em até 4x</option>
+                    <option value="5">Em até 5x</option>
+                    <option value="6">Em até 6x</option>
+                    <option value="10">Em até 10x</option>
+                    <option value="12">Em até 12x</option>
+                  </select></label>
+                <label class="cad-campo"><span>Juros</span>
+                  <select id="admin-interest-type">
+                    <option value="none">Sem juros</option>
+                    <option value="interest">Com juros</option>
+                  </select></label>
               </div>
+              <label class="cad-campo admin-interest" id="admin-interest-wrap" hidden><span>Juros por parcela (%)</span>
+                <input type="text" id="admin-interest-rate" inputmode="decimal" placeholder="Ex.: 2,5"></label>
+            </section>
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Estoque</h4>
+              <div class="cad-dupla">
+                <label class="cad-campo"><span>Unidade da ótica</span>
+                  <input id="admin-unit" type="text" maxlength="100" list="admin-unit-options" placeholder="Ex.: Centro"></label>
+                <label class="cad-campo"><span>Quantidade</span>
+                  <input id="admin-estoque" type="number" min="0" max="999999" step="1" inputmode="numeric" placeholder="Vazio = não controla"></label>
+              </div>
+              <datalist id="admin-unit-options"></datalist>
+              <!-- 26/11/2026 (Beulá): tamanhos com quantidade. Vazio = produto sem tamanho. -->
+              <div class="admin-tamanhos cad-sub-bloco" id="admin-tamanhos">
+                <p class="cad-campo-rot">Tamanhos <small>(roupa e calçado)</small></p>
+                <div class="admin-tam-lista" id="admin-tam-lista"></div>
+                <div class="admin-categoria-nova admin-tam-novo cad-linha-add">
+                  <input id="admin-tam-nome" type="text" maxlength="12" placeholder="Tamanho (39, M…)" autocomplete="off">
+                  <input id="admin-tam-qtd" type="number" min="0" max="9999" step="1" inputmode="numeric" placeholder="Qtd">
+                  <button type="button" class="btn-outline" id="admin-tam-add">Adicionar</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Destaque e kit</h4>
+              <label class="admin-check cad-chave"><input type="checkbox" id="admin-featured"> <span>Destacar no catálogo<small>Aparece primeiro na vitrine.</small></span></label>
+              <!-- Kit: um produto que junta outros. A vitrine mostra "de (soma das peças) por (preço do kit)". -->
+              <label class="admin-check cad-chave"><input type="checkbox" id="admin-is-kit"> <span>Este produto é um kit<small>Junta de 2 a 10 produtos com um preço só.</small></span></label>
+              <div class="admin-kit" id="admin-kit-box" hidden>
+                <p class="admin-kit-ajuda">Marque as peças do kit. O preço do kit é o que você digitou em Informações. A foto é opcional: sem foto, usamos a das peças.</p>
+                <div class="admin-kit-lista" id="admin-kit-lista"></div>
+                <p class="admin-kit-soma" id="admin-kit-soma"></p>
+              </div>
+            </section>
+
+            <div class="cad-barra">
+              <button type="button" class="btn-outline cad-cancelar" id="btn-cancel-edit" hidden>Cancelar</button>
+              <button type="button" class="btn-outline" id="btn-save-draft">Rascunho</button>
+              <button class="btn-primary" id="btn-add-product">Adicionar ao catálogo</button>
             </div>
-            <textarea id="admin-desc" rows="2" placeholder="Descrição (opcional): material, medidas, cor…"></textarea>
-            <label class="admin-check"><input type="checkbox" id="admin-featured"> Destacar no catálogo (aparece primeiro)</label>
-            <!-- Kit: um produto que junta outros. O preço é o que o lojista digitar;
-                 a vitrine mostra "de (soma das peças) por (preço do kit)". -->
-            <label class="admin-check"><input type="checkbox" id="admin-is-kit"> Este produto é um <b>kit</b> (junta outros produtos)</label>
-            <div class="admin-kit" id="admin-kit-box" hidden>
-              <p class="admin-kit-ajuda">Marque as peças do kit (de 2 a 10). O preço do kit é o que você digitou acima. A foto do kit é opcional — sem foto, usamos a das peças.</p>
-              <div class="admin-kit-lista" id="admin-kit-lista"></div>
-              <p class="admin-kit-soma" id="admin-kit-soma"></p>
-            </div>
-            <button type="button" class="btn-outline" id="btn-save-draft">Salvar como rascunho</button>
-            <button class="btn-primary" id="btn-add-product">Adicionar ao catálogo</button>
-            <button class="btn-outline" id="btn-cancel-edit" hidden>Cancelar edição</button>
           </div>
         </div>
         </div>
@@ -892,7 +924,7 @@
   <div id="toast"></div>
 
   <script src="lentes.js?v=153"></script>
-  <script src="vitrine-app.js?v=64"></script>
-  <script src="app.js?v=255"></script>
+  <script src="vitrine-app.js?v=65"></script>
+  <script src="app.js?v=256"></script>
 </body>
 </html>

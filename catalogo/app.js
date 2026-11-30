@@ -1501,6 +1501,7 @@
       provar: p => { if (ehKit(p)) openProduct(p); else startTryOn(p); },
       mudouCategoria: c => { catFiltro = c; try { history.pushState({ cat: c }, '', linkCategoria(c)); } catch (e) {} },
       admin: () => { const b = $('#btn-admin'); if (b) b.click(); },
+      subirBanner: f => subirBanner(f),
       sb: { url: SB_URL, key: SB_ANON },
       podeEditar: () => ehDono(),
       minhasProvas: minhasProvas,
@@ -3148,6 +3149,36 @@
     const cv = $('#categorias-vazio');
     if (cv) cv.hidden = categoriasDaLoja(true).length > 0;
   }
+  // ─────────── Banners: upload pelo Personalizar da vitrine (30/11/2026, Lucas) ───────────
+  // A imagem sobe na hora para o storage (pl-catalog-banner, só o dono); a lista vai em tema.slides ao Salvar.
+  const WH_BANNER = 'https://n8n.segredosdodrop.com/webhook/pl-catalog-banner';
+  function bnReduz(file) {   // banner pede mais resolução que foto de produto: até 1800 px de largura
+    return new Promise(resolve => {
+      const u = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(u);
+        const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+        const k = Math.min(1, 1800 / w0), c = document.createElement('canvas');
+        c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); resolve(null); };
+      img.src = u;
+    });
+  }
+  async function subirBanner(file) {
+    let b64 = await bnReduz(file);
+    if (!b64) b64 = await compressImage(file);   // HEIC do iPhone etc.
+    if (!b64) throw new Error('imagem inválida');
+    await garanteToken().catch(() => {});
+    const r = await fetch(WH_BANNER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store_slug: STORE_SLUG, mime: 'image/jpeg', image_b64: b64 }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (!d || !d.logo_url) throw new Error('sem url');
+    return d.logo_url;
+  }
+
   // ─────────── Aba Conta: trocar senha (16/10/2026) ───────────
   {
     const btn = $('#btn-senha-salvar'), msg = $('#senha-msg');
@@ -3655,6 +3686,9 @@
     renderAdminVariacoes((p.imageMeta || []).map(x => ({ id: x.id, url: x.url, variantName: x.variantName })));
     $('#btn-add-product').textContent = p.active === false ? 'Publicar produto' : 'Salvar alterações';
     $('#btn-cancel-edit').hidden = false;
+    { const t = $('#cad-titulo'), st = $('#cad-sub');
+      if (t) t.textContent = 'Editando: ' + (p.name || 'produto');
+      if (st) st.textContent = p.active === false ? 'Rascunho: ainda não aparece para os clientes.' : 'Publicado. As mudanças valem assim que você salvar.'; }
     mostraAba('cadastrar');
     $('#admin-name').focus();
     $('#admin-name').scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -3685,6 +3719,9 @@
     const f = $('#admin-photo'); if (f) f.value = '';
     $('#btn-add-product').textContent = 'Adicionar ao catálogo';
     $('#btn-cancel-edit').hidden = true;
+    { const t = $('#cad-titulo'), st = $('#cad-sub');
+      if (t) t.textContent = 'Novo produto';
+      if (st) st.textContent = 'Só a foto e o nome são obrigatórios. O resto é opcional.'; }
   }
   {
     const c = $('#btn-cancel-edit');
