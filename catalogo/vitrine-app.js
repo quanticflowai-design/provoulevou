@@ -279,6 +279,11 @@
     'body.va-ed .va-ed-sel{outline:2px solid #005bd3;outline-offset:4px;border-radius:12px}',
     'body.va-ed .va-blocos > [data-bl]{cursor:pointer;transition:outline-color .15s}body.va-ed .va-blocos > [data-bl]:hover:not(.va-ed-sel){outline:1px dashed #8a8a8a;outline-offset:4px;border-radius:12px}',
     'body.va-ed .va-head{padding-bottom:10px}body.va-ed .va-marca:after{content:none}body.va-ed .va-marca{outline:none}',
+    '.va-ed-aviso{position:fixed;inset:0;z-index:95;background:rgba(17,17,17,.45);display:grid;place-items:center;padding:20px;animation:vaAv .18s ease}@keyframes vaAv{from{opacity:0}to{opacity:1}}',
+    '.va-ed-aviso .cx{width:min(360px,100%);background:#fff;color:#303030;border-radius:18px;padding:24px 22px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);font:400 14px/1.45 Inter,"Plus Jakarta Sans",system-ui,sans-serif}',
+    '.va-ed-aviso .ic{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#f1f1f1;color:#303030;margin-bottom:12px}',
+    '.va-ed-aviso b{display:block;font-size:17px;font-weight:700;margin-bottom:6px}.va-ed-aviso p{margin:0 0 18px;color:#616161;font-size:13.5px}',
+    '.va-ed-aviso button{width:100%;height:44px;border:0;border-radius:11px;background:#303030;color:#fff;font:600 14.5px/1 Inter,system-ui,sans-serif;cursor:pointer}',
     // 30/11 v3: gaveta do item (embaixo, só aberta com item escolhido)
     '.va-ed-painel{top:auto!important;left:50%!important;right:auto!important;bottom:0!important;width:min(560px,100%)!important;max-height:58vh!important;transform:translate(-50%,105%);transition:transform .22s ease;border-right:0!important;border-radius:18px 18px 0 0!important;box-shadow:0 -10px 34px rgba(0,0,0,.25)!important;display:flex;flex-direction:column;overflow:hidden!important}',
     '.va-ed-painel.on{transform:translate(-50%,0)}.va-ed-painel .pn-puxa{display:none!important}',
@@ -773,9 +778,20 @@
       pn = document.createElement('aside'); pn.id = 'va-ed-painel'; pn.className = 'va-ed-painel'; pn.setAttribute('aria-label', 'Seções do catálogo');
       pn.addEventListener('click', clique); document.body.appendChild(pn);
     } else if (!on && pn) pn.remove();
-    if (on) { ferramentas(); window.scrollTo({ top: 0 }); var a = document.getElementById('app'); if (a) a.scrollTop = 0; }
-    else { [].forEach.call(root.querySelectorAll('.va-edt,.va-logo-tam,.va-ed-sel'), function (e) { if (e.classList.contains('va-ed-sel')) e.classList.remove('va-ed-sel'); else e.remove(); }); }
+    if (on) { ferramentas(); window.scrollTo({ top: 0 }); var a = document.getElementById('app'); if (a) a.scrollTop = 0; avisoEdicao(); }
+    else { var av = document.getElementById('va-ed-aviso'); if (av) av.remove(); [].forEach.call(root.querySelectorAll('.va-edt,.va-logo-tam,.va-ed-sel'), function (e) { if (e.classList.contains('va-ed-sel')) e.classList.remove('va-ed-sel'); else e.remove(); }); }
     autoBanner();
+  }
+  // 30/11/2026 (Lucas): ao entrar no Personalizar, um aviso explica que é só tocar no item para editar.
+  function avisoEdicao() {
+    var av = document.getElementById('va-ed-aviso'); if (av) av.remove();
+    av = document.createElement('div'); av.id = 'va-ed-aviso'; av.className = 'va-ed-aviso';
+    av.innerHTML = '<div class="cx" role="dialog" aria-modal="true" aria-labelledby="va-ed-aviso-t"><span class="ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.6L9 16"/></svg></span>' +
+      '<b id="va-ed-aviso-t">Clique em qualquer item para editar</b><p>Toque no banner, no logo, nas categorias ou em qualquer parte da sua loja. As opções daquele item aparecem embaixo. No fim, toque em Salvar.</p>' +
+      '<button type="button">Entendi</button></div>';
+    av.addEventListener('click', function (e) { if (e.target === av || e.target.closest('button')) av.remove(); });
+    document.body.appendChild(av);
+    var b = av.querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); }
   }
   function moveBloco(id, d) {
     var o = ED.cfg.ordem, i = o.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= o.length) return;
