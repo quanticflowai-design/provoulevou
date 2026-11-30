@@ -406,6 +406,26 @@
     location.reload();
   });
 
+  // ─────────── Esqueci minha senha (30/11/2026) ───────────
+  // Manda um link por e-mail (n8n pl-senha-esqueci -> GoTrue recovery -> Resend). A resposta na tela é sempre a mesma
+  // para não revelar quais e-mails têm conta; o servidor limita pedidos por e-mail e por IP.
+  {
+    const lf = $('#login-form'), ef = $('#esq-form'), ok = $('#esq-ok'), bt = $('#esq-enviar');
+    const mostra = esq => { lf.hidden = esq; ef.hidden = !esq; $('#esq-abrir').hidden = esq; if (esq) { $('#esq-email').value = $('#login-email').value.trim(); ok.hidden = true; $('#esq-email').focus(); } };
+    $('#esq-abrir').addEventListener('click', () => mostra(true));
+    $('#esq-voltar').addEventListener('click', () => mostra(false));
+    ef.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const email = $('#esq-email').value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('#esq-email').focus(); return; }
+      bt.disabled = true; bt.textContent = 'Enviando…';
+      try { await fetch('https://n8n.segredosdodrop.com/webhook/pl-senha-esqueci', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); } catch (e) {}
+      ok.textContent = 'Pronto! Se esse e-mail tiver um catálogo, você vai receber em instantes um link para criar uma nova senha. Confira também a caixa de spam. Não chegou? Chame a Provou Levou no WhatsApp.';
+      ok.hidden = false; bt.textContent = 'Enviar link';
+      setTimeout(() => { bt.disabled = false; }, 30000);
+    });
+  }
+
   const form = $('#login-form');
   form.addEventListener('submit', async ev => {
     ev.preventDefault();

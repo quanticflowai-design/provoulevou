@@ -177,6 +177,14 @@
     @media (min-width: 761px) { .cp-tabela td.c-resumo { display: none; } }
     @media (prefers-reduced-motion: reduce) { .cp-tabela tbody tr { transition: none; } }
   </style>
+  <style>
+    .esq-link{display:block;margin:14px auto 0;border:0;background:none;color:var(--ink,#14121a);font:600 14px 'Hanken Grotesk',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+    .esq-box{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+    .esq-tit{margin:0;font-weight:800;font-size:17px}.esq-sub{margin:0}
+    .esq-box input{border:1.5px solid var(--line,#ece9f1);border-radius:12px;padding:13px;font:500 15px 'Hanken Grotesk',sans-serif}
+    .esq-ok{margin:0;padding:12px;border-radius:12px;background:#e9f7ef;color:#14532d;font-size:14px;line-height:1.45}
+    .esq-box[hidden],#login-form[hidden]{display:none}
+  </style>
 </head>
 <body>
   <!-- Login único de todos os lojistas de catálogo, igual ao dashboard das lojas:
@@ -197,7 +205,16 @@
           <p class="field-error" id="login-error" hidden></p>
           <button class="btn-primary big" id="btn-login" type="submit">Entrar</button>
         </form>
-        <p class="mini-note">Esqueceu a senha? Chame a Provou Levou no WhatsApp.</p>
+        <!-- 30/11/2026: recuperar senha por e-mail. A resposta é sempre a mesma, exista ou não a conta. -->
+        <button type="button" class="esq-link" id="esq-abrir">Esqueci minha senha</button>
+        <form id="esq-form" class="esq-box" hidden>
+          <p class="esq-tit">Recuperar senha</p>
+          <p class="muted esq-sub">Digite o e-mail do seu catálogo. Vamos mandar um link para você criar uma senha nova.</p>
+          <input type="email" id="esq-email" autocomplete="username" placeholder="voce@sualoja.com.br" required>
+          <button class="btn-primary big" id="esq-enviar" type="submit">Enviar link</button>
+          <p class="esq-ok" id="esq-ok" hidden></p>
+          <button type="button" class="esq-link" id="esq-voltar">Voltar para o login</button>
+        </form>
       </div>
     </section>
 
@@ -279,6 +296,6 @@
     </section>
   </div>
   <div id="toast"></div>
-  <script src="painel.js?v=156"></script>
+  <script src="painel.js?v=157"></script>
 </body>
 </html>
