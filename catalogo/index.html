@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=172">
+  <link rel="stylesheet" href="styles.css?v=173">
 </head>
 <body>
   <div id="app">
@@ -215,7 +215,7 @@
       </div>
     </section>
 
-    <!-- ══════════ TELA: ESCOLHER LENTES (só lojas com lentes em lentes.js) ══════════ -->
+    <!-- ══════════ TELA: ESCOLHER LENTES (lojas com lentes cadastradas na aba Lentes, ou a grade fixa da Magrini em lentes.js) ══════════ -->
     <section class="screen" id="screen-lentes" data-screen="lentes">
       <button class="back" id="lz-voltar">‹ Voltar</button>
       <div class="lz-box" id="lz"></div>
@@ -354,6 +354,7 @@
         <nav class="admin-menu" id="admin-menu" role="tablist" aria-label="Seções do painel">
           <button type="button" class="admin-menu-btn" data-aba="produtos" role="tab">Produtos</button>
           <button type="button" class="admin-menu-btn" data-aba="cadastrar" role="tab">Cadastrar</button>
+          <button type="button" class="admin-menu-btn" data-aba="lentes" role="tab" id="admin-menu-lentes" hidden>Lentes</button>
           <button type="button" class="admin-menu-btn" data-aba="plano" role="tab">Meu plano</button>
           <button type="button" class="admin-menu-btn" data-aba="aparencia" role="tab">Aparência</button>
           <button type="button" class="admin-menu-btn" data-aba="estoque" role="tab">Estoque</button>
@@ -700,6 +701,125 @@
           <div class="estoque-lista" id="estoque-lista"></div>
           <button type="button" class="btn-primary big estoque-salvar" id="estoque-salvar" disabled>Salvar estoque</button>
         </div>
+        <!-- ============ ABA LENTES (nova) ============ -->
+        <div class="admin-aba" data-aba="lentes" role="tabpanel" hidden>
+          <div class="lza-intro">
+            <h3 class="cat-links-tit">Suas lentes</h3>
+            <p class="cat-order-sub">Cadastre as lentes que você vende. Quando o cliente escolher uma armação e mandar a receita, o catálogo mostra só as lentes que servem para o grau dele, com o seu preço.</p>
+          </div>
+
+          <div class="lza-lista-box" id="lza-lista-box">
+            <button type="button" class="btn-primary admin-aba-novo" id="lza-btn-nova">+ Cadastrar lente</button>
+            <p class="admin-aba-vazia" id="lza-vazio" hidden>Você ainda não cadastrou nenhuma lente. Clique em <b>+ Cadastrar lente</b> para começar.</p>
+            <div class="cat-order-lista" id="lza-lista"></div>
+          </div>
+
+          <!-- formulário -->
+          <div class="lza-form" id="lza-form" hidden>
+            <div class="lza-form-top">
+              <h3 class="cat-links-tit" id="lza-form-tit">Cadastrar lente</h3>
+              <span class="lza-passos">Preencha de cima para baixo</span>
+            </div>
+            <div class="admin-fields">
+
+              <div class="lza-campo" data-passo="1">
+                <label class="lza-rot" for="lza-nome"><span class="lza-num">1</span> Nome da lente</label>
+                <input type="text" id="lza-nome" maxlength="120" placeholder="Ex.: Haytek 1.56 Filtro Azul com Antirreflexo">
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="2">
+                <p class="admin-categorias-tit"><span class="lza-num">2</span> Tipo de lente</p>
+                <p class="admin-categorias-sub">Para que tipo de óculos ela serve. Escolha um.</p>
+                <div class="admin-categorias-opcoes" id="lza-tipo" data-modo="um"></div>
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="3">
+                <p class="admin-categorias-tit"><span class="lza-num">3</span> Espessura (índice)</p>
+                <p class="admin-categorias-sub">Quanto maior o número, mais fina a lente. Escolha um.</p>
+                <div class="admin-categorias-opcoes" id="lza-indice" data-modo="um"></div>
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="4">
+                <p class="admin-categorias-tit"><span class="lza-num">4</span> Tratamentos</p>
+                <p class="admin-categorias-sub">Marque tudo o que esta lente já tem.</p>
+                <div class="admin-categorias-opcoes" id="lza-trat" data-modo="varios"></div>
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="5">
+                <p class="admin-categorias-tit"><span class="lza-num">5</span> Graus que ela atende</p>
+                <p class="admin-categorias-sub">Copie da tabela do seu laboratório. Cada linha da tabela vira uma faixa. Cilíndrico sempre negativo (ex.: de 0,00 até -2,00).</p>
+                <div class="lza-faixas" id="lza-faixas"></div>
+                <button type="button" class="btn-outline lza-mini" id="lza-add-faixa">+ Adicionar faixa</button>
+                <div class="lza-adicao" id="lza-adicao" hidden>
+                  <p class="admin-categorias-tit" style="margin-top:12px">Adição (multifocal)</p>
+                  <div class="lza-par">
+                    <label>de <input type="text" inputmode="decimal" id="lza-add-min" placeholder="+0,75"></label>
+                    <label>até <input type="text" inputmode="decimal" id="lza-add-max" placeholder="+3,50"></label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lza-campo lza-dupla" data-passo="6">
+                <label class="lza-rot"><span class="lza-num">6</span> Preço do par</label>
+                <div class="lza-par">
+                  <input type="text" id="lza-preco" inputmode="decimal" placeholder="Preço (ex.: 220,00)">
+                  <input type="text" id="lza-precode" inputmode="decimal" placeholder="Preço &quot;de&quot; (opcional)">
+                </div>
+              </div>
+
+              <div class="lza-campo" data-passo="7">
+                <label class="lza-rot" for="lza-prazo"><span class="lza-num">7</span> Prazo para ficar pronta</label>
+                <input type="text" id="lza-prazo" maxlength="60" placeholder="Ex.: até 7 dias úteis">
+              </div>
+
+              <div class="lza-campo" data-passo="8">
+                <label class="lza-rot" for="lza-desc"><span class="lza-num">8</span> Descrição para o cliente (opcional)</label>
+                <textarea id="lza-desc" rows="2" placeholder="Ex.: Menos reflexo e proteção contra a luz do celular e do computador."></textarea>
+              </div>
+
+              <div class="lza-campo" data-passo="9">
+                <label class="lza-rot"><span class="lza-num">9</span> Foto da lente (opcional)</label>
+                <p class="admin-categorias-sub" style="margin:0">Uma foto da lente ou da embalagem do laboratório. Aparece para o cliente ao lado do nome.</p>
+                <div class="lza-foto">
+                  <label class="lza-foto-box" id="lza-foto-box">
+                    <input type="file" id="lza-foto" class="file-oculto" accept="image/*">
+                    <span id="lza-foto-vazio"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Adicionar foto</span>
+                    <img id="lza-foto-img" alt="" hidden>
+                  </label>
+                  <button type="button" class="lza-btn-edit" id="lza-foto-tirar" hidden>Tirar foto</button>
+                </div>
+              </div>
+
+              <label class="admin-check"><input type="checkbox" id="lza-ativo" checked> Mostrar esta lente para os clientes</label>
+
+              <p class="lza-erro" id="lza-erro" hidden></p>
+              <button type="button" class="btn-primary" id="lza-salvar">Salvar lente</button>
+              <button type="button" class="btn-outline" id="lza-cancelar">Cancelar</button>
+            </div>
+          </div>
+
+          <!-- teste da receita -->
+          <div class="cat-order lza-teste" id="lza-teste">
+            <h3 class="cat-links-tit">Testar uma receita</h3>
+            <p class="cat-order-sub">Digite um grau e veja quais das suas lentes o cliente vai receber como opção.</p>
+            <div class="lza-receita">
+              <div class="lza-olho"><b>OD</b>
+                <label>Esférico <input type="text" inputmode="decimal" id="lza-t-od-esf" autocomplete="off" placeholder="-2,00"></label>
+                <label>Cilíndrico <input type="text" inputmode="decimal" id="lza-t-od-cil" autocomplete="off" placeholder="-0,75"></label>
+              </div>
+              <div class="lza-olho"><b>OE</b>
+                <label>Esférico <input type="text" inputmode="decimal" id="lza-t-oe-esf" autocomplete="off" placeholder="-1,75"></label>
+                <label>Cilíndrico <input type="text" inputmode="decimal" id="lza-t-oe-cil" autocomplete="off" placeholder="-0,50"></label>
+              </div>
+              <div class="lza-olho"><b>Adição</b>
+                <label>&nbsp;<input type="text" inputmode="decimal" id="lza-t-add" autocomplete="off" placeholder="(só multifocal)"></label>
+              </div>
+            </div>
+            <div class="lza-resultado" id="lza-resultado"></div>
+          </div>
+        </div>
+        <!-- ============ /ABA LENTES ============ -->
+
         <div class="admin-aba" data-aba="categorias" role="tabpanel" hidden>
         <div class="cat-order" id="cat-order" hidden>
           <h3 class="cat-links-tit">Gerenciar categorias</h3>
@@ -771,8 +891,8 @@
   </template>
   <div id="toast"></div>
 
-  <script src="lentes.js?v=152"></script>
+  <script src="lentes.js?v=153"></script>
   <script src="vitrine-app.js?v=64"></script>
-  <script src="app.js?v=254"></script>
+  <script src="app.js?v=255"></script>
 </body>
 </html>

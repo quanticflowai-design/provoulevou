@@ -283,8 +283,11 @@
     // Fica exposta no browser, igual a api_key dos widgets das outras lojas — o
     // gerador so aceita se o Origin bater com o domain registrado.
     const rows = await sbGet('pl_catalog_stores?slug=eq.' + encodeURIComponent(STORE_SLUG) +
-      '&is_active=eq.true&select=id,slug,display_name,logo_url,whatsapp,bio,primary_color,tema,is_active,store_api_key,categorias_ordem,meta_pixel_id&limit=1');
+      '&is_active=eq.true&select=id,slug,display_name,logo_url,whatsapp,bio,primary_color,tema,is_active,store_api_key,categorias_ordem,meta_pixel_id,fluxo_lentes,lentes&limit=1');
     storeRow = (rows && rows[0]) || null;
+    // 30/11/2026: lentes cadastradas na aba Lentes (só lojas com fluxo_lentes) valem no lugar da grade fixa do lentes.js
+    try { if (storeRow && storeRow.fluxo_lentes && Array.isArray(storeRow.lentes) && window.PLLentes) window.PLLentes.registra(STORE_SLUG, storeRow.lentes); } catch (e) {}
+    try { const mb = document.getElementById('admin-menu-lentes'); if (mb) mb.hidden = !(storeRow && storeRow.fluxo_lentes); } catch (e) {}
     if (!storeRow) {
       document.title = 'Catálogo indisponível';
       document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;font-family:Inter,system-ui,sans-serif;background:#f7f7f8;color:#17171b"><section><h1 style="margin:0 0 10px;font-size:28px">Catálogo indisponível</h1><p style="margin:0;color:#666">Este catálogo não está disponível no momento.</p></section></main>';
@@ -3126,6 +3129,7 @@
     const abas = $$('.admin-aba');
     if (!abas.length) return;
     if (!abas.some(a => a.dataset.aba === nome)) nome = 'produtos';
+    if (nome === 'lentes' && !(storeRow && storeRow.fluxo_lentes)) nome = 'produtos';
     // produto novo: a caixinha "foto inteira" já vem no padrão da loja
     try { if (nome === 'cadastrar' && !editando && !adminFotoInteiraMexeu) { const ck = $('#admin-foto-inteira'); if (ck) { ck.checked = fotoInteiraDe(null); aplicaPreviaFotoInteira(); } } } catch (e) {}
     abas.forEach(a => { a.hidden = a.dataset.aba !== nome; });
@@ -3137,6 +3141,7 @@
     atualizaVaziosAbas();
     if (nome === 'bloqueios' && storeRow && sessao) { bloqueios('listar').catch(() => {}); limiteCatalogo().catch(() => {}); }
     if (nome === 'plano' && storeRow && sessao) meuPlano().catch(() => {});
+    if (nome === 'lentes' && storeRow && storeRow.fluxo_lentes) lzaAbrirAba();
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   }
   function atualizaVaziosAbas() {
@@ -4200,15 +4205,264 @@
   $('#btn-buy').addEventListener('click', e => comprarNoWhatsapp(e.currentTarget.dataset.telefone));
   $('#btn-buy-secondary').addEventListener('click', e => comprarNoWhatsapp(e.currentTarget.dataset.telefone));
 
-  // ─────────── Escolher lentes (lojas com grade em lentes.js — hoje só a Magrini) ───────────
+
+  // ─────────── Aba Lentes do painel (30/11/2026) ───────────
+  // Só aparece nas lojas com pl_catalog_stores.fluxo_lentes = true (pagam o fluxo de lentes).
+  // Grava a lista inteira em pl_catalog_stores.lentes (rpc pl_catalog_lentes_save) e o fluxo
+  // "Escolher lentes" do cliente lê dali (lentes.js → PLLentes.registra).
+  const LZA_TIPOS = [
+    { id: 'visao_simples', nome: 'Visão simples' },
+    { id: 'multifocal', nome: 'Multifocal' },
+    { id: 'ocupacional', nome: 'Ocupacional' },
+    { id: 'sem_grau', nome: 'Sem grau' },
+    { id: 'solar_grau', nome: 'Solar com grau' }
+  ];
+  const LZA_INDICES = ['1.50', '1.56', '1.59 Poli', '1.61', '1.67', '1.74'];
+  const LZA_TRATS = [
+    { id: 'antirreflexo', nome: 'Antirreflexo' },
+    { id: 'luz_azul', nome: 'Filtro de luz azul' },
+    { id: 'fotossensivel', nome: 'Fotossensível' },
+    { id: 'antirrisco', nome: 'Antirrisco' },
+    { id: 'tingivel', nome: 'Tingível (colorida)' },
+    { id: 'polarizada', nome: 'Polarizada' }
+  ];
+  const lzaNomeTipo = id => (LZA_TIPOS.find(t => t.id === id) || {}).nome || id;
+  const lzaNomeTrat = id => (LZA_TRATS.find(t => t.id === id) || {}).nome || id;
+
+  const lzaEl = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  let lentes = [];
+  let lzaSalvando = false;
+  async function salva() {
+    if (lzaSalvando) return; lzaSalvando = true;
+    try {
+      await garanteToken();
+      const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_lentes_save', { method: 'POST',
+        headers: { apikey: SB_ANON, Authorization: 'Bearer ' + (sessao && sessao.token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_store_id: storeRow.id, p_lentes: lentes }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || 'Não foi possível salvar');
+      storeRow.lentes = JSON.parse(JSON.stringify(lentes));
+      if (window.PLLentes) window.PLLentes.registra(STORE_SLUG, storeRow.lentes);
+      try { $('#btn-lentes').hidden = !lojaTemLentes(); } catch (e) {}
+      toast('Lentes salvas');
+    } catch (e) { toast(e.message || 'Não foi possível salvar'); }
+    finally { lzaSalvando = false; }
+  }
+
+  // número BR: "-2,25" / "+1.5" / "2" -> -2.25 / 1.5 / 2 ; vazio -> null
+  const lzaNum = v => {
+    let s = String(v == null ? '' : v).replace(/[R$\s]/g, '');
+    if (!s) return null;
+    // "1.290,00" -> 1290.00 ; "1290.5" -> 1290.5 ; "-2,25" -> -2.25
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const n = Number(s); return isFinite(n) ? n : NaN;
+  };
+  const lzaGrauTxt = n => n == null ? '' : (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ',');
+  const lzaR = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  /* ---------- lista ---------- */
+  function lzaRenderLista() {
+    const box = $('#lza-lista'); box.replaceChildren();
+    $('#lza-vazio').hidden = lentes.length > 0;
+    lentes.forEach((l, i) => {
+      const it = lzaEl('div', 'cat-order-item lza-item' + (l.ativo ? '' : ' off'));
+      const setas = lzaEl('div', 'lza-setas');
+      const up = lzaEl('button', 'lza-seta', '▲'); up.type = 'button'; up.disabled = i === 0; up.title = 'Subir';
+      const dn = lzaEl('button', 'lza-seta', '▼'); dn.type = 'button'; dn.disabled = i === lentes.length - 1; dn.title = 'Descer';
+      up.onclick = () => { [lentes[i - 1], lentes[i]] = [lentes[i], lentes[i - 1]]; salva(); lzaRenderLista(); lzaTesta(); };
+      dn.onclick = () => { [lentes[i + 1], lentes[i]] = [lentes[i], lentes[i + 1]]; salva(); lzaRenderLista(); lzaTesta(); };
+      setas.append(up, dn);
+
+      const ch = lzaEl('label', 'lza-chave'); ch.title = l.ativo ? 'Aparece para o cliente' : 'Escondida';
+      const ck = lzaEl('input'); ck.type = 'checkbox'; ck.checked = !!l.ativo;
+      ck.onchange = () => { l.ativo = ck.checked; salva(); lzaRenderLista(); lzaTesta(); };
+      ch.append(ck, lzaEl('span'));
+
+      const info = lzaEl('div', 'lza-info');
+      const tit = lzaEl('div', 'lza-tit');
+      if (l.img) { const im = lzaEl('img', 'lza-thumb'); im.src = l.img; im.alt = ''; tit.append(im); }
+      tit.append(lzaEl('b', null, l.nome));
+      info.append(tit);
+      const tags = lzaEl('div', 'lza-tags');
+      tags.append(lzaEl('span', 'lza-tag', lzaNomeTipo(l.tipo)), lzaEl('span', 'lza-tag', l.indice));
+      (l.trat || []).forEach(t => tags.append(lzaEl('span', 'lza-tag cinza', lzaNomeTrat(t))));
+      tags.append(lzaEl('span', 'lza-tag cinza', (l.faixas || []).length + ((l.faixas || []).length === 1 ? ' faixa de grau' : ' faixas de grau')));
+      info.append(tags);
+      const pr = lzaEl('div', 'lza-preco');
+      if (l.precoDe) pr.append(lzaEl('s', null, lzaR(l.precoDe)));
+      pr.append(document.createTextNode(lzaR(l.preco) + (l.prazo ? ' · ' + l.prazo : '')));
+      info.append(pr);
+
+      const ac = lzaEl('div', 'lza-acoes');
+      const ed = lzaEl('button', 'lza-btn-edit', 'Editar'); ed.type = 'button'; ed.onclick = () => lzaAbreForm(l);
+      const rm = lzaEl('button', 'cat-order-delete'); rm.type = 'button'; rm.title = 'Remover'; rm.setAttribute('aria-label', 'Remover lente');
+      rm.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+      rm.onclick = () => { if (rm.dataset.conf) { lentes.splice(i, 1); salva(); lzaRenderLista(); lzaTesta(); } else { rm.dataset.conf = '1'; rm.classList.add('conf'); rm.title = 'Clique de novo para remover'; setTimeout(() => { delete rm.dataset.conf; rm.classList.remove('conf'); }, 2500); } };
+      ac.append(ed, rm);
+
+      it.append(setas, ch, info, ac);
+      box.append(it);
+    });
+  }
+
+  /* ---------- chips ---------- */
+  function lzaChips(boxSel, itens, sel, multi) {
+    const box = $(boxSel); box.replaceChildren();
+    itens.forEach(o => {
+      const id = typeof o === 'string' ? o : o.id, nome = typeof o === 'string' ? o : o.nome;
+      const b = lzaEl('button', 'admin-cat-chip' + (sel.includes(id) ? ' sel' : ''), nome); b.type = 'button'; b.dataset.v = id;
+      b.onclick = () => {
+        if (multi) b.classList.toggle('sel');
+        else { box.querySelectorAll('.admin-cat-chip').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); }
+        if (boxSel === '#lza-tipo') $('#lza-adicao').hidden = !lzaTemAdicao();
+      };
+      box.append(b);
+    });
+  }
+  const lzaLidos = sel => [...document.querySelectorAll(sel + ' .admin-cat-chip.sel')].map(b => b.dataset.v);
+  const lzaTemAdicao = () => ['multifocal', 'ocupacional'].includes(lzaLidos('#lza-tipo')[0]);
+
+  /* ---------- faixas ---------- */
+  function lzaLinhaFaixa(f) {
+    const box = $('#lza-faixas');
+    const row = lzaEl('div', 'lza-faixa');
+    row.append(lzaEl('span', 'lza-fx-n', String(box.children.length + 1)));
+    const campos = [['Esférico de', 'esfMin', '-6,00'], ['Esférico até', 'esfMax', '0,00'], ['Cilíndrico de', 'cilMax', '0,00'], ['Cilíndrico até', 'cilMin', '-2,00']];
+    campos.forEach(([rot, k, ph]) => {
+      const lb = lzaEl('label', null, rot); const inp = lzaEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.placeholder = ph; inp.dataset.k = k;
+      if (f && f[k] != null) inp.value = lzaGrauTxt(f[k]);
+      lb.append(inp); row.append(lb);
+    });
+    const rm = lzaEl('button', 'cat-order-delete'); rm.type = 'button'; rm.title = 'Tirar faixa';
+    rm.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    rm.onclick = () => { row.remove(); [...box.children].forEach((r, i) => { r.querySelector('.lza-fx-n').textContent = i + 1; }); };
+    row.append(rm);
+    box.append(row);
+  }
+
+  /* ---------- foto (opcional) ---------- */
+  let lzaFoto = null;
+  function lzaMostraFoto() {
+    const img = $('#lza-foto-img');
+    img.hidden = !lzaFoto; $('#lza-foto-vazio').hidden = !!lzaFoto; $('#lza-foto-tirar').hidden = !lzaFoto;
+    if (lzaFoto) img.src = lzaFoto; else img.removeAttribute('src');
+    $('#lza-foto').value = '';
+  }
+  // reduz para 600 px (na versão real sobe pelo mesmo webhook das fotos de produto)
+  function lzaLerFoto(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 400 / Math.max(im.width, im.height)); const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      lzaFoto = c.toDataURL('image/jpeg', 0.8); lzaMostraFoto();
+    }; im.src = r.result; };
+    r.readAsDataURL(file);
+  }
+
+  /* ---------- formulário ---------- */
+  let lzaEditando = null;
+  function lzaAbreForm(l) {
+    lzaEditando = l || null;
+    $('#lza-form-tit').textContent = l ? 'Editar lente' : 'Cadastrar lente';
+    $('#lza-nome').value = l ? l.nome : '';
+   lzaChips('#lza-tipo', LZA_TIPOS, l ? [l.tipo] : ['visao_simples'], false);
+   lzaChips('#lza-indice', LZA_INDICES, l ? [l.indice] : [], false);
+   lzaChips('#lza-trat', LZA_TRATS, l ? (l.trat || []) : [], true);
+    $('#lza-faixas').replaceChildren();
+    (l && l.faixas && l.faixas.length ? l.faixas : [null]).forEach(lzaLinhaFaixa);
+    $('#lza-adicao').hidden = !lzaTemAdicao();
+    $('#lza-add-min').value = l && l.add_min != null ? lzaGrauTxt(l.add_min) : '';
+    $('#lza-add-max').value = l && l.add_max != null ? lzaGrauTxt(l.add_max) : '';
+    $('#lza-preco').value = l && l.preco != null ? String(l.preco).replace('.', ',') : '';
+    $('#lza-precode').value = l && l.precoDe ? String(l.precoDe).replace('.', ',') : '';
+    $('#lza-prazo').value = l ? (l.prazo || '') : '';
+    $('#lza-desc').value = l ? (l.desc || '') : '';
+    lzaFoto = l ? (l.img || null) : null; lzaMostraFoto();
+    $('#lza-ativo').checked = l ? !!l.ativo : true;
+    $('#lza-form').hidden = false; $('#lza-lista-box').hidden = true;
+    $('#lza-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function lzaFechaForm() { $('#lza-form').hidden = true; $('#lza-lista-box').hidden = false; lzaEditando = null; }
+
+  function lzaAviso(msg) { const e = $('#lza-erro'); e.textContent = msg; e.hidden = false; }
+
+  function lzaSalvar() {
+    $('#lza-erro').hidden = true;
+    const nome = $('#lza-nome').value.trim();
+    const tipo = lzaLidos('#lza-tipo')[0], indice = lzaLidos('#lza-indice')[0], trat = lzaLidos('#lza-trat');
+    if (!nome) return lzaAviso('Dê um nome para a lente.');
+    if (!tipo) return lzaAviso('Escolha o tipo de lente.');
+    if (!indice) return lzaAviso('Escolha a espessura (índice).');
+    const faixas = [];
+    for (const row of $('#lza-faixas').children) {
+      const v = {}; row.querySelectorAll('input').forEach(i => { v[i.dataset.k] = lzaNum(i.value); });
+      if (Object.values(v).every(x => x == null)) continue;
+      if (Object.values(v).some(x => Number.isNaN(x))) return lzaAviso('Confira os números da faixa ' + row.querySelector('.lza-fx-n').textContent + '.');
+      const e1 = v.esfMin == null ? 0 : v.esfMin, e2 = v.esfMax == null ? 0 : v.esfMax;
+      let c1 = v.cilMin == null ? 0 : v.cilMin, c2 = v.cilMax == null ? 0 : v.cilMax;
+      if (c1 > 0 || c2 > 0) return lzaAviso('Use o cilíndrico negativo (ex.: até -2,00).');
+      faixas.push({ esfMin: Math.min(e1, e2), esfMax: Math.max(e1, e2), cilMin: Math.min(c1, c2), cilMax: Math.max(c1, c2) });
+    }
+    if (tipo !== 'sem_grau' && !faixas.length) return lzaAviso('Informe pelo menos uma faixa de grau.');
+    const preco = lzaNum($('#lza-preco').value), precoDe = lzaNum($('#lza-precode').value);
+    if (preco == null || Number.isNaN(preco) || preco <= 0) return lzaAviso('Informe o preço do par.');
+    if (precoDe != null && (Number.isNaN(precoDe) || precoDe <= preco)) return lzaAviso('O preço "de" precisa ser maior que o preço.');
+    const add_min = lzaTemAdicao() ? lzaNum($('#lza-add-min').value) : null, add_max = lzaTemAdicao() ? lzaNum($('#lza-add-max').value) : null;
+    const l = { id: lzaEditando ? lzaEditando.id : 'l' + Date.now().toString(36), nome, tipo, indice, trat, faixas,
+      add_min, add_max, preco, precoDe: precoDe || null, prazo: $('#lza-prazo').value.trim(), desc: $('#lza-desc').value.trim(), img: lzaFoto || null, ativo: $('#lza-ativo').checked };
+    if (lzaEditando) lentes[lentes.indexOf(lzaEditando)] = l; else lentes.push(l);
+    salva(); lzaFechaForm(); lzaRenderLista(); lzaTesta();
+  }
+
+  /* ---------- motor (igual ao fluxo) ---------- */
+  function lzaTranspoe(esf, cil) { return cil > 0 ? { esf: esf + cil, cil: -cil } : { esf, cil }; }
+  function lzaServe(l, olhos, add) {
+    if (!l.ativo) return false;
+    if (add > 0 && !['multifocal', 'ocupacional'].includes(l.tipo)) return false;
+    if (!(add > 0) && ['multifocal', 'ocupacional'].includes(l.tipo)) return false;
+    if (add > 0) { if (l.add_min != null && add < l.add_min) return false; if (l.add_max != null && add > l.add_max) return false; }
+    return olhos.every(o => (l.faixas || []).some(f => o.esf >= f.esfMin && o.esf <= f.esfMax && o.cil >= f.cilMin && o.cil <= f.cilMax));
+  }
+  function lzaTesta() {
+    const box = $('#lza-resultado'); box.replaceChildren();
+    const g = id => lzaNum($(id).value);
+    const vals = ['#lza-t-od-esf', '#lza-t-od-cil', '#lza-t-oe-esf', '#lza-t-oe-cil'].map(g);
+    if (vals.every(v => v == null)) { box.append(lzaEl('p', 'lza-res-vazio', 'Digite a receita acima para testar.')); return; }
+    if (vals.some(v => Number.isNaN(v))) { box.append(lzaEl('p', 'lza-res-vazio', 'Confira os números da receita.')); return; }
+    const olhos = [lzaTranspoe(vals[0] || 0, vals[1] || 0), lzaTranspoe(vals[2] || 0, vals[3] || 0)];
+    const add = g('#lza-t-add') || 0;
+    const ok = lentes.filter(l => lzaServe(l, olhos, add)).sort((a, b) => a.preco - b.preco);
+    if (!ok.length) { box.append(lzaEl('p', 'lza-res-vazio', 'Nenhuma lente cadastrada atende essa receita. O cliente vai ver o botão para falar com a loja no WhatsApp.')); return; }
+    box.append(lzaEl('p', 'lza-res-ok', ok.length + (ok.length === 1 ? ' lente serve' : ' lentes servem') + ' para essa receita'));
+    ok.forEach(l => { const r = lzaEl('div', 'lza-res-item'); const n = lzaEl('div', 'lza-res-nome'); if (l.img) { const im = lzaEl('img', 'lza-thumb lza-thumb-p'); im.src = l.img; im.alt = ''; n.append(im); } n.append(lzaEl('b', null, l.nome)); r.append(n, lzaEl('span', null, lzaR(l.preco))); box.append(r); });
+  }
+
+  let lzaIniciado = false;
+  function lzaAbrirAba() {
+    lentes = Array.isArray(storeRow && storeRow.lentes) ? JSON.parse(JSON.stringify(storeRow.lentes)) : [];
+    lzaFechaForm(); lzaRenderLista(); lzaTesta();
+    if (lzaIniciado) return; lzaIniciado = true;
+    $('#lza-btn-nova').onclick = () => lzaAbreForm(null);
+    $('#lza-cancelar').onclick = lzaFechaForm;
+    $('#lza-salvar').onclick = lzaSalvar;
+    $('#lza-add-faixa').onclick = () => lzaLinhaFaixa(null);
+    $('#lza-foto').onchange = e => lzaLerFoto(e.target.files[0]);
+    $('#lza-foto-tirar').onclick = () => { lzaFoto = null; lzaMostraFoto(); };
+    document.querySelectorAll('.lza-olho input').forEach(i => i.addEventListener('input', lzaTesta));
+  }
+
+  // ─────────── Escolher lentes (lentes da aba Lentes do painel; Magrini sem cadastro cai na grade fixa do lentes.js) ───────────
   // A loja do catálogo não tem carrinho: o fluxo termina no WhatsApp da unidade,
   // com armação + lente + receita no texto. A ótica confere o grau antes de montar.
   const WH_LER_RECEITA = 'https://n8n.segredosdodrop.com/webhook/pl-ler-receita';
   const lz = { passo: 'trat', trat: null, receita: null, lente: null, multifocal: false, lidoIA: null };
-  function lojaTemLentes() { return !!(window.PLLentes && (window.PLLentes.LENTES_POR_LOJA[STORE_SLUG] || []).length); }
+  function lojaTemLentes() { return !!(window.PLLentes && window.PLLentes.temLentes(STORE_SLUG)); }
+  const lzTrats = () => (window.PLLentes ? window.PLLentes.tratamentos(STORE_SLUG) : []);
   function lzEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function lzGrau(v) { const n = Number(v) || 0; return (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ','); }
-  function lzTratNome(id) { const t = window.PLLentes.TRATAMENTOS.find(x => x.id === id); return t ? t.nome : ''; }
+  function lzTratNome(id) { const t = lzTrats().find(x => x.id === id); return t ? t.nome : (window.PLLentes && id ? window.PLLentes.nomeTrat(id) : ''); }
   // Preço: se a lente tem preço próprio em lentes.js (tratamento que muda o valor, como
   // fotossensível, ou índice sem produto na vitrine), vale ele. Senão vem do PRODUTO de lente
   // cadastrado no catálogo (ex.: "Lente Monofocal 1.56"): o lojista muda no painel e o fluxo acompanha. Casa pelo índice no nome.
@@ -4220,7 +4474,7 @@
   }
   function lzValor(l) { if (l && numeroPositivo(l.preco)) return Number(l.preco); const p = lzProduto(l); return p ? precoProduto(p) : 0; }
   function lzPreco(l) { const v = lzValor(l); return v ? brl(v) : ''; }
-  function lzPrecoDe(l) { if (l && numeroPositivo(l.preco)) return ''; const p = lzProduto(l); return p && temOferta(p) ? brl(p.originalPrice) : ''; }
+  function lzPrecoDe(l) { if (l && numeroPositivo(l.precoDe) && Number(l.precoDe) > Number(l.preco || 0)) return brl(l.precoDe); if (l && numeroPositivo(l.preco)) return ''; const p = lzProduto(l); return p && temOferta(p) ? brl(p.originalPrice) : ''; }
   function lzOpcoes(de, ate, passo, marcado) {
     let h = '<option value="">—</option>';
     const n = Math.round((ate - de) / passo);
@@ -4238,11 +4492,11 @@
   function lzResumoReceita(r) {
     if (!r) return '';
     const olho = (e, c, x) => lzGrau(e) + (Number(c) ? ' ' + lzGrau(c) + (x != null && x !== '' ? ' ' + x + '°' : '') : '');
-    return 'OD ' + olho(r.odEsf, r.odCil, r.odEixo) + ' | OE ' + olho(r.oeEsf, r.oeCil, r.oeEixo);
+    return 'OD ' + olho(r.odEsf, r.odCil, r.odEixo) + ' | OE ' + olho(r.oeEsf, r.oeCil, r.oeEixo) + (Number(r.adicao) ? ' | Adição ' + lzGrau(r.adicao) : '');
   }
   function lzNomeLente() {
-    if (lz.multifocal) return 'Multifocal (sob medida)';
     if (lz.lente) return lz.lente.nome;
+    if (lz.multifocal) return 'Multifocal (sob medida)';
     if (!lz.trat) return '';
     return lzTratNome(lz.trat) + (lz.receita ? ' (sob medida — meu grau não tem pronta)' : '');
   }
@@ -4262,8 +4516,10 @@
     let h = '';
     if (lz.passo === 'trat') {
       h = armacao + '<h2 class="lz-titulo">Que lente você quer?</h2><div class="lz-opcoes">' +
-        window.PLLentes.TRATAMENTOS.map(t => '<button class="lz-opcao" data-lz-trat="' + t.id + '"><b>' + lzEsc(t.nome) + '</b><small>' + lzEsc(t.desc) + '</small></button>').join('') +
-        '<button class="lz-opcao" data-lz="multifocal"><b>Multifocal (longe e perto)</b><small>Feita sob medida pela ótica.</small></button>' +
+        lzTrats().map(t => '<button class="lz-opcao" data-lz-trat="' + lzEsc(t.id) + '"><b>' + lzEsc(t.nome) + '</b>' + (t.desc ? '<small>' + lzEsc(t.desc) + '</small>' : '') + '</button>').join('') +
+        (window.PLLentes.temMultifocal(STORE_SLUG)
+          ? '<button class="lz-opcao" data-lz="multifocal-grau"><b>Multifocal (longe e perto)</b><small>Enxerga de longe, no meio e de perto com um óculos só.</small></button>'
+          : '<button class="lz-opcao" data-lz="multifocal"><b>Multifocal (longe e perto)</b><small>Feita sob medida pela ótica.</small></button>') +
         '</div>' + soArmacao;
     } else if (lz.passo === 'receita') {
       h = '<h2 class="lz-titulo">Agora a sua receita</h2><p class="lz-sub">Com ela a gente mostra só as lentes que servem no seu grau.</p>' +
@@ -4278,17 +4534,22 @@
         '<label>Esférico<select data-lz-r="' + olho + 'Esf">' + lzOpcoes(-15, 8, 0.25, r[olho + 'Esf']) + '</select></label>' +
         '<label>Cilíndrico<select data-lz-r="' + olho + 'Cil">' + lzOpcoes(-6, 6, 0.25, r[olho + 'Cil'] != null ? r[olho + 'Cil'] : 0) + '</select></label>' +
         '<label>Eixo<select data-lz-r="' + olho + 'Eixo">' + lzEixos(r[olho + 'Eixo']) + '</select></label></div></div>';
+      const adicao = lz.multifocal ? '<div class="lz-olho"><b>Adição (perto)</b><div class="lz-campos"><label>Adição<select data-lz-r="adicao">' + lzOpcoes(0.75, 4, 0.25, r.adicao) + '</select></label></div></div>' : '';
       h = '<h2 class="lz-titulo">' + (lz.lidoIA ? 'Confira sua receita' : 'Digite sua receita') + '</h2>' +
         (lz.lidoIA ? '<p class="lz-aviso">' + (lz.lidoIA === 'baixa'
           ? '⚠️ A imagem ficou difícil de ler. <b>Confira cada número com atenção.</b>'
           : '✨ Preenchemos com o que lemos na sua receita. <b>Confira e corrija se precisar.</b>') + '</p>' : '') +
-        linha('od', 'Olho direito (OD)') + linha('oe', 'Olho esquerdo (OE)') +
+        linha('od', 'Olho direito (OD)') + linha('oe', 'Olho esquerdo (OE)') + adicao +
         '<p class="lz-status" id="lz-status" hidden></p>' +
         '<button class="btn-primary big" data-lz="ver-lentes">Ver lentes pro meu grau</button>' + soArmacao;
     } else if (lz.passo === 'lista') {
-      const lista = window.PLLentes.lentesQueServem(STORE_SLUG, lz.trat, lz.receita);
+      const lista = window.PLLentes.lentesQueServem(STORE_SLUG, lz.multifocal ? 'multifocal' : lz.trat, lz.receita);
       if (!lz.lente || !lista.some(l => l.id === lz.lente.id)) lz.lente = lista[0] || null;
-      if (!lista.length) {
+      if (!lista.length && lz.multifocal) {
+        h = '<h2 class="lz-titulo">Sua multifocal sai sob medida</h2>' +
+          '<p class="lz-sub">As multifocais prontas da loja não chegam no seu grau (' + lzEsc(lzResumoReceita(lz.receita)) + '). A ótica faz sob medida e te passa o valor no WhatsApp.</p>' +
+          '<button class="btn-primary big" data-lz="fim">Continuar com a ótica</button>';
+      } else if (!lista.length) {
         const outras = window.PLLentes.tratamentosQueServem(STORE_SLUG, lz.receita);
         h = '<h2 class="lz-titulo">Sua lente sai sob medida</h2>' +
           '<p class="lz-sub">A lente ' + lzEsc(lzTratNome(lz.trat)) + ' pronta não chega no seu grau (' + lzEsc(lzResumoReceita(lz.receita)) +
@@ -4298,10 +4559,11 @@
           '<button class="btn-primary big" data-lz="fim">Continuar com a ótica</button>';
       } else {
         h = '<h2 class="lz-titulo">Lentes que servem no seu grau</h2>' +
-          '<p class="lz-sub">' + lzEsc(lzTratNome(lz.trat)) + ' · ' + lzEsc(lzResumoReceita(lz.receita)) + '</p><div class="lz-opcoes">' +
+          '<p class="lz-sub">' + lzEsc(lz.multifocal ? 'Multifocal' : lzTratNome(lz.trat)) + ' · ' + lzEsc(lzResumoReceita(lz.receita)) + '</p><div class="lz-opcoes">' +
           lista.map((l, i) => '<button class="lz-opcao lz-lente' + (lz.lente && lz.lente.id === l.id ? ' sel' : '') + '" data-lz-lente="' + l.id + '">' +
-            (i === 0 ? '<em>Indicada</em>' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
-            '<small>Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') + '</small>' +
+            (i === 0 ? '<em>Indicada</em>' : '') + (l.img ? '<img class="lz-lente-foto" src="' + lzEsc(l.img) + '" alt="">' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
+            '<small>Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') + (l.prazo ? ' · ' + lzEsc(l.prazo) : '') + '</small>' +
+            (l.desc && l.trats ? '<small>' + lzEsc(l.desc) + '</small>' : '') +
             (lzPreco(l) ? '<span class="lz-preco">' + (lzPrecoDe(l) ? '<s>' + lzPrecoDe(l) + '</s> ' : '') + lzPreco(l) + '</span>'
               : '<small>Valor com a ótica</small>') + '</button>').join('') +
           '</div><p class="lz-disclaimer">Indicação pelo que você informou. <b>A ótica confere a receita</b> antes de montar.</p>' +
@@ -4334,7 +4596,8 @@
   function lzStatus(msg) { const el = $('#lz-status'); if (el) { el.innerHTML = msg; el.hidden = !msg; } }
   function lzLerCampos() {
     const g = k => { const el = document.querySelector('[data-lz-r="' + k + '"]'); return el && el.value !== '' ? Number(el.value) : null; };
-    const r = { odEsf: g('odEsf'), odCil: g('odCil') || 0, odEixo: g('odEixo'), oeEsf: g('oeEsf'), oeCil: g('oeCil') || 0, oeEixo: g('oeEixo') };
+    const r = { odEsf: g('odEsf'), odCil: g('odCil') || 0, odEixo: g('odEixo'), oeEsf: g('oeEsf'), oeCil: g('oeCil') || 0, oeEixo: g('oeEixo'), adicao: g('adicao') };
+    if (lz.multifocal && !r.adicao) return { falta: 'Preencha a adição (o número de perto da sua receita).' };
     if (r.odEsf === null || r.oeEsf === null) return { falta: 'Preencha o esférico dos dois olhos (se não tiver grau, escolha +0,00).' };
     if ((r.odCil && r.odEixo === null) || (r.oeCil && r.oeEixo === null)) return { falta: 'Tem cilíndrico: preencha o eixo desse olho.' };
     return { receita: r };
@@ -4352,7 +4615,8 @@
       }
       const d = r.dados;
       lz.receita = { odEsf: lzArredonda(d.odEsf, 0.25), odCil: lzArredonda(d.odCil, 0.25) || 0, odEixo: lzArredonda(d.odEixo, 1),
-                     oeEsf: lzArredonda(d.oeEsf, 0.25), oeCil: lzArredonda(d.oeCil, 0.25) || 0, oeEixo: lzArredonda(d.oeEixo, 1) };
+                     oeEsf: lzArredonda(d.oeEsf, 0.25), oeCil: lzArredonda(d.oeCil, 0.25) || 0, oeEixo: lzArredonda(d.oeEixo, 1),
+                     adicao: lzArredonda(d.adicao != null ? d.adicao : (d.odAdicao != null ? d.odAdicao : d.add), 0.25) };
       lz.lidoIA = d.confianca === 'baixa' ? 'baixa' : 'ok';
       lzIr('form');   // o lido SEMPRE cai nos campos: receita é manuscrita, a IA erra número
     } catch (e) {
@@ -4380,7 +4644,7 @@
 
   $('#btn-lentes').addEventListener('click', lzAbrir);
   $('#lz-voltar').addEventListener('click', () => {
-    const volta = { receita: 'trat', form: 'receita', lista: 'form', fim: lz.multifocal ? 'trat' : (lz.receita ? 'lista' : 'receita') }[lz.passo];
+    const volta = { receita: 'trat', form: 'receita', lista: 'form', fim: (lz.receita ? 'lista' : (lz.multifocal && !window.PLLentes.temMultifocal(STORE_SLUG) ? 'trat' : 'receita')) }[lz.passo];
     if (!volta) show('result'); else lzIr(volta);
   });
   $('#lz').addEventListener('click', e => {
@@ -4390,10 +4654,11 @@
     const a = t.dataset.lz;
     if (t.dataset.lzTrat) { lz.trat = t.dataset.lzTrat; lz.multifocal = false; lz.lente = null; lzIr('receita'); return; }
     if (t.dataset.lzTrat2) { lz.trat = t.dataset.lzTrat2; lz.lente = null; lzIr('lista'); return; }
-    if (t.dataset.lzLente) { lz.lente = window.PLLentes.LENTES_POR_LOJA[STORE_SLUG].find(l => l.id === t.dataset.lzLente) || null; lzRender(); return; }
+    if (t.dataset.lzLente) { lz.lente = window.PLLentes.lente(STORE_SLUG, t.dataset.lzLente); lzRender(); return; }
     if (t.dataset.lzComprar !== undefined) { lzComprar(t.dataset.lzComprar); return; }
     if (a === 'so-armacao') { show('result'); return; }
     if (a === 'multifocal') { lz.multifocal = true; lz.trat = null; lz.lente = null; lz.receita = null; lzIr('fim'); return; }
+    if (a === 'multifocal-grau') { lz.multifocal = true; lz.trat = null; lz.lente = null; lzIr('receita'); return; }
     if (a === 'digitar') { lz.lidoIA = null; lzIr('form'); return; }
     if (a === 'sem-receita') { lz.receita = null; lz.lente = null; lzIr('fim'); return; }
     if (a === 'ver-lentes') {
