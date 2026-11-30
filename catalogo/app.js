@@ -805,7 +805,10 @@
                 brand: '#0B2A5B', dark: '#071C3E', soft: '#EEF2F9', on: '#ffffff', cta: '#FFC72C', ctaDark: '#F2B400', onCta: '#0B2A5B' },
     // Nara Eyewear — logo dourado sobre preto chapado: fundo preto (tema escuro), dourado do logo no preço/botão, texto do botão preto (~9:1)
     naraeyewear: { bg: '#000000', card: '#141210', line: '#2A251C',
-                brand: '#C4A577', dark: '#A88A5C', soft: 'rgba(196,165,119,.12)', on: '#000000' }
+                brand: '#C4A577', dark: '#A88A5C', soft: 'rgba(196,165,119,.12)', on: '#000000' },
+    // Óticas Sardim — logo vermelho/branco sobre preto chapado: fundo preto (tema escuro), vermelho do logo no preço/botão, texto branco (~5:1)
+    oticassardim: { bg: '#000000', card: '#141010', line: '#2E1E1E',
+                brand: '#E10600', dark: '#B80500', soft: 'rgba(225,6,0,.14)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
