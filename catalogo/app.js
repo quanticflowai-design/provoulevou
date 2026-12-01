@@ -814,7 +814,10 @@
                 brand: '#C4A577', dark: '#A88A5C', soft: 'rgba(196,165,119,.12)', on: '#000000' },
     // Óticas Sardim — logo vermelho/branco sobre preto chapado: fundo preto (tema escuro), vermelho do logo no preço/botão, texto branco (~5:1)
     oticassardim: { bg: '#000000', card: '#141010', line: '#2E1E1E',
-                brand: '#E10600', dark: '#B80500', soft: 'rgba(225,6,0,.14)', on: '#ffffff' }
+                brand: '#E10600', dark: '#B80500', soft: 'rgba(225,6,0,.14)', on: '#ffffff' },
+    // Flor Di Liz (01/12): logo preto e branco, moda feminina
+    flordiliz: { bg: '#FFFFFF', card: '#FFFFFF', line: '#ECE9E6',
+                brand: '#231F20', dark: '#000000', soft: 'rgba(35,31,32,.07)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
