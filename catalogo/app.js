@@ -4592,12 +4592,12 @@
           '<p class="lz-sub">A lente ' + lzEsc(lzTratNome(lz.trat)) + ' pronta não chega no seu grau (' + lzEsc(lzResumoReceita(lz.receita)) +
           '). A ótica faz sob medida e te passa o valor no WhatsApp.</p>' +
           (outras.length ? '<p class="lz-sub">Pro seu grau tem pronta:</p><div class="lz-opcoes">' +
-            outras.map(id => '<button class="lz-opcao" data-lz-trat2="' + id + '"><b>' + lzEsc(lzTratNome(id)) + '</b></button>').join('') + '</div>' : '') +
+            outras.map(id => '<button class="lz-opcao" data-lz-trat2="' + lzEsc(id) + '"><b>' + lzEsc(lzTratNome(id)) + '</b></button>').join('') + '</div>' : '') +
           '<button class="btn-primary big" data-lz="fim">Continuar com a ótica</button>';
       } else {
         h = '<h2 class="lz-titulo">Lentes que servem no seu grau</h2>' +
           '<p class="lz-sub">' + lzEsc(lz.multifocal ? 'Multifocal' : lzTratNome(lz.trat)) + ' · ' + lzEsc(lzResumoReceita(lz.receita)) + '</p><div class="lz-opcoes">' +
-          lista.map((l, i) => '<button class="lz-opcao lz-lente' + (lz.lente && lz.lente.id === l.id ? ' sel' : '') + '" data-lz-lente="' + l.id + '">' +
+          lista.map((l, i) => '<button class="lz-opcao lz-lente' + (lz.lente && lz.lente.id === l.id ? ' sel' : '') + '" data-lz-lente="' + lzEsc(l.id) + '">' +
             (i === 0 ? '<em>Indicada</em>' : '') + (l.img ? '<img class="lz-lente-foto" src="' + lzEsc(l.img) + '" alt="">' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
             '<small>Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') + (l.prazo ? ' · ' + lzEsc(l.prazo) : '') + '</small>' +
             (l.desc && l.trats ? '<small>' + lzEsc(l.desc) + '</small>' : '') +
