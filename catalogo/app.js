@@ -80,6 +80,9 @@
   };
   // Lojas com botão "Comprar" direto na vitrine e na página do produto (sem provar).
   const LOJAS_COMPRA_DIRETA = new Set(['prevedelloacessorios']);
+  // 01/12/2026 (Lucas): nessas lojas o link da unidade só escolhe o WhatsApp de compra;
+  // a vitrine mostra as armações de TODAS as unidades (Alkatraz reclamou que só via uma marca).
+  const LOJAS_UNIDADE_SEM_FILTRO = new Set(['oticasprimemagrini']);
   const _lojaParam = (new URLSearchParams(location.search).get('loja') || 'lojateste').trim();
   const _alias = UNIDADE_ALIAS[_lojaParam.toLowerCase()];
   const STORE_SLUG = _alias ? _alias.loja : _lojaParam;
@@ -1379,6 +1382,7 @@
     // é "Charme Prime"/"Órbita" mas o cadastro diz "Matriz" — filtrar escondia
     // 7 de 10 produtos dos dois links.
     if (slugFixa && !catalog.some(p => p.unit && unidadesDaLoja().some(u => slugUnidade(u.rotulo) === slugUnidade(p.unit)))) slugFixa = null;   // 27/11: só desliga o filtro se a loja não usa NENHUMA unidade oficial (antes: se a unidade do link não tinha produto)
+    if (LOJAS_UNIDADE_SEM_FILTRO.has(STORE_SLUG)) slugFixa = null;   // 01/12 (Lucas): Magrini mostra as armações de todas as unidades em todos os links
     const visiveis = catalog.filter(p =>
       doTipo(p) &&
       (!catFiltro || produtoTemCategoria(p, catFiltro)) &&
@@ -1487,6 +1491,7 @@
     const fixa = unidadeFixa();
     let slugFixa = fixa ? slugUnidade(fixa.rotulo) : null;
     if (slugFixa && !catalog.some(p => p.unit && unidadesDaLoja().some(u => slugUnidade(u.rotulo) === slugUnidade(p.unit)))) slugFixa = null;   // 27/11: só desliga o filtro se a loja não usa NENHUMA unidade oficial (antes: se a unidade do link não tinha produto)
+    if (LOJAS_UNIDADE_SEM_FILTRO.has(STORE_SLUG)) slugFixa = null;   // 01/12 (Lucas): Magrini mostra as armações de todas as unidades em todos os links
     window.PLVitrineApp.render({
       loja: { slug: STORE_SLUG, nome: storeRow.display_name || STORE.name, logo: storeRow.logo_url || '', bio: storeRow.bio || '', whatsapp: storeRow.whatsapp || '' },
       tema: storeRow.tema || {},
