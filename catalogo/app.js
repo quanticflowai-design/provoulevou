@@ -2526,6 +2526,9 @@
       else if (Number(d.limite) > 0) MAX_PROVAS_DIA = Number(d.limite);
       // o servidor tambem conta por IP: trocar um digito do telefone nao zera
       const usadas = Math.max(Number(d.usadas) || 0, Number(d.ip_usadas) || 0);
+      // 01/12/2026 (ESM, DDD 88): recusa antiga (DDD fora, pausa) travava o aparelho o dia todo mesmo depois
+      // de liberado. Se o saldo local veio de recusa e o banco agora diz que ainda há provas, volta ao número do banco.
+      { const o = lerProvas(); if (o.lim && o.lim[tel] && usadas < MAX_PROVAS_DIA) { o.tel[tel] = usadas; delete o.lim[tel]; salvarProvas(o); } }
       absorveServidor(tel, usadas);
       return usadas;
     } catch (e) {
@@ -2561,6 +2564,7 @@
     if (!tel || !isFinite(MAX_PROVAS_DIA)) return;
     const o = lerProvas();
     o.tel[tel] = MAX_PROVAS_DIA;
+    o.lim = o.lim || {}; o.lim[tel] = 1;   // 01/12: marca que veio de recusa do servidor (não de prova feita)
     salvarProvas(o);
     _ultimoTelConsultado = '';
   }
