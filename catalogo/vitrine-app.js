@@ -84,7 +84,9 @@
     '.va-card{border:0;background:#fff;padding:0;text-align:left;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--brand);color:#111827;display:flex;flex-direction:column}',
     '.va-card .ft{position:relative;aspect-ratio:1;min-height:0;flex:0 0 auto;overflow:hidden;background:#fff}.va-card .ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.va-card .ft.inteira img{object-fit:contain;padding:8%;box-sizing:border-box}',
     // iPad/iPhone antigo (Safari < 15): sem suporte a proporcao por CSS a foto ficava com altura zero e o cartao sem imagem.
-    '@supports not (aspect-ratio:1/1){.va-card .ft{width:100%;height:0;padding-top:100%}.va-card .ft img{top:0;left:0}.va-card .in{width:100%;box-sizing:border-box}}',
+    // 02/12/2026: iPhone 16 (Safari/WhatsApp) mostrava o cartão sem a foto: a caixa só tinha aspect-ratio dentro de um <button>.
+    // Agora a altura vem do padding (vale em qualquer navegador) e o botão perde a aparência nativa do iOS.
+    '.va-card{-webkit-appearance:none;appearance:none;width:100%;align-items:stretch}.va-card .ft{width:100%;height:0;padding-top:100%;aspect-ratio:auto}.va-card .ft img{top:0;left:0}.va-card .in{width:100%;box-sizing:border-box}',
     '.va-card .pos{position:absolute;left:8px;top:8px;background:#111827;color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:3px 8px}',
     '.va-card .fire{position:absolute;left:8px;bottom:8px;background:rgba(17,24,39,.75);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:4px 8px;display:flex;align-items:center;gap:4px}',
     '.va-card .off{position:absolute;right:8px;top:8px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;border-radius:8px;padding:3px 7px}',
@@ -137,7 +139,7 @@
     // 01/12/2026 (Lucas): Flor Di Liz com selo menor (roupa: o selo grande cobria a peça)
     'html.loja-flordiliz .va-selo{width:35px;height:35px}html.loja-flordiliz .vp-selo-pv{width:68px;height:68px}@media(min-width:900px){html.loja-flordiliz .va-selo{width:39px;height:39px}html.loja-flordiliz .vp-selo-pv{width:72px;height:72px}}',
     // 01/12/2026 (Lucas): Flor Di Liz com foto ocupando o cartão todo em 3:4 (as fotos foram preparadas em 3:4, sem cortar a peça)
-    'html.loja-flordiliz .va-card .ft{aspect-ratio:3/4}html.loja-flordiliz .vp-principal img,html.loja-flordiliz .vp-relg img{aspect-ratio:3/4}@supports not (aspect-ratio:1/1){html.loja-flordiliz .va-card .ft{padding-top:133.33%}}',
+    'html.loja-flordiliz .va-card .ft{aspect-ratio:auto;padding-top:133.33%}html.loja-flordiliz .vp-principal img,html.loja-flordiliz .vp-relg img{aspect-ratio:3/4}@supports not (aspect-ratio:1/1){html.loja-flordiliz .va-card .ft{padding-top:133.33%}}',
     '.va-gear{display:none!important;position:absolute;left:50px;top:calc(50% - 21px)}html.is-lojista .va-gear{display:flex!important}.va-ico.va-gear svg,.va-ico.va-gear svg.i{width:19px;height:19px}body.va-ed .va-gear{display:none!important}',
     '.va-head{position:relative}body.va-ed .va-marca{cursor:pointer;outline:2px dashed var(--brand);outline-offset:4px;border-radius:10px}',
     'body.va-ed .va-head{padding-bottom:34px}body.va-ed .va-marca:after{content:"Toque no logo para mudar o tamanho";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;font-weight:700;line-height:1;color:#fff;background:#111;padding:5px 10px;border-radius:999px;white-space:nowrap}',
