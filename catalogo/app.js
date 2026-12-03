@@ -164,12 +164,12 @@
   // No 4G o servidor pode concluir a gravação e a resposta se perder no caminho.
   // O mesmo request_id acompanha a repetição, então o backend devolve o registro
   // existente em vez de criar um produto ou uma foto duplicados.
-  async function postJsonComRetry(url, body, tentativas) {
+  async function postJsonComRetry(url, body, tentativas, limiteMs) {
     let ultimoErro;
     for (let tentativa = 1; tentativa <= (tentativas || 2); tentativa++) {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 18000);
+        const timer = setTimeout(() => controller.abort(), limiteMs || 18000);
         let r, data;
         try {
           r = await fetch(url, {
@@ -2960,7 +2960,7 @@
   async function catalogManage(action, data = {}, _jaTentou) {
     await garanteToken();
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), 45000);
     try {
       await garanteToken().catch(() => {}); const response = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_manage', {
         method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + (sessao && sessao.token),
@@ -3920,10 +3920,16 @@
         foto.uploadId = foto.uploadId || novoRequestId();
         await postJsonComRetry(WH_ADD_IMAGE, { store_slug:STORE_SLUG, product_id:pid,
           request_id:foto.uploadId, mime:'image/jpeg', image_b64:foto.b64, position:i+1,
-          variant_name:foto.variantName || null });
+          variant_name:foto.variantName || null }, 3, 45000);
       }
-      const rows = await catalogManage('list');
-      const stored = rows.find(p => p.id === pid);
+      // 03/12/2026 (Nara): antes chamava o 'list' da loja inteira (todas as fotos de todos os produtos) e estourava
+      // o tempo com o banco cheio — o produto ficava oculto como rascunho. Agora lê só as fotos deste produto.
+      let stored = null;
+      try {
+        const imgs = await sbGet('pl_catalog_product_images?product_id=eq.' + pid + '&select=id,client_request_id');
+        if (Array.isArray(imgs)) stored = { id: pid, pl_catalog_product_images: imgs };
+      } catch (e) {}
+      if (!stored) { const rows = await catalogManage('list'); stored = rows.find(p => p.id === pid); }
       const images = fotos.map(f => {
         const image = f.b64 ? stored.pl_catalog_product_images.find(x => x.client_request_id === f.uploadId) :
           stored.pl_catalog_product_images.find(x => x.id === f.id);
