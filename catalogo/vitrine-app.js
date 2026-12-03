@@ -81,6 +81,7 @@
     '.va-top h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:17px;margin:0 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.va-top h2 span{display:flex;align-items:center;gap:6px}.va-top h2 small{font-size:12px;font-weight:600;opacity:.85}',
     '.va-top .va-rank{padding:2px 16px 4px;scroll-padding:0 16px}',
     '.va-grade,.va-grade2,.va-grade3{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '.va-grade[hidden],.va-sec h2[hidden]{display:none}.va-vertodos{border:0;background:none;padding:0;font:inherit;color:var(--brand,#111);font-weight:700;cursor:pointer}',
     '.va-card{border:0;background:#fff;padding:0;text-align:left;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--brand);color:#111827;display:flex;flex-direction:column}',
     '.va-card .ft{position:relative;aspect-ratio:1;min-height:0;flex:0 0 auto;overflow:hidden;background:#fff}.va-card .ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.va-card .ft.inteira img{object-fit:contain;padding:8%;box-sizing:border-box}',
     // iPad/iPhone antigo (Safari < 15): sem suporte a proporcao por CSS a foto ficava com altura zero e o cartao sem imagem.
@@ -401,6 +402,7 @@
       if (estado.cat === '__promo') { if (!desconto(p)) return false; }
       else if (estado.cat === '__novos') { if (novidades().indexOf(p) < 0) return false; }
       else if (estado.cat === '__alta') { if (maisProvados().indexOf(p) < 0) return false; }
+      else if (estado.cat.indexOf('__sec:') === 0) { if (!X.secaoDe || X.secaoDe(p) !== estado.cat.slice(6)) return false; }
       else if (estado.cat && !X.temCat(p, estado.cat) &&
         !(catSol(estado.cat) && ehSol(p)) && !(catLente(estado.cat) && ehLente(p)) &&
         !(catArm(estado.cat) && !ehSol(p) && !ehLente(p) && !X.catalog.some(function (x) { return X.temCat(x, estado.cat); }))) return false;
@@ -409,7 +411,7 @@
   }
   // textos trocados por loja: tema.textos = { busca, todas }
   function texto(k, padrao) { var t = X && X.tema && X.tema.textos; return t && typeof t[k] === 'string' && t[k].trim() ? t[k].trim() : padrao; }
-  function titulo() { if (estado.q && !estado.cat) return 'Busca: “' + estado.q + '”'; return { '': texto('todas', 'Todas'), __promo: 'Promoções', __novos: 'Novidades', __alta: 'Em alta' }[estado.cat] || estado.cat; }
+  function titulo() { if (estado.q && !estado.cat) return 'Busca: “' + estado.q + '”'; if (estado.cat.indexOf('__sec:') === 0) return estado.cat.slice(6); return { '': texto('todas', 'Todas'), __promo: 'Promoções', __novos: 'Novidades', __alta: 'Em alta' }[estado.cat] || estado.cat; }
 
   var SELO = 'selo-provador.png?v=1';
   // 28/10 (Lucas): foto pesada demorava a carregar — usa a versão redimensionada do Supabase (≈ 4x menor)
@@ -512,7 +514,8 @@
       '<div class="va-top" data-bl="top"><h2><span>' + IC.trend + ' Top 10 mais provados</span><small>últimos 30 dias</small></h2><div class="va-rank"></div></div>' +
       '<div class="va-sec" data-bl="grade"><h2><span class="va-tit">Todas</span><small class="va-n"></small></h2><div class="va-grade"></div>' +
       '<div class="va-sol" hidden><h2 style="margin-top:22px"><span>Óculos de Sol</span><small class="va-sn"></small></h2><div class="va-grade3"></div></div>' +
-      '<div class="va-lentes" hidden><h2 style="margin-top:22px"><span>Lentes</span><small class="va-ln"></small></h2><div class="va-grade2"></div></div></div>' +
+      '<div class="va-lentes" hidden><h2 style="margin-top:22px"><span>Lentes</span><small class="va-ln"></small></h2><div class="va-grade2"></div></div>' +
+      '<div class="va-secoes" hidden></div></div>' +
       '</div>' +
       '<nav class="va-tab' + (ig ? ' c4' : '') + '"><a class="on" data-acao="inicio">' + IC.home + 'Início</a><a data-acao="busca">' + IC.busca + 'Buscar</a>' +
         (ig ? '<a class="ig" href="' + esc(ig) + '" target="_blank" rel="noopener"><i>' + IC.insta + '</i>Instagram</a>' : '') +
@@ -587,6 +590,7 @@
     var lz = inicio() ? lentes() : [], bl = root.querySelector('.va-lentes');
     if (bl) { bl.hidden = !lz.length; bl.querySelector('.va-grade2').innerHTML = lz.map(function (p) { return card(p); }).join(''); bl.querySelector('.va-ln').textContent = lz.length + (lz.length === 1 ? ' item' : ' itens'); }
     root.querySelector('.va-grade').innerHTML = l.length ? l.map(function (p) { return card(p); }).join('') : _tx('<p class="va-vazio">Nenhuma armação encontrada.</p>');
+    pintaSecoes(l);
     root.querySelector('.va-n').textContent = l.length + (l.length === 1 ? ' item' : ' itens');
     root.querySelector('.va-tit').textContent = titulo();
     root.querySelector('.va-chips').innerHTML = [''].concat(X.cats).map(function (c) {
@@ -594,6 +598,26 @@
     }).join('');
     [].forEach.call(root.querySelectorAll('.va-stories button'), function (b) { b.classList.toggle('on', b.getAttribute('data-cat') === estado.cat); });
     bordas(root.querySelector('.va-chips'));
+  }
+  // 03/12/2026 (Lucas, Beulá): loja de roupa/calçado — no início, em vez de tudo misturado em "Todas",
+  // uma seção por tipo de peça (Tênis e calçados, Calças, Camisetas...). Cada seção mostra até 6
+  // e "Ver todos" filtra só aquele tipo. Busca e categoria continuam com a grade única de sempre.
+  var SEC_MAX = 6;
+  function pintaSecoes(l) {
+    var box = root.querySelector('.va-secoes'); if (!box) return;
+    var grade = root.querySelector('.va-grade'), h2 = grade.previousElementSibling;
+    var grupos = {}, nomes = [];
+    if (X.secaoDe && inicio()) l.forEach(function (p) { var s = X.secaoDe(p); if (!grupos[s]) { grupos[s] = []; nomes.push(s); } grupos[s].push(p); });
+    var ordem = (X.ordemSecoes || []).filter(function (s) { return grupos[s]; }).concat(nomes.filter(function (s) { return (X.ordemSecoes || []).indexOf(s) < 0; }));
+    var liga = ordem.length >= 2;
+    box.hidden = !liga; grade.hidden = liga; if (h2) h2.hidden = liga;
+    if (!liga) { box.innerHTML = ''; return; }
+    box.innerHTML = ordem.map(function (s, i) {
+      var g = grupos[s];
+      return '<h2' + (i ? ' style="margin-top:22px"' : '') + '><span>' + esc(s) + '</span>' +
+        (g.length > SEC_MAX ? '<small><button type="button" class="va-vertodos" data-cat="__sec:' + esc(s) + '">Ver todos (' + g.length + ')</button></small>' : '<small>' + g.length + (g.length === 1 ? ' item' : ' itens') + '</small>') +
+        '</h2><div class="va-grade">' + g.slice(0, SEC_MAX).map(function (p) { return card(p); }).join('') + '</div>';
+    }).join('');
   }
   // ─────────── Personalizar (só o dono da loja) ───────────
   // 27/10/2026 (Lucas): seção nunca é apagada — só escondida (olho) e reordenada (setas).
