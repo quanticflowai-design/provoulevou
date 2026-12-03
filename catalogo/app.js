@@ -817,7 +817,19 @@
                 brand: '#E10600', dark: '#B80500', soft: 'rgba(225,6,0,.14)', on: '#ffffff' },
     // Flor Di Liz (01/12): logo preto e branco, moda feminina
     flordiliz: { bg: '#FFFFFF', card: '#FFFFFF', line: '#ECE9E6',
-                brand: '#231F20', dark: '#000000', soft: 'rgba(35,31,32,.07)', on: '#ffffff' }
+                brand: '#231F20', dark: '#000000', soft: 'rgba(35,31,32,.07)', on: '#ffffff' },
+    // Ótica Milo — dourado sobre preto chapado do logo -> fundo preto (tema escuro); botão dourado com texto preto (11,5:1)
+    oticamilo: { bg: '#000000', card: '#0F0F0F', line: 'rgba(205,189,120,.22)',
+                brand: '#CDBD78', dark: '#B5A563', soft: 'rgba(205,189,120,.12)', on: '#000000' },
+    // Papila Ótica — vinho do lettering sobre fundo branco (selo creme do logo); botão vinho texto branco
+    papilaotica: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F3E1D3',
+                brand: '#5C1620', dark: '#420507', soft: 'rgba(197,88,32,.10)', on: '#ffffff' },
+    // Óculos Valhalla — logo branco (PNG transparente) aplicado sobre preto -> fundo preto (tema escuro); botão branco texto preto
+    oculosvalhalla: { bg: '#000000', card: '#111111', line: 'rgba(255,255,255,.14)',
+                brand: '#FFFFFF', dark: '#DDDDDD', soft: 'rgba(255,255,255,.10)', on: '#000000' },
+    // Maison do Olhar — vermelho vinho do selo, logo em fundo branco; botão vinho texto branco (11:1)
+    maisondoolhar: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F1E2E2',
+                brand: '#7A0A0A', dark: '#5E0606', soft: 'rgba(226,171,47,.12)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
