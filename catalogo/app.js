@@ -1504,6 +1504,8 @@
         .sort((a, b) => Number(b.featured) - Number(a.featured) || (a.position - b.position)),
       cats: categoriasDaLoja(),
       catInicial: catFiltro,
+      secaoDe: usaSecoesPeca() ? secaoDe : null,
+      ordemSecoes: SECOES_PECA.map(x => x[0]).concat('Outros'),
       icone: iconeCategoria, temCat: produtoTemCategoria, preco: precoProduto, temOferta: temOferta, brl: brl, ehKit: ehKit,
       abrir: p => openProduct(p),
       provar: p => { if (ehKit(p)) openProduct(p); else startTryOn(p); },
@@ -2430,15 +2432,44 @@
   // Boné (22/10/2026): vai pro gerador de ROUPA com product_type 'bone', que troca o prompt de roupa
   // pelo de boné (mesmo boné/logo na cabeça; rosto, cabelo e fundo intactos).
   const RE_BONE = /\bbon[eé]s?\b|\bcap\b|trucker|snapback|aba reta|aba curva/i;
+  // 03/12/2026 (Lucas, Beulá): tênis/calçado vai pro gerador de ROUPA com product_type 'calcado',
+  // que troca o prompt (calça o produto nos pés em vez de trocar a roupa). Decide pelo NOME.
+  const RE_CALCADO = /\b(t[eê]nis|sapat[eê]nis|sapatos?|sand[aá]lias?|chinelos?|botas?|coturnos?|rasteirinhas?|rasteiras?|mocassins?|scarpins?|sneakers?|slides?|papetes?|tamancos?|sapatilhas?|mules?|crocs|alpargatas?)\b/i;
   function categoriaDe(row) {
     const t = ((row && row.name) || '') + ' ' + ((row && row.description) || '');
     if (String(row && row.categoria || '').toLowerCase().trim() === 'bone' || RE_BONE.test(t)) return 'bone';
     if (RE_OCULOS.test(t)) return 'oculos';
+    if (LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && RE_CALCADO.test((row && row.name) || '')) return 'calcado';
     if (STORE_SLUG === 'prevedelloacessorios') return 'oculos'; // joias: usa o gerador de óculos (prompt) c/ bloco de joia por título
     const c = String(row && row.categoria || '').toLowerCase().trim();
     if (c === 'oculos' || c === 'óculos') return 'oculos';
     if (c === 'roupa' && LOJAS_ROUPA.indexOf(STORE_SLUG) === -1) return 'oculos';
     return 'roupa';
+  }
+
+  // 03/12/2026 (Lucas): loja de roupa/calçado não mostra tudo misturado no início — a vitrine
+  // separa em seções pelo TIPO DE PEÇA, deduzido do nome (Tênis, Calças, Camisetas...).
+  // Vale só para as lojas de LOJAS_ROUPA (menos as de demonstração, que têm o seletor de tipo).
+  const SECOES_PECA = [
+    ['Tênis e calçados', RE_CALCADO],
+    ['Vestidos e macacões', /vestido|macac[aã]o|macaquinho|jardineira/i],
+    ['Conjuntos', /^conjunto/i],
+    ['Calças', /\bcal[cç]as?\b|pantalona|legging|jogger/i],
+    ['Shorts e bermudas', /\bshorts?\b|bermudas?/i],
+    ['Saias', /\bsaias?\b/i],
+    ['Camisas', /\bcamisas?\b/i],
+    ['Camisetas e regatas', /camisetas?|regatas?|t-?shirts?/i],
+    ['Blusas e tops', /blusas?|cropped|\btops?\b|\bbody\b|\bbatas?\b/i],
+    ['Jaquetas e casacos', /jaquetas?|casacos?|blazers?|moletons?|cardigans?|coletes?|su[eé]ter|tric[oô]/i],
+    ['Bolsas', /bolsas?|mochilas?|carteiras?|necessaires?|clutch/i],
+    ['Bonés e chapéus', /\bbon[eé]s?\b|chap[eé]us?|\bcap\b/i],
+    ['Acessórios', /cintos?|colar|brincos?|pulseiras?|an[eé]is|anel|rel[oó]gios?|meias?|len[cç]os?/i]
+  ];
+  const usaSecoesPeca = () => LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && !LOJAS_TIPOS.has(STORE_SLUG) && STORE_SLUG !== 'lojateste';
+  function secaoDe(p) {
+    const n = (p && p.name) || '';
+    const s = SECOES_PECA.find(x => x[1].test(n));
+    return s ? s[0] : 'Outros';
   }
 
   function soDigitos(v) { return String(v || '').replace(/\D/g, ''); }
