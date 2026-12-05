@@ -829,7 +829,10 @@
                 brand: '#FFFFFF', dark: '#DDDDDD', soft: 'rgba(255,255,255,.10)', on: '#000000' },
     // Maison do Olhar — vermelho vinho do selo, logo em fundo branco; botão vinho texto branco (11:1)
     maisondoolhar: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F1E2E2',
-                brand: '#7A0A0A', dark: '#5E0606', soft: 'rgba(226,171,47,.12)', on: '#ffffff' }
+                brand: '#7A0A0A', dark: '#5E0606', soft: 'rgba(226,171,47,.12)', on: '#ffffff' },
+    // Ótica Maldonado — logo dourado sobre roxo escuro (fundo do logo)
+    oticamaldonado: { bg: '#1D092E', card: '#2A1240', line: '#3E2458',
+                brand: '#E8C888', dark: '#D4AF6A', soft: 'rgba(232,200,136,.12)', on: '#1D092E' }
   };
 
   // ─────────── Tema ───────────
