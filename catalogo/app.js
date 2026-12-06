@@ -832,7 +832,10 @@
                 brand: '#7A0A0A', dark: '#5E0606', soft: 'rgba(226,171,47,.12)', on: '#ffffff' },
     // Ótica Maldonado — logo dourado sobre roxo escuro (fundo do logo)
     oticamaldonado: { bg: '#1D092E', card: '#2A1240', line: '#3E2458',
-                brand: '#E8C888', dark: '#D4AF6A', soft: 'rgba(232,200,136,.12)', on: '#1D092E' }
+                brand: '#E8C888', dark: '#D4AF6A', soft: 'rgba(232,200,136,.12)', on: '#1D092E' },
+    // Ótica Cataguases — logo azul/vermelho/preto sobre branco
+    oticacataguases: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E3ECF3',
+                brand: '#026EAC', dark: '#015A8C', soft: 'rgba(2,110,172,.10)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
