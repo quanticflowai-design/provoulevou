@@ -835,7 +835,10 @@
                 brand: '#E8C888', dark: '#D4AF6A', soft: 'rgba(232,200,136,.12)', on: '#1D092E' },
     // Ótica Cataguases — logo azul/vermelho/preto sobre branco
     oticacataguases: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E3ECF3',
-                brand: '#026EAC', dark: '#015A8C', soft: 'rgba(2,110,172,.10)', on: '#ffffff' }
+                brand: '#026EAC', dark: '#015A8C', soft: 'rgba(2,110,172,.10)', on: '#ffffff' },
+    // Donna Kah — logo bege/areia sobre branco; CTA fechado p/ contraste
+    donnakah: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE7DE',
+                brand: '#7D6550', dark: '#65513F', soft: 'rgba(178,151,126,.12)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
