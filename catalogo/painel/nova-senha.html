@@ -48,6 +48,12 @@
         document.getElementById('ns-intro').textContent = 'Escolha a senha que você vai usar para entrar no painel da sua loja.';
         document.querySelector('#ns-ok a').href = '/login/';
       }
+      // Afiliado (link com &afil=1, 07/12/2026): mesmo fluxo, levando ao portal de afiliados.
+      if (/[#&]afil=1\b/.test(location.hash)) {
+        document.title = 'Criar senha · Portal de afiliados · Provou Levou';
+        document.getElementById('ns-intro').textContent = 'Escolha a senha que você vai usar para entrar no portal de afiliados da Provou Levou.';
+        document.querySelector('#ns-ok a').href = '/portal-afiliados.html';
+      }
 
     const SB_URL = 'https://quantic-supabase.k5jwra.easypanel.host';
     const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyAgCiAgICAicm9sZSI6ICJhbm9uIiwKICAgICJpc3MiOiAic3VwYWJhc2UtZGVtbyIsCiAgICAiaWF0IjogMTY0MTc2OTIwMCwKICAgICJleHAiOiAxNzk5NTM1NjAwCn0.pCFnSnrlSUM2EwXi9gxAegpoC-9U0Mjx3iAtROR-E20';
