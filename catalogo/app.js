@@ -838,7 +838,13 @@
                 brand: '#026EAC', dark: '#015A8C', soft: 'rgba(2,110,172,.10)', on: '#ffffff' },
     // Donna Kah — logo bege/areia sobre branco; CTA fechado p/ contraste
     donnakah: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE7DE',
-                brand: '#7D6550', dark: '#65513F', soft: 'rgba(178,151,126,.12)', on: '#ffffff' }
+                brand: '#7D6550', dark: '#65513F', soft: 'rgba(178,151,126,.12)', on: '#ffffff' },
+    // Ótica Lúmina: logo azul sobre preto; preço em azul claro (contraste no preto), botão no azul do logo c/ texto branco 5,9:1
+    oticalumina: { bg: '#000000', card: '#0D0F14', line: 'rgba(106,141,204,.30)',
+                brand: '#6A8DCC', dark: '#3E64A5', soft: 'rgba(106,141,204,.15)', on: '#000000', cta: '#3E64A5', ctaDark: '#2F4E85', onCta: '#ffffff' },
+    // Infinity Wear (roupa masculina/calçados): prata e dourado sobre preto; dourado c/ texto preto 8,6:1
+    infinitywear: { bg: '#000000', card: '#0D0D0D', line: 'rgba(201,160,64,.30)',
+                brand: '#C9A040', dark: '#A9852F', soft: 'rgba(201,160,64,.15)', on: '#000000' }
   };
 
   // ─────────── Tema ───────────
