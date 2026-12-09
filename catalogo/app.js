@@ -844,7 +844,10 @@
                 brand: '#6A8DCC', dark: '#3E64A5', soft: 'rgba(106,141,204,.15)', on: '#000000', cta: '#3E64A5', ctaDark: '#2F4E85', onCta: '#ffffff' },
     // Infinity Wear (roupa masculina/calçados): prata e dourado sobre preto; dourado c/ texto preto 8,6:1
     infinitywear: { bg: '#000000', card: '#0D0D0D', line: 'rgba(201,160,64,.30)',
-                brand: '#C9A040', dark: '#A9852F', soft: 'rgba(201,160,64,.15)', on: '#000000' }
+                brand: '#C9A040', dark: '#A9852F', soft: 'rgba(201,160,64,.15)', on: '#000000' },
+    // Ótica Pizani — logo preto em traço fino sobre branco; botão preto com texto branco (~19:1)
+    oticapizani: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E6E6E6',
+                brand: '#1A1A1A', dark: '#000000', soft: 'rgba(26,26,26,.06)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
