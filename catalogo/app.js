@@ -1245,7 +1245,35 @@
       if (n === 'tryon') { const tp = document.createElement('div'); tp.className = 'pv-topo'; tp.hidden = true; tp.innerHTML = '<img alt="">'; x.after(tp); }
     });
   }
+  // 09/12/2026 (Lucas, Ótica Maldonado): produto com variantes por foto (ex.: "Lente transparente" / "Com clip-on (lente solar)")
+  // -> a cliente escolhe DENTRO do provador qual versão vai provar; a prova sai da foto escolhida (fotoSel).
+  function montaEscolhaProvador() {
+    const box = document.getElementById('tryon-variante'), lista = document.getElementById('tv-opcoes');
+    if (!box || !lista) return;
+    lista.textContent = '';
+    const meta = (current && current.imageMeta) || [];
+    const fotos = (current && current.imgs && current.imgs.length ? current.imgs : [current && current.img]).filter(Boolean);
+    const ops = meta.map((m, i) => ({ i: i, nome: String(m.variantName || '').trim(), url: fotos[i] || m.url })).filter(o => o.nome && o.url);
+    box.hidden = ops.length < 2;
+    if (box.hidden) return;
+    if (!ops.some(o => o.i === fotoSel)) fotoSel = ops[0].i;
+    ops.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tv-op' + (o.i === fotoSel ? ' sel' : '');
+      const im = document.createElement('img'); im.alt = o.nome; bindImg(im, o.url, current.name);
+      const sp = document.createElement('span'); sp.textContent = o.nome;
+      b.appendChild(im); b.appendChild(sp);
+      b.addEventListener('click', () => {
+        fotoSel = o.i;
+        lista.querySelectorAll('.tv-op').forEach(x => x.classList.remove('sel'));
+        b.classList.add('sel');
+        try { bindImg($('#p-img'), o.url, current.name); $$('#p-thumbs .p-thumb').forEach((x, k) => x.classList.toggle('sel', k === o.i)); } catch (e) {}
+      });
+      lista.appendChild(b);
+    });
+  }
   function show(name) {
+    if (name === 'tryon') { try { montaEscolhaProvador(); } catch (e) {} }
     // sair do produto tira o ?p= da URL: senão o lojista copia da barra achando
     // que é o link do catálogo e manda o cliente pra um modelo só
     if (name === 'catalog' && new URLSearchParams(location.search).get('p')) {
