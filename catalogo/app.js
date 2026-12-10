@@ -1277,6 +1277,7 @@
   }
   function show(name) {
     if (name === 'tryon') { try { montaEscolhaProvador(); } catch (e) {} }
+    if (name === 'tryon' && lojaDeRoupa()) { const tx = document.querySelector('#screen-tryon .tryon-box > .muted'); if (tx) tx.textContent = 'Informe seu WhatsApp e envie uma foto de corpo inteiro, de frente e com boa luz.'; }
     // sair do produto tira o ?p= da URL: senão o lojista copia da barra achando
     // que é o link do catálogo e manda o cliente pra um modelo só
     if (name === 'catalog' && new URLSearchParams(location.search).get('p')) {
@@ -2441,12 +2442,12 @@
     el.innerHTML =
       '<button type="button" class="cam-x" aria-label="Fechar">×</button>' +
       '<div class="cam-palco"><video playsinline autoplay muted></video>' +
-        '<svg class="cam-mascara" viewBox="0 0 100 133" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+        (lojaDeRoupa() ? '' : '<svg class="cam-mascara" viewBox="0 0 100 133" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
           '<defs><mask id="cam-furo"><rect width="100" height="133" fill="#fff"/><ellipse cx="50" cy="58" rx="27" ry="36" fill="#000"/></mask></defs>' +
           '<rect width="100" height="133" fill="rgba(0,0,0,.55)" mask="url(#cam-furo)"/>' +
           '<ellipse class="cam-oval" cx="50" cy="58" rx="27" ry="36"/>' +
-        '</svg>' +
-        (['intimissima'].indexOf(STORE_SLUG) >= 0 ? '<p class="cam-dica">Fique de frente para a câmera<br><small>Use uma foto com boa luz</small></p>' : '<p class="cam-dica">Encaixe seu rosto no contorno<br><small>Olhe para a câmera, sem óculos e com boa luz</small></p>') +
+        '</svg>') +
+        (lojaDeRoupa() ? '<p class="cam-dica">Fique de frente para a câmera<br><small>De preferência de corpo inteiro e com boa luz</small></p>' : '<p class="cam-dica">Encaixe seu rosto no contorno<br><small>Olhe para a câmera, sem óculos e com boa luz</small></p>') +
       '</div>' +
       '<div class="cam-acoes"><button type="button" class="cam-disparo" aria-label="Tirar foto"><i></i></button>' +
       '<button type="button" class="cam-galeria">Enviar foto da galeria</button></div>';
@@ -2493,6 +2494,8 @@
   // 03/12/2026 (Lucas, Beulá): tênis/calçado vai pro gerador de ROUPA com product_type 'calcado',
   // que troca o prompt (calça o produto nos pés em vez de trocar a roupa). Decide pelo NOME.
   const RE_CALCADO = /\b(t[eê]nis|sapat[eê]nis|sapatos?|sand[aá]lias?|chinelos?|botas?|coturnos?|rasteirinhas?|rasteiras?|mocassins?|scarpins?|sneakers?|slides?|papetes?|tamancos?|sapatilhas?|mules?|crocs|alpargatas?)\b/i;
+  // loja real de roupa (as de demonstração misturam óculos, roupa e boné)
+  function lojaDeRoupa() { return LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && ['lojateste', 'provoulevou', 'ayzo'].indexOf(STORE_SLUG) === -1; }
   function categoriaDe(row) {
     const t = ((row && row.name) || '') + ' ' + ((row && row.description) || '');
     if (String(row && row.categoria || '').toLowerCase().trim() === 'bone' || RE_BONE.test(t)) return 'bone';
@@ -2500,7 +2503,9 @@
     if (LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && RE_CALCADO.test((row && row.name) || '')) return 'calcado';
     if (STORE_SLUG === 'prevedelloacessorios') return 'oculos'; // joias: usa o gerador de óculos (prompt) c/ bloco de joia por título
     const c = String(row && row.categoria || '').toLowerCase().trim();
-    if (c === 'oculos' || c === 'óculos') return 'oculos';
+    // 10/12/2026 (Infinity Wear): o painel grava categoria 'oculos' por padrão. Em loja de roupa isso mandava camisa e
+    // calça pro gerador de ÓCULOS. Lá, óculos só pelo NOME (RE_OCULOS, acima).
+    if ((c === 'oculos' || c === 'óculos') && !lojaDeRoupa()) return 'oculos';
     if (c === 'roupa' && LOJAS_ROUPA.indexOf(STORE_SLUG) === -1) return 'oculos';
     return 'roupa';
   }
@@ -2866,7 +2871,7 @@
   }
   function comprarMinhaProva(item) {
     const p = catalog.find(x => String(x.id) === String(item && item.pid));
-    if (!p) { toast(['intimissima', 'beula', 'dilauren'].indexOf(STORE_SLUG) >= 0 ? 'Essa peça não está mais no catálogo.' : 'Essa armação não está mais no catálogo.'); return; }
+    if (!p) { toast(lojaDeRoupa() ? 'Essa peça não está mais no catálogo.' : 'Essa armação não está mais no catálogo.'); return; }
     current = p; fotoSel = Number(item.foto) || 0;
     comprarNoWhatsapp();
   }
