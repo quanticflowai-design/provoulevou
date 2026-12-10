@@ -15,7 +15,8 @@
     if (!_ROUPA) return s;
     return s.replace(/Provar no meu rosto/g, 'Provar em mim').replace(/no seu rosto/g, 'em você')
       .replace(/medida, lente e entrega direto com a ótica/g, 'tamanho e entrega direto com a loja')
-      .replace(/armações/g, 'peças').replace(/armação/g, 'peça');
+      .replace(/armações/g, 'peças').replace(/armação/g, 'peça')
+      .replace(/Armações/g, 'Peças').replace(/Armação/g, 'Peça').replace(/Semana do óculos de sol/g, 'Semana da camiseta');
   };
   var CSS = [
     'html.sem-provador .va-sacola,html.sem-provador .va-top,html.sem-provador .va-selo,html.sem-provador .fire,html.sem-provador [data-m="provas"],html.sem-provador .vp-selo-pv,html.sem-provador .vp-prova{display:none!important}',
@@ -709,7 +710,7 @@
   function bnIni() {
     if (ED.sl) return;
     var t = (X.tema && Array.isArray(X.tema.slides) && X.tema.slides.length) ? X.tema.slides : slidesPadrao();
-    ED.sl = t.map(function (x) { var y = Object.assign({}, x); if (y.tipo !== 'img' && /armações para provar$/.test(y.sub || '')) y.sub = 'Armações novas para provar'; return y; });
+    ED.sl = t.map(function (x) { var y = Object.assign({}, x); if (y.tipo !== 'img' && /(armações|peças) para provar$/.test(y.sub || '')) y.sub = _tx('Armações novas para provar'); return y; });
     ED.prop = (X.tema && X.tema.bannerProporcao) || '';
   }
   function edBannerHTML() {
@@ -727,7 +728,7 @@
         '</div></div>';
     }).join('');
     var form = f ? '<div class="frm"><b class="ft">' + (f.i >= 0 ? 'Editar banner de texto' : 'Novo banner de texto') + '</b>' +
-      '<label>Título<input type="text" data-bn="titulo" maxlength="40" value="' + esc(f.titulo) + '" placeholder="Ex.: Semana do óculos de sol"></label>' +
+      '<label>Título<input type="text" data-bn="titulo" maxlength="40" value="' + esc(f.titulo) + '" placeholder="' + _tx('Ex.: Semana do óculos de sol') + '"></label>' +
       '<label>Frase de baixo<input type="text" data-bn="sub" maxlength="70" value="' + esc(f.sub) + '" placeholder="Ex.: Até 30% off em toda a loja"></label>' +
       '<div class="dupla"><label>Cor do fundo<span class="cor"><input type="color" data-bn="fundo" value="' + esc(f.fundo) + '"></span></label>' +
       '<label>Fotos ao lado<select data-bn="auto">' + Object.keys(BN_AUTO).map(function (k) { return '<option value="' + k + '"' + (f.auto === k ? ' selected' : '') + '>' + BN_AUTO[k] + '</option>'; }).join('') + '</select></label></div>' +
