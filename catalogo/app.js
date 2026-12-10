@@ -4027,6 +4027,8 @@
     selecionados.clear(); if(e.target.checked) adminCatalog.forEach(p => selecionados.add(p.id));
     $$('.ai-select').forEach(x => x.checked=e.target.checked); atualizaSelecao();
   });
+  // 10/12/2026 (Jóia Dada): digitar a categoria já marca "Substituir categorias"; antes, sem marcar a caixinha, a troca era ignorada.
+  $('#bulk-categories').addEventListener('input', e => { $('#bulk-change-categories').checked = !!e.target.value.trim(); });
   $('#bulk-open').addEventListener('click', () => $('#bulk-editor').hidden = !$('#bulk-editor').hidden);
   $('#bulk-apply').addEventListener('click', async () => {
     const changes = { ids:Array.from(selecionados) }, resumo=[];
