@@ -2496,7 +2496,7 @@
   const RE_CALCADO = /\b(t[eê]nis|sapat[eê]nis|sapatos?|sand[aá]lias?|chinelos?|botas?|coturnos?|rasteirinhas?|rasteiras?|mocassins?|scarpins?|sneakers?|slides?|papetes?|tamancos?|sapatilhas?|mules?|crocs|alpargatas?)\b/i;
   // loja real de roupa (as de demonstração misturam óculos, roupa e boné)
   function lojaDeRoupa() { return LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && ['lojateste', 'provoulevou', 'ayzo'].indexOf(STORE_SLUG) === -1; }
-  if (lojaDeRoupa()) { const an = document.getElementById('admin-name'); if (an) an.placeholder = 'Ex.: Camisa polo azul'; }
+  if (lojaDeRoupa()) { document.documentElement.classList.add('loja-de-roupa'); const an = document.getElementById('admin-name'); if (an) an.placeholder = 'Ex.: Camisa polo azul'; }
   function categoriaDe(row) {
     const t = ((row && row.name) || '') + ' ' + ((row && row.description) || '');
     if (String(row && row.categoria || '').toLowerCase().trim() === 'bone' || RE_BONE.test(t)) return 'bone';
