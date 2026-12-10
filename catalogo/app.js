@@ -2496,10 +2496,12 @@
   const RE_CALCADO = /\b(t[eê]nis|sapat[eê]nis|sapatos?|sand[aá]lias?|chinelos?|botas?|coturnos?|rasteirinhas?|rasteiras?|mocassins?|scarpins?|sneakers?|slides?|papetes?|tamancos?|sapatilhas?|mules?|crocs|alpargatas?)\b/i;
   // loja real de roupa (as de demonstração misturam óculos, roupa e boné)
   function lojaDeRoupa() { return LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && ['lojateste', 'provoulevou', 'ayzo'].indexOf(STORE_SLUG) === -1; }
+  if (lojaDeRoupa()) { const an = document.getElementById('admin-name'); if (an) an.placeholder = 'Ex.: Camisa polo azul'; }
   function categoriaDe(row) {
     const t = ((row && row.name) || '') + ' ' + ((row && row.description) || '');
     if (String(row && row.categoria || '').toLowerCase().trim() === 'bone' || RE_BONE.test(t)) return 'bone';
-    if (RE_OCULOS.test(t)) return 'oculos';
+    // loja de roupa: óculos só se o NOME disser (a descrição "excelente", "proteção solar" casava com RE_OCULOS)
+    if (lojaDeRoupa() ? /(^|[^a-zà-ú])([óo]culos|arma[çc][ãa]o|clip[- ]?on)(?![a-zà-ú])/i.test((row && row.name) || '') : RE_OCULOS.test(t)) return 'oculos';
     if (LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && RE_CALCADO.test((row && row.name) || '')) return 'calcado';
     if (STORE_SLUG === 'prevedelloacessorios') return 'oculos'; // joias: usa o gerador de óculos (prompt) c/ bloco de joia por título
     const c = String(row && row.categoria || '').toLowerCase().trim();
