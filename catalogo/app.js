@@ -847,7 +847,10 @@
                 brand: '#C9A040', dark: '#A9852F', soft: 'rgba(201,160,64,.15)', on: '#000000' },
     // Ótica Pizani — logo preto em traço fino sobre branco; botão preto com texto branco (~19:1)
     oticapizani: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E6E6E6',
-                brand: '#1A1A1A', dark: '#000000', soft: 'rgba(26,26,26,.06)', on: '#ffffff' }
+                brand: '#1A1A1A', dark: '#000000', soft: 'rgba(26,26,26,.06)', on: '#ffffff' },
+    // Dyfe: logo creme e amarelo sobre azul-lavanda chapado; fundo igual ao do logo, preço e botão em marinho (4,7:1 no fundo, 14:1 no cartão), texto do botão branco
+    dyfe: { bg: '#8291D2', card: '#FFFFFF', line: 'rgba(30,39,87,.22)',
+                brand: '#1E2757', dark: '#141B40', soft: 'rgba(30,39,87,.10)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
