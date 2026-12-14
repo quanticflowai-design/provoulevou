@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   // Lojas de roupa (07/11/2026, Lucas): a vitrine nasceu para ótica. Aqui os textos de armação viram peça.
+  function _VEND() { return !!(window.PLLoja && window.PLLoja.ativa()); }
   var _ROUPA = ['intimissima', 'beula', 'dilauren', 'flordiliz', 'donnakah', 'infinitywear'].indexOf(new URLSearchParams(location.search).get('loja') || '') >= 0;
   // Catálogo sem provador (17/11/2026, Lucas): Intimíssima virou catálogo normal — sem botão de prova, selo,
   // "Minhas provas" e Top 10; o produto vende direto pelo WhatsApp.
@@ -1036,10 +1037,10 @@
           // 26/11/2026 (Beulá): tamanhos — o app.js preenche (renderTamanhosCliente)
           '<div class="p-tamanhos vp-tam" hidden><p class="p-tam-titulo">Tamanho: <b class="p-tam-escolhido"></b></p><div class="p-tam-opcoes"></div></div>' +
           (_SEM_PROV ? '' : '<button type="button" class="vp-provar" data-vp="provar">' + IC.oculos + _tx(' Provar no meu rosto</button>')) +
-          (multiUni()
+          (multiUni() && !_VEND()
             // 26/11/2026 (Lucas, Óticas Original): um botão de compra por unidade
             ? X.unidades.map(function (u) { return '<button type="button" class="vp-wa vp-wa-un" data-vp="comprar" data-tel="' + esc(u.telefone) + '">' + IC.wa + '<span>Comprar · ' + esc(u.rotulo) + '</span></button>'; }).join('')
-            : (L.whatsapp ? '<button type="button" class="vp-wa" data-vp="comprar">Comprar pelo WhatsApp ' + IC.wa + '</button>' : '')) +
+            : (_VEND() && Number(X.preco(p)) > 0 ? '<button type="button" class="vp-wa vp-car" data-vp="comprar">Comprar</button>' : L.whatsapp ? '<button type="button" class="vp-wa" data-vp="comprar">Comprar pelo WhatsApp ' + IC.wa + '</button>' : '')) +
           '<div class="vp-gar">' + GAR.filter(function (g) { return !_SEM_PROV || !/Prove antes/.test(g[1]); }).map(function (g) { return '<div>' + g[0] + '<span><b>' + g[1] + '</b>' + g[2] + '</span></div>'; }).join('') + '</div>' +
           (p.desc ? '<details class="vp-sec" open><summary>Descrição</summary><div class="vp-txt">' + esc(p.desc) + '</div></details>' : '') +
           '<details class="vp-sec"' + (p.desc ? '' : ' open') + '><summary>Detalhes do produto</summary><table class="vp-tab">' +
