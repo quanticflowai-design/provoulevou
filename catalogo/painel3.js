@@ -18,6 +18,7 @@
     provas: 'M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M9 10h.01M15 10h.01M9 15c1.5 1.3 4.5 1.3 6 0',
     clientes: 'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
     cupons: 'M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6zM9 15l6-6M9.5 9.5h.01M14.5 14.5h.01',
+    pagamentos: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',
     mais: 'M4 6h16M4 12h16M4 18h16'
   };
   function ic(nome) {
@@ -71,7 +72,8 @@
       A + ' .pv3-chip{height:30px;padding:0 11px;border-radius:9px;border:1px solid #e7e5e2;background:#fff;color:#6b6577;font-size:13px;font-weight:500;cursor:pointer}' + A + ' .pv3-chip.sel{background:#1c1826;border-color:#1c1826;color:#fff}',
       A + ' .pv3-vazio{text-align:center;color:#6b6577;padding:28px 10px}' + A + ' .pv3-vazio b{display:block;color:#1c1826;font-size:15px;margin-bottom:4px}',
       A + ' .pv3-fm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' + A + ' .pv3-fm label{display:block;min-width:0}' + A + ' .pv3-fm label > span{display:block;font-size:12.5px;font-weight:600;color:#1c1826;margin:0 0 5px}' + A + ' .pv3-fm :is(input,select){width:100%;height:36px;border:1px solid #e7e5e2;border-radius:10px;padding:0 12px;background:#fff;font:inherit;font-size:13.5px;color:#1c1826;box-sizing:border-box}' + A + ' .pv3-fm :is(input,select):focus{outline:2px solid #630ed4;outline-offset:-1px}' + A + ' .pv3-fm small{display:block;color:#8f8999;font-size:12px;margin-top:4px}' + A + ' .pv3-fm .pv3-ck{display:flex;align-items:center;gap:8px;height:36px;font-size:13px;color:#1c1826}' + A + ' .pv3-fm .pv3-ck input{width:16px;height:16px}',
-      A + ' .pv3-fa{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}' + A + ' .pv3-er{color:#b42318;font-size:13px;margin-top:10px}' + A + ' .pv3-cod{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.02em}' + A + ' .pv3-b.dz{color:#b42318}' + A + ' .pv3-li.off{opacity:.62}',
+      A + ' .pv3-fm .pv3-fl{min-width:0}' + A + ' .pv3-fm .pv3-fl > span:first-child{display:block;font-size:12.5px;font-weight:600;color:#1c1826;margin:0 0 5px}' + A + ' .pv3-fm .pv3-fl .pv3-ck{display:flex;align-items:center;gap:8px;height:36px}' + A + ' .pv3-fa{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}' + A + ' .pv3-er{color:#b42318;font-size:13px;margin-top:10px}' + A + ' .pv3-cod{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.02em}' + A + ' .pv3-b.dz{color:#b42318}' + A + ' .pv3-li.off{opacity:.62}',
+      '@media (min-width:701px){' + A + ' .pv3-fm.pv3-f4{grid-template-columns:repeat(4,minmax(0,1fr))}}',
       '@media (max-width:700px){' + A + ' .pv3-fm{grid-template-columns:1fr 1fr}' + A + ' .pv3-li.pv3-cu{flex-wrap:wrap}' + A + ' .pv3-li.pv3-cu .pv3-ac2{width:100%;justify-content:flex-end}}',
       // barra de baixo no celular
       '#pv3-bot{display:none}',
@@ -97,7 +99,7 @@
     try { return await carregando; } finally { carregando = null; }
   }
   function aba(nome) { return document.querySelector('#screen-admin .admin-aba[data-aba="' + nome + '"]'); }
-  function pinta(nome, nodes) { var a = aba(nome); if (!a) return; a.textContent = ''; a.append.apply(a, [].concat(nodes)); }
+  function pinta(nome, nodes) { var a = aba(nome); if (!a) return; a.textContent = ''; a.append.apply(a, [].concat(nodes).filter(function (x) { return x != null && x !== false; })); }
   function erro(nome, e) { pinta(nome, h('div.pv3-c', {}, h('div.pv3-vazio', {}, h('b', {}, 'Não deu para carregar agora'), 'Tente de novo em instantes. (' + String(e && e.message || e).slice(0, 80) + ')', h('div', { style: 'margin-top:10px' }, h('button.pv3-b', { type: 'button', onclick: function () { abre(nome, true); } }, 'Tentar de novo'))))); }
   function esperando(nome) { var a = aba(nome); if (a && !a.childElementCount) pinta(nome, h('div.pv3-c', {}, h('div.pv3-vazio', {}, 'Carregando…'))); }
 
@@ -112,6 +114,7 @@
     return [
       h('div.pv3-topo', {}, h('div', {}, h('h1', {}, oi + '!'), h('p', {}, 'Veja como está a sua vitrine.')),
         h('div.pv3-ac', {}, h('button.pv3-b.p', { type: 'button', onclick: function () { vai('cadastrar'); } }, '+ Novo produto'))),
+      cfSemPagamento() ? h('div.pv3-c', { style: 'background:#fdf3d8;border-color:#f3dfa6' }, h('h3', {}, 'Seus clientes não têm como pagar'), h('p', {}, 'A venda online está ligada, mas nenhuma forma de pagamento foi configurada.'), h('button.pv3-b.p', { type: 'button', onclick: function () { vai('pagamentos'); } }, 'Configurar pagamentos')) : null,
       h('div.pv3-gr.pv3-g4', {},
         k('Provas · 7 dias', num(R.provas_7d), num(R.provas_30d) + ' em 30 dias'),
         k('Clientes · 30 dias', num(R.clientes_30d), 'que provaram'),
@@ -253,30 +256,124 @@
     return [topo, cuEdit ? cuForm() : null,
       h('div.pv3-c', {}, L.length ? h('div.pv3-lista', {}, L.map(cuLinha)) : h('div.pv3-vazio', {}, h('b', {}, 'Nenhum cupom ainda'), 'Crie um cupom e divulgue o código no Instagram ou no WhatsApp.'))].filter(Boolean);
   }
-  var TELAS = { inicio: telaInicio, provas: telaProvas, clientes: telaClientes, cupons: telaCupons };
+  // ───── Pagamentos e entrega (pl_loja_config.publico; grava só pela rpc pl_loja_acao 'config'/'chave') ─────
+  var CF = null, cfErro = '', cfMsg = {}, cfLink = '';
+  var WH = 'https://n8n.segredosdodrop.com/webhook/pl-loja';
+  async function cfCarrega() { CF = await rpcSb('pl_loja_cfg_painel', { p_store: ctx.store }); CF._t = Date.now(); return CF; }
+  function cfPinta() { if (abaAtual === 'pagamentos') pinta('pagamentos', telaPagamentos()); }
+  function cfFormas(c) { c = c || {}; return { online: !!(c.ip_on && c.ip_tag), pix: !!(c.pix_on && c.pix_chave), dinheiro: !!(c.dinheiro && c.retirada), combinar: !!c.combinar }; }
+  function cfSemPagamento() { if (!CF || !CF.liberado || !CF.ativo) return false; var f = cfFormas(CF.config); return !(f.online || f.pix || f.dinheiro || f.combinar); }
+  async function srvLoja(body) {
+    var tk = await ctx.token();
+    var r = await fetch(WH, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ slug: ctx.slug }, body)) });
+    var j = await r.json().catch(function () { return null; });
+    if (!r.ok || !j || j.erro) throw new Error((j && j.erro) || 'Não deu certo agora. Tente de novo.'); return j;
+  }
+  function telaPagamentos() {
+    var topo = h('div.pv3-topo', {}, h('div', {}, h('h1', {}, 'Pagamentos e entrega'), h('p', {}, 'Como o cliente paga e recebe o que compra pelo catálogo.')));
+    if (CF && !CF.liberado) return [topo, h('div.pv3-c', {}, h('div.pv3-vazio', {}, h('b', {}, 'Chega junto com a venda online'), 'Quando a venda pelo catálogo for liberada para a sua loja, você configura aqui como receber.'))];
+    var c = (CF && CF.config) || {};
+    var f = function (rot, el, dica) { return h('label', {}, h('span', {}, rot), el, dica ? h('small', {}, dica) : null); };
+    var ck = function (marcado, tit, txt) { var i = h('input', { type: 'checkbox', checked: !!marcado }); return { el: i, lab: h('label', {}, h('span', {}, tit), h('span.pv3-ck', {}, i, txt)) }; };
+    var ipOn = ck(c.ip_on, 'Pagamento online', 'Aceitar cartão e Pix pela InfinitePay');
+    var ipTag = h('input', { value: c.ip_tag || '', maxlength: 41, placeholder: 'ex.: minhaloja', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
+    var pixOn = ck(c.pix_on, 'Pix', 'Aceitar Pix na minha chave');
+    var pixCh = h('input', { value: c.pix_chave || '', maxlength: 77, placeholder: 'CPF, CNPJ, e-mail, celular ou aleatória', autocomplete: 'off' });
+    var pixNm = h('input', { value: c.pix_nome || '', maxlength: 25, placeholder: 'Como aparece no banco' });
+    var pixCi = h('input', { value: c.pix_cidade || '', maxlength: 15, placeholder: 'Ex.: SAO PAULO' });
+    var din = ck(c.dinheiro, 'Dinheiro', 'Dinheiro na retirada'), comb = ck(c.combinar, 'Combinar', 'Combinar com a loja pelo WhatsApp');
+    var ret = ck(c.retirada, 'Retirada', 'Cliente pode retirar na loja');
+    var retEnd = h('input', { value: c.retirada_end || '', maxlength: 200, placeholder: 'Endereço e horário da retirada' });
+    var frOn = ck(c.frete_on, 'Correios', 'Calcular frete dos Correios (SuperFrete)');
+    var cep = h('input', { value: c.cep || '', maxlength: 9, inputmode: 'numeric', placeholder: '00000-000' });
+    var diasX = h('input', { type: 'number', min: 0, max: 30, step: 1, inputmode: 'numeric', value: c.dias_extra != null ? c.dias_extra : '', placeholder: '0' });
+    var sfTok = h('input', { type: 'password', value: '', autocomplete: 'new-password', placeholder: CF && CF.tem_superfrete ? 'Token salvo ✓ (digite só para trocar)' : 'Cole o token da SuperFrete' });
+    var minimo = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: Number(c.minimo) ? c.minimo : '', placeholder: 'Sem mínimo' });
+    var cpf = ck(c.cpf, 'CPF', 'Pedir o CPF do cliente'), grupo = ck(c.avisar_grupo !== false, 'Avisos', 'Avisar no grupo do WhatsApp a cada pedido');
+    function dados() {
+      return { ip_on: ipOn.el.checked, ip_tag: ipTag.value, pix_on: pixOn.el.checked, pix_chave: pixCh.value, pix_nome: pixNm.value, pix_cidade: pixCi.value,
+        dinheiro: din.el.checked, combinar: comb.el.checked, retirada: ret.el.checked, retirada_end: retEnd.value, frete_on: frOn.el.checked, cep: cep.value,
+        dias_extra: diasX.value === '' ? 0 : Number(diasX.value), minimo: minimo.value, cpf: cpf.el.checked, avisar_grupo: grupo.el.checked };
+    }
+    function rascunho() { CF = Object.assign({}, CF, { config: Object.assign({}, c, dados()) }); }
+    async function salva() {
+      var d = dados();
+      if (d.dinheiro && !d.retirada) throw new Error('Dinheiro só vale na retirada: ligue "Cliente pode retirar na loja" ou desmarque o dinheiro.');
+      if (d.frete_on && !(CF && CF.tem_superfrete) && !sfTok.value.trim()) throw new Error('Para calcular o frete, cole o token da SuperFrete.');
+      await cuAcao('config', d);
+      if (sfTok.value.trim()) await cuAcao('chave', { nome: 'superfrete', valor: sfTok.value.trim() });
+      await cfCarrega();
+    }
+    var salvar = h('button.pv3-b.p', { type: 'button' }, 'Salvar');
+    salvar.addEventListener('click', async function () {
+      cfErro = ''; cfMsg = {}; salvar.disabled = true; salvar.textContent = 'Salvando…';
+      try { await salva(); ctx.toast('Configuração salva ✓'); } catch (e) { rascunho(); cfErro = String(e.message || e); }
+      cfPinta();
+    });
+    var tIp = h('button.pv3-b', { type: 'button' }, 'Testar');
+    tIp.addEventListener('click', async function () {
+      cfErro = ''; cfMsg = {}; cfLink = ''; tIp.disabled = true; tIp.textContent = 'Testando…';
+      try { await salva(); var j = await srvLoja({ acao: 'testar_pagamento' }); cfLink = j.link || ''; cfMsg.ip = ['ok', 'A InfinitePay aceitou a sua InfiniteTag. Abra o link e veja se aparece o nome da sua conta (não precisa pagar).']; }
+      catch (e) { rascunho(); cfMsg.ip = ['er', String(e.message || e)]; }
+      cfPinta();
+    });
+    var tFr = h('button.pv3-b', { type: 'button' }, 'Testar frete');
+    tFr.addEventListener('click', async function () {
+      cfErro = ''; cfMsg = {}; tFr.disabled = true; tFr.textContent = 'Testando…';
+      try { await salva(); var j = await srvLoja({ acao: 'testar_frete', cep: '01310100' });
+        var op = (j.opcoes || []).slice(0, 3).map(function (o) { return (o.nome || 'Opção') + ' ' + brl(o.valor); }).join(' · ');
+        cfMsg.fr = ['ok', op ? 'Frete de teste para São Paulo: ' + op : 'A SuperFrete respondeu, mas sem opções para esse CEP.']; }
+      catch (e) { rascunho(); cfMsg.fr = ['er', String(e.message || e)]; }
+      cfPinta();
+    });
+    var msg = function (m) { return m ? h('div', { role: m[0] === 'er' ? 'alert' : 'status', style: 'margin-top:10px;font-size:13px;color:' + (m[0] === 'er' ? '#b42318' : '#12813f') }, m[1]) : null; };
+    var fm = h('div.pv3-fm');
+    var aviso = cfSemPagamento() ? h('div.pv3-c', { style: 'background:#fdf3d8;border-color:#f3dfa6' }, h('h3', {}, 'Nenhuma forma de pagamento ligada'), h('p', { style: 'margin:0' }, 'A venda online está ligada, mas o cliente não tem como pagar. Ligue pelo menos uma forma abaixo.')) : null;
+    var desl = CF && !CF.ativo ? h('div.pv3-c', {}, h('p', { style: 'margin:0;color:#6b6577;font-size:13px' }, 'A venda online está desligada. Você pode deixar tudo pronto aqui e ligar depois em Pedidos.'), h('div', { style: 'margin-top:8px' }, h('button.pv3-b.s', { type: 'button', onclick: function () { vai('pedidos'); } }, 'Ir para Pedidos'))) : null;
+    return [topo, aviso, desl,
+      h('div.pv3-c', {}, h('h3', {}, 'Pagamento online · InfinitePay'), h('p', {}, 'O cliente paga com cartão ou Pix e o pedido vira "pago" sozinho. O dinheiro cai direto na sua conta InfinitePay.'),
+        h('div.pv3-fm', {}, ipOn.lab, f('Sua InfiniteTag', ipTag, 'É o seu @ no app da InfinitePay, sem o $'),
+          h('div.pv3-fl', {}, h('span', {}, 'Conferir'), h('span.pv3-ck', {}, tIp, cfLink ? h('a.pv3-b.s', { href: cfLink, target: '_blank', rel: 'noopener' }, 'Abrir link de R$ 1') : null))),
+        h('p', { style: 'margin:10px 0 0;color:#6b6577;font-size:12.5px' }, 'No app da InfinitePay, ative "Habilitar checkout integrado". Sem isso o link de pagamento não abre.'),
+        msg(cfMsg.ip)),
+      h('div.pv3-c', {}, h('h3', {}, 'Pix direto para a loja'), h('p', {}, 'O cliente recebe o código Pix da sua chave e você confirma o pagamento em Pedidos.'),
+        h('div.pv3-fm.pv3-f4', {}, pixOn.lab, f('Chave Pix', pixCh), f('Nome do recebedor', pixNm, 'Até 25 letras'), f('Cidade', pixCi, 'Até 15 letras'))),
+      h('div.pv3-c', {}, h('h3', {}, 'Outras formas'), h('p', {}, 'Para quem prefere acertar com você.'),
+        h('div.pv3-fm', {}, din.lab, comb.lab)),
+      h('div.pv3-c', {}, h('h3', {}, 'Entrega'), h('p', {}, 'Retirada na loja e frete dos Correios calculado pelo CEP do cliente.'),
+        h('div.pv3-fm', {}, ret.lab, f('Endereço e horário', retEnd)),
+        h('div.pv3-fm', { style: 'margin-top:12px' }, frOn.lab, f('CEP de onde sai o pedido', cep), f('Dias a mais no prazo', diasX, 'Tempo para separar o pedido'),
+          f('Token da SuperFrete', sfTok, 'Fica guardado só no servidor'), h('div.pv3-fl', {}, h('span', {}, 'Conferir'), h('span.pv3-ck', {}, tFr))),
+        msg(cfMsg.fr)),
+      h('div.pv3-c', {}, h('h3', {}, 'Pedido'), h('p', {}, 'Regras do carrinho.'),
+        h('div.pv3-fm', {}, f('Pedido mínimo (R$)', minimo), cpf.lab, grupo.lab)),
+      cfErro ? h('div.pv3-er', { role: 'alert', style: 'margin:0 0 10px' }, cfErro) : null,
+      h('div.pv3-fa', { style: 'margin:0 0 20px' }, salvar)].filter(Boolean);
+  }
+  var TELAS = { inicio: telaInicio, provas: telaProvas, clientes: telaClientes, cupons: telaCupons, pagamentos: telaPagamentos };
   var abaAtual = '';
   async function abre(nome, forca) {
     if (!ligado || !TELAS[nome]) return;
     esperando(nome); abaAtual = nome;
-    try { if (nome === 'cupons') { if (!CU || forca) await cuCarrega(); } else await carrega(forca); if (abaAtual === nome) pinta(nome, TELAS[nome]()); } catch (e) { erro(nome, e); }
+    try { if (nome === 'cupons') { if (!CU || forca) await cuCarrega(); } else if (nome === 'pagamentos') { if (!CF || forca) await cfCarrega(); } else { if (nome === 'inicio') { try { await cfCarrega(); } catch (e) {} } await carrega(forca); } if (abaAtual === nome) pinta(nome, TELAS[nome]()); } catch (e) { erro(nome, e); }
     marcaBot(nome);
   }
 
   // ───── monta o esqueleto (uma vez) ─────
   var GRUPOS = [
     ['Minha vitrine', ['inicio', 'produtos', 'cadastrar', 'estoque', 'categorias', 'aparencia', 'links']],
-    ['Vendas e clientes', ['pedidos', 'cupons', 'clientes', 'provas']],
+    ['Vendas e clientes', ['pedidos', 'pagamentos', 'cupons', 'clientes', 'provas']],
     ['Gestão', ['lentes', 'bloqueios']],
     ['Conta', ['plano', 'conta']]
   ];
-  var NOMES = { inicio: 'Início', provas: 'Provas', clientes: 'Clientes', cupons: 'Cupons' };
+  var NOMES = { inicio: 'Início', provas: 'Provas', clientes: 'Clientes', cupons: 'Cupons', pagamentos: 'Pagamentos e entrega' };
   function monta() {
     var scr = document.getElementById('screen-admin'), menu = document.getElementById('admin-menu'), box = scr && scr.querySelector('.admin-box');
     if (!scr || !menu || !box) return false;
     scr.classList.add('pv3');
     if (menu.dataset.pv3) return true; menu.dataset.pv3 = '1';
     // abas novas
-    ['inicio', 'provas', 'clientes', 'cupons'].forEach(function (n) {
+    ['inicio', 'provas', 'clientes', 'cupons', 'pagamentos'].forEach(function (n) {
       if (!aba(n)) { var d = h('div.admin-aba', { 'data-aba': n, role: 'tabpanel', hidden: true }); box.appendChild(d); }
       if (!menu.querySelector('.admin-menu-btn[data-aba="' + n + '"]')) {
         var b = h('button.admin-menu-btn', { type: 'button', 'data-aba': n, role: 'tab' }, ic(n), NOMES[n]);
@@ -322,14 +419,14 @@
     // chamado pelo app.js quando o dono abre o painel. Só liga se a loja tiver tema.painel_v3.
     liga: function (c) {
       if (!c || !c.painel3) return false;
-      var novo = !ctx || ctx.store !== c.store; ctx = c; if (novo) { D = null; CU = null; cuEdit = null; }
+      var novo = !ctx || ctx.store !== c.store; ctx = c; if (novo) { D = null; CU = null; cuEdit = null; CF = null; cfLink = ''; cfMsg = {}; }
       css(); if (!monta()) return false;
       var primeira = !ligado; ligado = true;
       if (primeira) vai('inicio');
       return true;
     },
     // chamado pelo mostraAba do app.js a cada troca de aba
-    abre: function (nome) { if (!ligado) return; marcaBot(nome); abaAtual = nome; if (TELAS[nome]) abre(nome, nome === 'cupons' ? !!(CU && Date.now() - CU._t > 60000) : !!(D && Date.now() - D._t > 60000)); },
+    abre: function (nome) { if (!ligado) return; marcaBot(nome); abaAtual = nome; if (TELAS[nome]) abre(nome, nome === 'cupons' ? !!(CU && Date.now() - CU._t > 60000) : nome === 'pagamentos' ? !!(CF && Date.now() - CF._t > 60000) : !!(D && Date.now() - D._t > 60000)); },
     ativo: function () { return ligado; }
   };
 })();
