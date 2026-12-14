@@ -314,7 +314,7 @@
     tIp.addEventListener('click', async function () {
       cfErro = ''; cfMsg = {}; cfLink = ''; tIp.disabled = true; tIp.textContent = 'Testando…';
       try { await salva(); var j = await srvLoja({ acao: 'testar_pagamento' }); cfLink = j.link || ''; cfMsg.ip = ['ok', 'A InfinitePay aceitou a sua InfiniteTag. Abra o link e veja se aparece o nome da sua conta (não precisa pagar).']; }
-      catch (e) { rascunho(); cfMsg.ip = ['er', String(e.message || e)]; }
+      catch (e) { rascunho(); var em = String(e.message || e); if (/not.enabled|not_enabled|not found|404/i.test(em)) em = 'A InfinitePay não aceitou essa tag: confira se o @ está certo e se "Habilitar checkout integrado" está ligado no app.'; cfMsg.ip = ['er', em]; }
       cfPinta();
     });
     var tFr = h('button.pv3-b', { type: 'button' }, 'Testar frete');
