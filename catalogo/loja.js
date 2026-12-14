@@ -27,6 +27,7 @@
       '.plj-f{display:block;margin-bottom:12px}.plj-f span{display:block;font-size:13px;font-weight:600;margin-bottom:5px}.plj-f input{width:100%;height:46px;border:1px solid var(--line,#d9d6de);border-radius:12px;padding:0 13px;font:inherit;font-size:16px;background:var(--card,#fff);color:inherit}.plj-f.er input{border-color:#c0271c}.plj-g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.plj-g .int{grid-column:1/-1}' +
       '.plj-o{display:flex;width:100%;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line,#e0dde4);border-radius:14px;padding:13px;margin-bottom:8px;background:var(--card,#fff);color:inherit;font-size:15px}.plj-o>div{flex:1;min-width:0}.plj-o b{font-weight:600;display:block}.plj-o.on{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}.plj-o svg{flex:none}.plj-o strong{flex:none;font-weight:700}' +
       '.plj-s{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.plj-s.tt{border-top:1px solid var(--line,#e8e6ec);margin-top:8px;padding-top:12px;font-weight:700;font-size:18px}.plj-p{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-weight:700;font-size:16px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 16px;text-decoration:none}.plj-p[disabled]{opacity:.55;cursor:default}.plj-n{width:100%;min-height:46px;border:1px solid var(--line,#d9d6de);border-radius:14px;background:none;color:inherit;font-weight:600;font-size:15px;margin-top:8px;display:flex;align-items:center;justify-content:center;text-decoration:none}' +
+      '.plj-cp{display:flex;gap:8px}.plj-cp input{flex:1;min-width:0;text-transform:uppercase}.plj-cb{flex:none;height:46px;padding:0 16px;border:1.5px solid var(--brand);border-radius:12px;background:var(--card,#fff);color:var(--brand);font-weight:700;font-size:15px}.plj-cb:disabled{opacity:.6}.plj small.plj-ok{display:block;color:#12813f;margin-top:5px;font-weight:600}.plj small.plj-ce{display:block;color:#b42318;margin-top:5px}.plj-dc span:last-child{color:#12813f;font-weight:600}' +
       '.plj-e{background:#fdeceb;color:#8e1f14;border-radius:12px;padding:11px 13px;margin:10px 0 0;font-size:14px}.plj-z{text-align:center;padding:30px 10px}.plj-z svg{margin:0 auto 12px;display:block}.plj-z h2{margin:0 0 6px;font-size:22px}.plj-qr{width:210px;height:210px;margin:6px auto 12px;display:block;background:#fff;border-radius:12px;padding:8px}.plj-cod{word-break:break-all;font-size:12px;border:1px dashed var(--line,#ccc);border-radius:12px;padding:10px;max-height:76px;overflow:auto}' +
       '.plj-et{display:flex;margin:18px 0 4px}.plj-et div{flex:1;text-align:center;font-size:12px;color:var(--ink-2,#777);position:relative;padding-top:22px}.plj-et div:before{content:"";position:absolute;top:4px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--line,#d8d5dc);z-index:1}.plj-et div:after{content:"";position:absolute;top:9px;left:-50%;width:100%;height:2px;background:var(--line,#d8d5dc)}.plj-et div:first-child:after{display:none}.plj-et .f{color:inherit;font-weight:600}.plj-et .f:before,.plj-et .f:after{background:var(--brand)}' +
       '@media(max-width:820px){.plj-c{grid-template-columns:minmax(0,1fr);gap:0}}@media(max-width:420px){.plj-g{grid-template-columns:minmax(0,1fr)}}';
@@ -93,10 +94,29 @@
       if (L.length === 1) F.pag = L[0][0];
       bP.replaceChildren(h('h3', {}, 'Pagamento'), h('div', {}, L.length ? L.map(function (o) { return h('button.plj-o' + (F.pag === o[0] ? '.on' : ''), { type: 'button', 'aria-pressed': F.pag === o[0], onclick: function () { F.pag = o[0]; pagamento(); resumo(); } }, ic(o[3], 22), h('div', {}, h('b', {}, o[1]), h('small', {}, o[2]))); }) : h('div.plj-e', {}, 'A loja ainda não definiu como receber. Fale com ela pelo WhatsApp.')));
     }
+    // cupom: o servidor calcula (rpc pl_cat_cupom_validar); aqui só mostra. No fechamento o banco confere de novo.
+    function chaveCup(o) { return [String(F.cupom || '').trim().toUpperCase(), soma().toFixed(2), (o ? Number(o.valor) || 0 : 0).toFixed(2)].join('|'); }
+    function aplicaCupom(o) {
+      var cod = String(F.cupom || '').trim(); if (!cod) { F.cup = null; return resumo(); }
+      var k = chaveCup(o); F.cup = { k: k, busy: true }; resumo();
+      fetch(SB + '/rest/v1/rpc/pl_cat_cupom_validar', { method: 'POST', headers: { apikey: X.anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: X.slug, p_codigo: cod, p_subtotal: soma(), p_frete: o ? Number(o.valor) || 0 : 0 }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!F.cup || F.cup.k !== k) return; F.cup = j && j.ok ? { k: k, ok: true, codigo: j.codigo, tipo: j.tipo, desconto: Number(j.desconto) || 0 } : { k: k, ok: false, motivo: (j && j.motivo) || 'Cupom inválido' }; resumo(); },
+          function () { if (F.cup && F.cup.k === k) { F.cup = { k: k, ok: false, motivo: 'Sem conexão. Tente de novo.' }; resumo(); } });
+    }
+    function caixaCupom(o) {
+      var i = h('input', { value: F.cupom, placeholder: 'Tem cupom?', autocapitalize: 'characters', autocomplete: 'off', maxlength: 40, 'aria-label': 'Cupom de desconto' });
+      var b = h('button.plj-cb', { type: 'button', disabled: !!(F.cup && F.cup.busy), onclick: function () { F.cupom = i.value; aplicaCupom(o); } }, F.cup && F.cup.busy ? '…' : F.cup && F.cup.ok ? 'Trocar' : 'Aplicar');
+      i.addEventListener('input', function () { F.cupom = i.value; if (F.cup && !F.cup.busy) F.cup = null; });
+      i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); F.cupom = i.value; aplicaCupom(o); } });
+      var msg = F.cup && !F.cup.busy ? (F.cup.ok ? h('small.plj-ok', {}, 'Cupom ' + F.cup.codigo + ' aplicado') : h('small.plj-ce', {}, F.cup.motivo)) : null;
+      return h('div.plj-f', { style: 'margin-top:10px' }, h('span', {}, 'Cupom de desconto'), h('div.plj-cp', {}, i, b), msg);
+    }
     function resumo() {
       var o = F.sel === 'retirada' ? { valor: 0 } : (Array.isArray(F.ops) ? F.ops.find(function (x) { return x.id === F.sel; }) : null);
-      bR.replaceChildren(h('h3', {}, 'Resumo'), h('div', {}, itens.map(function (i, k) { return linha(i, k); })), h('label.plj-f', { style: 'margin-top:10px' }, h('span', {}, 'Cupom de desconto'), (function () { var i = h('input', { value: F.cupom, placeholder: 'Opcional', autocapitalize: 'characters', maxlength: 40 }); i.addEventListener('input', function () { F.cupom = i.value; }); return i; })()),
-        h('div.plj-s', {}, h('span', {}, 'Produtos'), h('span', {}, brl(soma()))), h('div.plj-s', {}, h('span', {}, 'Frete'), h('span', {}, o ? (o.valor ? brl(o.valor) : 'Grátis') : 'Informe o CEP')), h('div.plj-s.tt', {}, h('span', {}, 'Total'), h('span', {}, brl(soma() + (o ? o.valor : 0)))), h('small', {}, 'O cupom entra no valor final.'),
+      if (F.cup && F.cup.ok && F.cup.k !== chaveCup(o)) { aplicaCupom(o); return; }
+      var desc = F.cup && F.cup.ok ? F.cup.desconto : 0;
+      bR.replaceChildren(h('h3', {}, 'Resumo'), h('div', {}, itens.map(function (i, k) { return linha(i, k); })), caixaCupom(o),
+        h('div.plj-s', {}, h('span', {}, 'Produtos'), h('span', {}, brl(soma()))), h('div.plj-s', {}, h('span', {}, 'Frete'), h('span', {}, o ? (o.valor ? brl(o.valor) : 'Grátis') : 'Informe o CEP')), desc ? h('div.plj-s.plj-dc', {}, h('span', {}, (F.cup.tipo === 'frete_gratis' ? 'Frete grátis' : 'Desconto') + ' (' + F.cup.codigo + ')'), h('span', {}, '− ' + brl(desc))) : null, h('div.plj-s.tt', {}, h('span', {}, 'Total'), h('span', {}, brl(Math.max(0, soma() + (o ? o.valor : 0) - desc)))), h('small', {}, 'O valor final é confirmado pela loja ao fechar o pedido.'),
         h('button.plj-p', { type: 'button', disabled: ocup, onclick: envia }, ocup ? 'Enviando…' : F.pag === 'online' ? 'Ir para o pagamento' : 'Enviar pedido'), erro);
     }
     function tudo() { dados(); entrega(); pagamento(); resumo(); }
@@ -108,7 +128,7 @@
       if (F.sel !== 'retirada') { if (!v('rua')) return ruim('Digite a rua.', 'rua'); if (!v('numero')) return ruim('Digite o número.', 'numero'); if (!v('cidade')) return ruim('Digite a cidade.', 'cidade'); }
       if (!F.pag) return ruim('Escolha a forma de pagamento.'); ocup = true; resumo();
       srv({ acao: 'checkout', slug: X.slug, cliente: { nome: v('nome'), telefone: dig(eu.telefone), cpf: pedeCpf() ? dig(eu.cpf) : '' }, itens: leve(), entrega: F.sel, endereco: { cep: dig(eu.cep), rua: v('rua'), numero: v('numero'), complemento: v('complemento'), bairro: v('bairro'), cidade: v('cidade'), uf: v('uf').toUpperCase() }, cupom: F.cupom.trim(), pagamento: F.pag }).then(function (r) {
-        itens = []; salva(); F = { cep: '', ops: null, sel: null, cupom: '', pag: '' }; try { X.pixel && X.pixel('Purchase', { value: Number(r.total), currency: 'BRL' }); } catch (e) {}
+        itens = []; salva(); F = { cep: '', ops: null, sel: null, cupom: '', pag: '', cup: null }; try { X.pixel && X.pixel('Purchase', { value: Number(r.total), currency: 'BRL' }); } catch (e) {}
         if (r.link) { location.href = r.link; return; } try { history.replaceState({}, '', location.pathname + '?loja=' + encodeURIComponent(X.slug) + '&pedido=' + r.token); } catch (e) {} acompanha(r.token);
       }, function (e) { ocup = false; resumo(); ruim(e.message); });
     }
