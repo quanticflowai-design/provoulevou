@@ -328,6 +328,10 @@
       }
       if (nomeTxt) nomeTxt.textContent = STORE.name;
       configuraBotoesCompra();
+      if (window.PLLoja && !window.__plLojaIni) { window.__plLojaIni = 1;
+        window.PLLoja.inicia({ slug: STORE_SLUG, anon: SB_ANON, toast: toast, pixel: pixelEvento }).then(ok => { if (!ok) return; configuraBotoesCompra(); renderCatalog();
+          const conf = () => window.PLLoja.confere(id => { const p = catalog.find(x => String(x.id) === String(id)); return p ? { preco: Number(precoProduto(p)), max: p.estoque > 0 ? Number(p.estoque) : 0 } : null; });
+          Promise.resolve(cargaInicial).then(conf, () => {}); }); }
     }
     return storeRow;
   }
@@ -1502,7 +1506,7 @@
         unidade.textContent = 'Unidade: ' + p.unit; body.appendChild(unidade);
       }
       body.append(precos, btn);
-      if (LOJAS_COMPRA_DIRETA.has(STORE_SLUG)) {
+      if (LOJAS_COMPRA_DIRETA.has(STORE_SLUG) || vendeOnline()) {
         const comprar = document.createElement('button');
         comprar.type = 'button'; comprar.className = 'pc-buy'; comprar.textContent = 'Comprar';
         comprar.addEventListener('click', ev => { ev.stopPropagation(); comprarDireto(p); });
@@ -2338,7 +2342,7 @@
     $('#p-desc').textContent = p.desc || '';
     $('#p-unit').textContent = p.unit ? 'Unidade: ' + p.unit : '';
     $('#p-unit').hidden = !p.unit;
-    $('#btn-buy-direct').hidden = !LOJAS_COMPRA_DIRETA.has(STORE_SLUG);
+    $('#btn-buy-direct').hidden = !(LOJAS_COMPRA_DIRETA.has(STORE_SLUG) || vendeOnline()); if (vendeOnline()) $('#btn-buy-direct').textContent = 'Comprar';
     renderKitDoProduto(p);
     montaMiniaturas(p);
     // Layout App: a página do produto é a da prévia (vitrine-app.js). Kit segue na página antiga.
@@ -3240,6 +3244,12 @@
   // ─────────── Menu do painel (abas) ───────────
   // Cada .admin-aba é um bloco; o menu mostra um de cada vez. Guard: HTML em
   // cache sem as abas não tem .admin-aba e aí tudo continua visível como antes.
+  // 14/12/2026: aba Pedidos (pedidos.js). Token renovado a cada chamada (garanteToken).
+  function plPedidosCtx() { return { store: storeRow && storeRow.id, url: SB_URL, anon: SB_ANON, toast: toast, slug: STORE_SLUG, nome: storeRow && storeRow.display_name, logo: storeRow && storeRow.logo_url, painel3: !!(storeRow && storeRow.tema && storeRow.tema.painel_v3 === true), token: async () => { await garanteToken(); return sessao.token; } }; }
+  function plPedidosLiga() { try { if (window.PLPedidos && storeRow && sessao) window.PLPedidos.liga(plPedidosCtx()); } catch (e) {} }
+  // 14/12/2026: painel v3 (visual Vitrine) só para loja com tema.painel_v3 (painel3.js)
+  window.__plMostraAba = (n) => mostraAba(n);
+  function plPainel3Liga() { try { if (window.PLPainel3 && storeRow && sessao) window.PLPainel3.liga(plPedidosCtx()); } catch (e) {} }
   function mostraAba(nome) {
     const abas = $$('.admin-aba');
     if (!abas.length) return;
@@ -3257,6 +3267,8 @@
     if (nome === 'bloqueios' && storeRow && sessao) { bloqueios('listar').catch(() => {}); limiteCatalogo().catch(() => {}); }
     if (nome === 'plano' && storeRow && sessao) meuPlano().catch(() => {});
     if (nome === 'lentes' && storeRow && storeRow.fluxo_lentes) lzaAbrirAba();
+    if (nome === 'pedidos' && storeRow && sessao && window.PLPedidos) window.PLPedidos.abre(plPedidosCtx());
+    try { if (window.PLPainel3) window.PLPainel3.abre(nome); } catch (e) {}
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   }
   function atualizaVaziosAbas() {
@@ -4182,12 +4194,13 @@
 
   $('#btn-admin').addEventListener('click', () => {
     if (!ehDono()) { location.href = 'painel/'; return; }
-    renderAdmin(); show('admin'); mostraAba('produtos');
+    renderAdmin(); show('admin'); mostraAba('produtos'); plPedidosLiga(); plPainel3Liga();
   });
   // guard: se o HTML em cache for antigo, não derruba o resto do app
   const btnNovo = $('#btn-new-product');
   if (btnNovo) btnNovo.addEventListener('click', () => {
-    renderAdmin(); show('admin'); mostraAba('cadastrar');
+    renderAdmin(); show('admin'); mostraAba('cadastrar'); plPedidosLiga(); plPainel3Liga();
+    if (window.PLPainel3 && window.PLPainel3.ativo()) mostraAba('cadastrar');
     setTimeout(() => { const el = $('#admin-uploader'); if (el) el.focus(); }, 120);
   });
   $('#btn-try').addEventListener('click', () => { resetUploader(); show('tryon'); });
@@ -4302,10 +4315,10 @@
     if (!principal || !secundario) return;
     // ?u= trava numa unidade só; sem ele, mostra todas (fallback)
     const fixa = unidadeFixa();
-    const lojas = fixa ? [fixa] : lojasCompra();
+    const lojas = vendeOnline() ? [] : fixa ? [fixa] : lojasCompra();
     principal.dataset.telefone = lojas[0] && lojas[0].telefone || '';
     if (labelPrincipal) labelPrincipal.textContent = lojas.length
-      ? 'Comprar — ' + lojas[0].rotulo : 'Comprar no WhatsApp';
+      ? 'Comprar — ' + lojas[0].rotulo : vendeOnline() ? 'Comprar' : 'Comprar no WhatsApp';
     if (lojas.length > 1) {
       secundario.dataset.telefone = lojas[1].telefone || '';
       if (labelSecundario) labelSecundario.textContent = 'Comprar — ' + lojas[1].rotulo;
@@ -4328,7 +4341,18 @@
     });
   }
 
+  // 11/12/2026: loja com venda online (loja.js) -> "Comprar" põe no carrinho. Sem preço, segue no WhatsApp.
+  function vendeOnline() { return !!(window.PLLoja && window.PLLoja.ativa()); }
+  function vaiProCarrinho(p) {
+    if (!p || !vendeOnline() || !numeroPositivo(precoProduto(p))) return false;
+    const aberto = current === p;
+    if (temTamanhos(p) && !(aberto && tamanhoSel)) { if (!aberto) openProduct(p); else faltaTamanho(p); return true; }
+    const v = aberto ? String(nomeProdutoAtual() || '').replace(p.name, '').replace(/^[\s—-]+/, '') : '';
+    window.PLLoja.add({ id: p.id, nome: p.name, variante: v, tam: temTamanhos(p) ? tamanhoSel : '', preco: Number(precoProduto(p)), max: p.estoque > 0 ? Number(p.estoque) : 0, foto: (aberto && fotoAtual()) || p.img });
+    return true;
+  }
   function comprarNoWhatsapp(telefone) {
+    if (vaiProCarrinho(current)) return;
     if (faltaTamanho(current)) return;
     if (!telefone && !unidadeFixa() && escolheUnidade(t => comprarNoWhatsapp(t))) return;
     const tel = String(telefone || (storeRow && storeRow.whatsapp) || '').replace(/\D/g, '');
@@ -4347,6 +4371,7 @@
   // Compra SEM provar: as demais lojas só compram depois da prova (vira lead).
   // Aqui entra quem pediu botão de compra na vitrine e na página do produto.
   function comprarDireto(p, nome, telEscolhido) {
+    if (vaiProCarrinho(p)) return;
     const fixa = unidadeFixa();
     if (!telEscolhido && !fixa && unidadesTema().length && escolheUnidade(t => comprarDireto(p, nome, t))) return;
     const lojas = fixa ? [fixa] : lojasCompra();
