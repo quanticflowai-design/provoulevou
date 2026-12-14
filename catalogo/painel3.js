@@ -17,6 +17,7 @@
     inicio: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     provas: 'M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M9 10h.01M15 10h.01M9 15c1.5 1.3 4.5 1.3 6 0',
     clientes: 'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+    cupons: 'M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6zM9 15l6-6M9.5 9.5h.01M14.5 14.5h.01',
     mais: 'M4 6h16M4 12h16M4 18h16'
   };
   function ic(nome) {
@@ -69,6 +70,9 @@
       A + ' .pv3-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}' + A + ' .pv3-barra input{flex:1 1 220px;max-width:340px;height:36px;border:1px solid #e7e5e2;border-radius:10px;padding:0 12px;background:#fff}',
       A + ' .pv3-chip{height:30px;padding:0 11px;border-radius:9px;border:1px solid #e7e5e2;background:#fff;color:#6b6577;font-size:13px;font-weight:500;cursor:pointer}' + A + ' .pv3-chip.sel{background:#1c1826;border-color:#1c1826;color:#fff}',
       A + ' .pv3-vazio{text-align:center;color:#6b6577;padding:28px 10px}' + A + ' .pv3-vazio b{display:block;color:#1c1826;font-size:15px;margin-bottom:4px}',
+      A + ' .pv3-fm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' + A + ' .pv3-fm label{display:block;min-width:0}' + A + ' .pv3-fm label > span{display:block;font-size:12.5px;font-weight:600;color:#1c1826;margin:0 0 5px}' + A + ' .pv3-fm :is(input,select){width:100%;height:36px;border:1px solid #e7e5e2;border-radius:10px;padding:0 12px;background:#fff;font:inherit;font-size:13.5px;color:#1c1826;box-sizing:border-box}' + A + ' .pv3-fm :is(input,select):focus{outline:2px solid #630ed4;outline-offset:-1px}' + A + ' .pv3-fm small{display:block;color:#8f8999;font-size:12px;margin-top:4px}' + A + ' .pv3-fm .pv3-ck{display:flex;align-items:center;gap:8px;height:36px;font-size:13px;color:#1c1826}' + A + ' .pv3-fm .pv3-ck input{width:16px;height:16px}',
+      A + ' .pv3-fa{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}' + A + ' .pv3-er{color:#b42318;font-size:13px;margin-top:10px}' + A + ' .pv3-cod{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.02em}' + A + ' .pv3-b.dz{color:#b42318}' + A + ' .pv3-li.off{opacity:.62}',
+      '@media (max-width:700px){' + A + ' .pv3-fm{grid-template-columns:1fr 1fr}' + A + ' .pv3-li.pv3-cu{flex-wrap:wrap}' + A + ' .pv3-li.pv3-cu .pv3-ac2{width:100%;justify-content:flex-end}}',
       // barra de baixo no celular
       '#pv3-bot{display:none}',
       '@media (max-width:999px){body:has(' + A + '.active) #pv3-bot{display:grid}' + A + '.active{padding-bottom:72px}}',
@@ -171,29 +175,108 @@
       h('div.pv3-c', {}, lista)
     ];
   }
-  var TELAS = { inicio: telaInicio, provas: telaProvas, clientes: telaClientes };
+
+  // ───── Cupons (tabela pl_cat_cupons; regra e contagem de usos no banco) ─────
+  var CU = null, cuEdit = null, cuErro = '', cuApaga = null;
+  async function rpcSb(fn, body) {
+    var tk = await ctx.token();
+    var r = await fetch(ctx.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: ctx.anon, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var j = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error((j && j.message) || ('HTTP ' + r.status)); return j;
+  }
+  async function cuCarrega() { CU = await rpcSb('pl_cat_cupons_painel', { p_store: ctx.store }); CU._t = Date.now(); return CU; }
+  async function cuAcao(acao, p) { return rpcSb('pl_loja_acao', { p_store: ctx.store, p_acao: acao, p: p }); }
+  function cuDia(iso, fim) { if (!iso) return ''; var d = new Date(new Date(iso).getTime() - (fim ? 1 : 0)); return d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }); }
+  function cuBr(dia) { return dia ? dia.split('-').reverse().join('/') : ''; }
+  function cuDesc(c) { return c.tipo === 'percentual' ? Number(c.valor).toLocaleString('pt-BR') + '% de desconto' : c.tipo === 'valor' ? brl(c.valor) + ' de desconto' : 'Frete grátis'; }
+  function cuSituacao(c) {
+    var agora = Date.now();
+    if (!c.ativo) return ['Pausado', ''];
+    if (c.fim && new Date(c.fim).getTime() <= agora) return ['Expirado', 'am'];
+    if (c.inicio && new Date(c.inicio).getTime() > agora) return ['Agendado', 'ro'];
+    if (c.limite_usos && c.usos >= c.limite_usos) return ['Esgotado', 'am'];
+    return ['Ativo', 'ok'];
+  }
+  function cuPinta() { if (abaAtual === 'cupons') pinta('cupons', telaCupons()); }
+  function cuForm() {
+    var c = cuEdit, nv = !c.id;
+    var f = function (rot, el, dica) { return h('label', {}, h('span', {}, rot), el, dica ? h('small', {}, dica) : null); };
+    var cod = h('input', { value: c.codigo || '', maxlength: 30, placeholder: 'Ex.: BEMVINDA10', autocapitalize: 'characters', autocomplete: 'off', style: 'text-transform:uppercase' });
+    var tipo = h('select', {}, [['percentual', 'Porcentagem (%)'], ['valor', 'Valor fixo (R$)'], ['frete_gratis', 'Frete grátis']].map(function (o) { return h('option', { value: o[0], selected: (c.tipo || 'percentual') === o[0] }, o[1]); }));
+    var val = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: c.tipo === 'frete_gratis' ? '' : (c.valor != null ? c.valor : '') });
+    var vLab = f('Desconto', val);
+    var min = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: Number(c.minimo) ? c.minimo : '', placeholder: 'Sem mínimo' });
+    var lim = h('input', { type: 'number', min: 1, step: '1', inputmode: 'numeric', value: c.limite_usos || '', placeholder: 'Sem limite' });
+    var ini = h('input', { type: 'date', value: cuDia(c.inicio) }), fim = h('input', { type: 'date', value: cuDia(c.fim, true) });
+    var uni = h('input', { type: 'checkbox', checked: !!c.unico });
+    function tipoMuda() { var t = tipo.value; vLab.hidden = t === 'frete_gratis'; vLab.querySelector('span').textContent = t === 'valor' ? 'Desconto (R$)' : 'Desconto (%)'; }
+    tipo.addEventListener('change', tipoMuda); tipoMuda();
+    var salvar = h('button.pv3-b.p', { type: 'button' }, nv ? 'Criar cupom' : 'Salvar');
+    salvar.addEventListener('click', async function () {
+      cuErro = ''; salvar.disabled = true; salvar.textContent = 'Salvando…';
+      try {
+        await cuAcao('cupom', { id: c.id || null, codigo: cod.value, tipo: tipo.value, valor: val.value, minimo: min.value, limite_usos: lim.value, inicio: ini.value, fim: fim.value, unico: uni.checked, ativo: nv ? true : c.ativo });
+        cuEdit = null; await cuCarrega(); ctx.toast(nv ? 'Cupom criado ✓' : 'Cupom salvo ✓');
+      } catch (e) { cuErro = String(e.message || e); cuEdit = Object.assign({}, c, { codigo: cod.value, tipo: tipo.value, valor: val.value, minimo: min.value, limite_usos: lim.value, unico: uni.checked }); }
+      cuPinta();
+    });
+    return h('div.pv3-c', {}, h('h3', {}, nv ? 'Novo cupom' : 'Editar cupom ' + c.codigo), h('p', {}, 'O desconto é calculado na hora do pedido e nunca passa do valor dos produtos.'),
+      h('div.pv3-fm', {}, f('Código', cod, 'Letras e números, sem espaço'), f('Tipo', tipo), vLab, f('Compra mínima (R$)', min), f('Limite de usos', lim, 'Total de pedidos com este cupom'),
+        h('label', {}, h('span', {}, 'Uso'), h('span.pv3-ck', {}, uni, '1 vez por cliente (telefone)')), f('Começa em', ini, 'Vazio = já vale'), f('Termina em', fim, 'Vale até o fim do dia')),
+      cuErro ? h('div.pv3-er', { role: 'alert' }, cuErro) : null,
+      h('div.pv3-fa', {}, h('button.pv3-b', { type: 'button', onclick: function () { cuEdit = null; cuErro = ''; cuPinta(); } }, 'Cancelar'), salvar));
+  }
+  function cuLinha(c) {
+    var st = cuSituacao(c);
+    var usos = c.usos + (c.limite_usos ? ' de ' + c.limite_usos : '') + (c.usos === 1 ? ' uso' : ' usos');
+    var regras = [cuDesc(c), Number(c.minimo) ? 'acima de ' + brl(c.minimo) : '', c.unico ? '1 por cliente' : '', c.inicio ? 'de ' + cuBr(cuDia(c.inicio)) : '', c.fim ? 'até ' + cuBr(cuDia(c.fim, true)) : ''].filter(Boolean).join(' · ');
+    var acoes;
+    if (cuApaga === c.id) {
+      acoes = [h('span', { style: 'font-size:12.5px;color:#6b6577' }, 'Excluir o cupom?'), h('button.pv3-b.s', { type: 'button', onclick: function () { cuApaga = null; cuPinta(); } }, 'Não'),
+        h('button.pv3-b.s.dz', { type: 'button', onclick: async function () { try { await cuAcao('cupom_excluir', { id: c.id }); cuApaga = null; await cuCarrega(); ctx.toast('Cupom excluído'); } catch (e) { ctx.toast(String(e.message || e)); } cuPinta(); } }, 'Excluir')];
+    } else {
+      acoes = [h('button.pv3-b.s', { type: 'button', title: 'Copiar código', onclick: function () { try { navigator.clipboard.writeText(c.codigo); ctx.toast('Código copiado ✓'); } catch (e) { ctx.toast(c.codigo); } } }, 'Copiar'),
+        h('button.pv3-b.s', { type: 'button', onclick: async function () { try { await cuAcao('cupom_ativo', { id: c.id, valor: !c.ativo }); await cuCarrega(); ctx.toast(c.ativo ? 'Cupom pausado' : 'Cupom ativado ✓'); } catch (e) { ctx.toast(String(e.message || e)); } cuPinta(); } }, c.ativo ? 'Pausar' : 'Ativar'),
+        h('button.pv3-b.s', { type: 'button', onclick: function () { cuEdit = Object.assign({}, c); cuErro = ''; cuPinta(); try { aba('cupons').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }, 'Editar'),
+        h('button.pv3-b.s.dz', { type: 'button', onclick: function () { cuApaga = c.id; cuPinta(); } }, 'Excluir')];
+    }
+    return h('div.pv3-li.pv3-cu' + (st[0] === 'Ativo' ? '' : '.off'), {},
+      h('div.pv3-tx', {}, h('b', {}, h('span.pv3-cod', {}, c.codigo), ' ', h('span.pv3-tg' + (st[1] ? '.' + st[1] : ''), {}, st[0])), h('small', {}, regras)),
+      h('div.pv3-dir', {}, h('b', {}, usos), Number(c.vendas) ? brl(c.vendas) + ' em pedidos' : ''),
+      h('div.pv3-ac2', { style: 'display:flex;gap:6px;align-items:center;flex:none' }, acoes));
+  }
+  function telaCupons() {
+    var L = (CU && CU.cupons) || [];
+    var topo = h('div.pv3-topo', {}, h('div', {}, h('h1', {}, 'Cupons'), h('p', {}, 'Códigos de desconto que o cliente digita no carrinho.')),
+      CU && CU.liberado && !cuEdit ? h('div.pv3-ac', {}, h('button.pv3-b.p', { type: 'button', onclick: function () { cuEdit = { tipo: 'percentual', ativo: true }; cuErro = ''; cuPinta(); } }, '+ Novo cupom')) : null);
+    if (CU && !CU.liberado) return [topo, h('div.pv3-c', {}, h('div.pv3-vazio', {}, h('b', {}, 'Cupons chegam junto com a venda online'), 'Quando a venda pelo catálogo for liberada para a sua loja, você cria os cupons aqui.'))];
+    return [topo, cuEdit ? cuForm() : null,
+      h('div.pv3-c', {}, L.length ? h('div.pv3-lista', {}, L.map(cuLinha)) : h('div.pv3-vazio', {}, h('b', {}, 'Nenhum cupom ainda'), 'Crie um cupom e divulgue o código no Instagram ou no WhatsApp.'))].filter(Boolean);
+  }
+  var TELAS = { inicio: telaInicio, provas: telaProvas, clientes: telaClientes, cupons: telaCupons };
+  var abaAtual = '';
   async function abre(nome, forca) {
     if (!ligado || !TELAS[nome]) return;
-    esperando(nome);
-    try { await carrega(forca); pinta(nome, TELAS[nome]()); } catch (e) { erro(nome, e); }
+    esperando(nome); abaAtual = nome;
+    try { if (nome === 'cupons') { if (!CU || forca) await cuCarrega(); } else await carrega(forca); if (abaAtual === nome) pinta(nome, TELAS[nome]()); } catch (e) { erro(nome, e); }
     marcaBot(nome);
   }
 
   // ───── monta o esqueleto (uma vez) ─────
   var GRUPOS = [
     ['Minha vitrine', ['inicio', 'produtos', 'cadastrar', 'estoque', 'categorias', 'aparencia', 'links']],
-    ['Vendas e clientes', ['pedidos', 'clientes', 'provas']],
+    ['Vendas e clientes', ['pedidos', 'cupons', 'clientes', 'provas']],
     ['Gestão', ['lentes', 'bloqueios']],
     ['Conta', ['plano', 'conta']]
   ];
-  var NOMES = { inicio: 'Início', provas: 'Provas', clientes: 'Clientes' };
+  var NOMES = { inicio: 'Início', provas: 'Provas', clientes: 'Clientes', cupons: 'Cupons' };
   function monta() {
     var scr = document.getElementById('screen-admin'), menu = document.getElementById('admin-menu'), box = scr && scr.querySelector('.admin-box');
     if (!scr || !menu || !box) return false;
     scr.classList.add('pv3');
     if (menu.dataset.pv3) return true; menu.dataset.pv3 = '1';
     // abas novas
-    ['inicio', 'provas', 'clientes'].forEach(function (n) {
+    ['inicio', 'provas', 'clientes', 'cupons'].forEach(function (n) {
       if (!aba(n)) { var d = h('div.admin-aba', { 'data-aba': n, role: 'tabpanel', hidden: true }); box.appendChild(d); }
       if (!menu.querySelector('.admin-menu-btn[data-aba="' + n + '"]')) {
         var b = h('button.admin-menu-btn', { type: 'button', 'data-aba': n, role: 'tab' }, ic(n), NOMES[n]);
@@ -239,14 +322,14 @@
     // chamado pelo app.js quando o dono abre o painel. Só liga se a loja tiver tema.painel_v3.
     liga: function (c) {
       if (!c || !c.painel3) return false;
-      var novo = !ctx || ctx.store !== c.store; ctx = c; if (novo) D = null;
+      var novo = !ctx || ctx.store !== c.store; ctx = c; if (novo) { D = null; CU = null; cuEdit = null; }
       css(); if (!monta()) return false;
       var primeira = !ligado; ligado = true;
       if (primeira) vai('inicio');
       return true;
     },
     // chamado pelo mostraAba do app.js a cada troca de aba
-    abre: function (nome) { if (!ligado) return; marcaBot(nome); if (TELAS[nome]) abre(nome, !!(D && Date.now() - D._t > 60000)); },
+    abre: function (nome) { if (!ligado) return; marcaBot(nome); abaAtual = nome; if (TELAS[nome]) abre(nome, nome === 'cupons' ? !!(CU && Date.now() - CU._t > 60000) : !!(D && Date.now() - D._t > 60000)); },
     ativo: function () { return ligado; }
   };
 })();
