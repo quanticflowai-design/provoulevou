@@ -3245,9 +3245,9 @@
   // Cada .admin-aba é um bloco; o menu mostra um de cada vez. Guard: HTML em
   // cache sem as abas não tem .admin-aba e aí tudo continua visível como antes.
   // 14/12/2026: aba Pedidos (pedidos.js). Token renovado a cada chamada (garanteToken).
-  function plPedidosCtx() { return { store: storeRow && storeRow.id, url: SB_URL, anon: SB_ANON, toast: toast, slug: STORE_SLUG, nome: storeRow && storeRow.display_name, logo: storeRow && storeRow.logo_url, painel3: !!(storeRow && storeRow.tema && storeRow.tema.painel_v3 === true), token: async () => { await garanteToken(); return sessao.token; } }; }
+  function plPedidosCtx() { return { store: storeRow && storeRow.id, url: SB_URL, anon: SB_ANON, toast: toast, slug: STORE_SLUG, nome: storeRow && storeRow.display_name, logo: storeRow && storeRow.logo_url, painel3: !!(storeRow && !(storeRow.tema && storeRow.tema.painel_v3 === false)), token: async () => { await garanteToken(); return sessao.token; } }; }
   function plPedidosLiga() { try { if (window.PLPedidos && storeRow && sessao) window.PLPedidos.liga(plPedidosCtx()); } catch (e) {} }
-  // 14/12/2026: painel v3 (visual Vitrine) só para loja com tema.painel_v3 (painel3.js)
+  // 14/12/2026: painel v3 (visual Vitrine) é o padrão; tema.painel_v3=false volta a loja para o painel antigo (painel3.js)
   window.__plMostraAba = (n) => mostraAba(n);
   function plPainel3Liga() { try { if (window.PLPainel3 && storeRow && sessao) window.PLPainel3.liga(plPedidosCtx()); } catch (e) {} }
   function mostraAba(nome) {

@@ -257,9 +257,9 @@
       h('div.pv3-c', {}, L.length ? h('div.pv3-lista', {}, L.map(cuLinha)) : h('div.pv3-vazio', {}, h('b', {}, 'Nenhum cupom ainda'), 'Crie um cupom e divulgue o código no Instagram ou no WhatsApp.'))].filter(Boolean);
   }
   // ───── Pagamentos e entrega (pl_loja_config.publico; grava só pela rpc pl_loja_acao 'config'/'chave') ─────
-  var CF = null, cfErro = '', cfMsg = {}, cfLink = '';
+  var CF = null, cfErro = '', cfMsg = {}, cfLink = '', rgEdit = null, rgApaga = null, rgErro = '';
   var WH = 'https://n8n.segredosdodrop.com/webhook/pl-loja';
-  async function cfCarrega() { CF = await rpcSb('pl_loja_cfg_painel', { p_store: ctx.store }); CF._t = Date.now(); return CF; }
+  async function cfCarrega() { CF = await rpcSb('pl_loja_cfg_painel', { p_store: ctx.store }); CF._t = Date.now(); menuVenda(); return CF; }
   function cfPinta() { if (abaAtual === 'pagamentos') pinta('pagamentos', telaPagamentos()); }
   function cfFormas(c) { c = c || {}; return { online: !!(c.ip_on && c.ip_tag), pix: !!(c.pix_on && c.pix_chave), dinheiro: !!(c.dinheiro && c.retirada), combinar: !!c.combinar }; }
   function cfSemPagamento() { if (!CF || !CF.liberado || !CF.ativo) return false; var f = cfFormas(CF.config); return !(f.online || f.pix || f.dinheiro || f.combinar); }
@@ -268,6 +268,52 @@
     var r = await fetch(WH, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ slug: ctx.slug }, body)) });
     var j = await r.json().catch(function () { return null; });
     if (!r.ok || !j || j.erro) throw new Error((j && j.erro) || 'Não deu certo agora. Tente de novo.'); return j;
+  }
+  var RG_TIPO = { cidade: 'Uma cidade', estado: 'Um estado', cep: 'Faixa de CEP', brasil: 'Todo o Brasil' };
+  function rgOnde(r) { return r.tipo === 'cep' ? 'CEP ' + String(r.de || '').replace(/(\d{5})(\d{3})/, '$1-$2') + ' a ' + String(r.ate || '').replace(/(\d{5})(\d{3})/, '$1-$2') : r.tipo === 'brasil' ? 'Todo o Brasil' : (r.onde || ''); }
+  async function rgSalva(p) { rgErro = ''; try { await cuAcao('frete_regra', p); await cfCarrega(); return true; } catch (e) { rgErro = String(e.message || e); return false; } }
+  function rgForm() {
+    var r = rgEdit || {};
+    var nome = h('input', { value: r.nome || '', maxlength: 40, placeholder: 'Ex.: Motoboy' });
+    var tipo = h('select', {}, Object.keys(RG_TIPO).map(function (k) { return h('option', { value: k, selected: (r.tipo || 'cidade') === k }, RG_TIPO[k]); }));
+    var onde = h('input', { value: r.onde || '', maxlength: 64 });
+    var de = h('input', { value: r.de || '', maxlength: 9, inputmode: 'numeric', placeholder: '00000-000' }), ate = h('input', { value: r.ate || '', maxlength: 9, inputmode: 'numeric', placeholder: '00000-000' });
+    var valor = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: r.valor != null ? r.valor : '', placeholder: '0,00' });
+    var prazo = h('input', { value: r.prazo || '', maxlength: 40, placeholder: 'Ex.: no mesmo dia' });
+    var gr = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: r.gratis_acima || '', placeholder: 'Opcional' });
+    var lOnde = f2('Onde', onde), lDe = f2('CEP de', de), lAte = f2('CEP até', ate);
+    function ajusta() { var t = tipo.value; lOnde.style.display = (t === 'cidade' || t === 'estado') ? '' : 'none'; lDe.style.display = lAte.style.display = t === 'cep' ? '' : 'none'; onde.placeholder = t === 'estado' ? 'SP' : 'Campinas/SP'; }
+    tipo.addEventListener('change', ajusta); ajusta();
+    var ok = h('button.pv3-b.p', { type: 'button' }, r.id ? 'Salvar entrega' : 'Adicionar entrega');
+    ok.addEventListener('click', async function () { ok.disabled = true; ok.textContent = 'Salvando…';
+      var p = { nome: nome.value, tipo: tipo.value, onde: onde.value, de: de.value, ate: ate.value, valor: valor.value, prazo: prazo.value, gratis_acima: gr.value, ativo: r.ativo !== false };
+      if (r.id) p.id = r.id;
+      if (await rgSalva(p)) { rgEdit = null; ctx.toast('Entrega salva ✓'); } else { rgEdit = Object.assign({}, r, p); }
+      cfPinta(); });
+    return h('div', { style: 'border:1px solid #e7e5e2;border-radius:12px;padding:12px;margin:0 0 12px' },
+      h('div.pv3-fm', {}, f2('Nome', nome), f2('Vale para', tipo), lOnde, lDe, lAte, f2('Valor (R$)', valor), f2('Prazo', prazo), f2('Grátis acima de (R$)', gr)),
+      rgErro ? h('div.pv3-er', { role: 'alert' }, rgErro) : null,
+      h('div.pv3-fa', {}, h('button.pv3-b', { type: 'button', onclick: function () { rgEdit = null; rgErro = ''; cfPinta(); } }, 'Cancelar'), ok));
+  }
+  function f2(rot, el) { return h('label', {}, h('span', {}, rot), el); }
+  function rgLinha(r) {
+    var acoes = rgApaga === r.id ? [h('span', { style: 'font-size:12.5px;color:#6b6577' }, 'Excluir?'), h('button.pv3-b.s', { type: 'button', onclick: function () { rgApaga = null; cfPinta(); } }, 'Não'),
+        h('button.pv3-b.s.dz', { type: 'button', onclick: async function () { if (await rgSalva({ id: r.id, excluir: true })) ctx.toast('Entrega excluída'); else ctx.toast(rgErro); rgApaga = null; cfPinta(); } }, 'Excluir')]
+      : [h('button.pv3-b.s', { type: 'button', onclick: async function () { var p = Object.assign({}, r, { ativo: r.ativo === false }); delete p.created_at; if (!(await rgSalva(p))) ctx.toast(rgErro); cfPinta(); } }, r.ativo === false ? 'Ligar' : 'Pausar'),
+         h('button.pv3-b.s', { type: 'button', onclick: function () { rgEdit = Object.assign({}, r); rgErro = ''; cfPinta(); } }, 'Editar'),
+         h('button.pv3-b.s.dz', { type: 'button', onclick: function () { rgApaga = r.id; cfPinta(); } }, 'Excluir')];
+    return h('div.pv3-li.pv3-cu' + (r.ativo === false ? '.off' : ''), {},
+      h('div.pv3-tx', {}, h('b', {}, r.nome || 'Entrega da loja'), h('small', {}, [rgOnde(r), r.prazo, Number(r.gratis_acima) ? 'grátis acima de ' + brl(r.gratis_acima) : ''].filter(Boolean).join(' · '))),
+      h('div.pv3-dir', {}, h('b', {}, Number(r.valor) ? brl(r.valor) : 'Grátis'), r.ativo === false ? 'pausada' : ''),
+      h('div.pv3-ac2', { style: 'display:flex;gap:6px;align-items:center' }, acoes));
+  }
+  function rgCard() {
+    var L = (CF && CF.regras) || [];
+    return h('div.pv3-c', {}, h('div', { style: 'display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap' },
+        h('div', {}, h('h3', {}, 'Entrega própria'), h('p', {}, 'Motoboy, entrega na cidade ou frete fixo. Aparece para o cliente junto com os Correios.')),
+        rgEdit ? null : h('button.pv3-b.s', { type: 'button', onclick: function () { rgEdit = { tipo: 'cidade' }; rgErro = ''; cfPinta(); } }, '+ Nova entrega')),
+      rgEdit ? rgForm() : null,
+      L.length ? h('div.pv3-lista', {}, L.map(rgLinha)) : (rgEdit ? null : h('div.pv3-vazio', {}, h('b', {}, 'Nenhuma entrega própria'), 'Só retirada e Correios aparecem para o cliente.')));
   }
   function telaPagamentos() {
     var topo = h('div.pv3-topo', {}, h('div', {}, h('h1', {}, 'Pagamentos e entrega'), h('p', {}, 'Como o cliente paga e recebe o que compra pelo catálogo.')));
@@ -288,12 +334,18 @@
     var cep = h('input', { value: c.cep || '', maxlength: 9, inputmode: 'numeric', placeholder: '00000-000' });
     var diasX = h('input', { type: 'number', min: 0, max: 30, step: 1, inputmode: 'numeric', value: c.dias_extra != null ? c.dias_extra : '', placeholder: '0' });
     var sfTok = h('input', { type: 'password', value: '', autocomplete: 'new-password', placeholder: CF && CF.tem_superfrete ? 'Token salvo ✓ (digite só para trocar)' : 'Cole o token da SuperFrete' });
+    var acres = h('input', { type: 'number', min: 0, max: 500, step: '0.01', inputmode: 'decimal', value: Number(c.acrescimo) ? c.acrescimo : '', placeholder: 'R$ 0,00' });
+    var R = c.remetente || {}, rem = {};
+    [['nome', 50, 'Nome da loja ou seu nome completo'], ['rua', 50, 'Rua ou avenida'], ['numero', 10, 'Nº'], ['complemento', 20, 'Sala, loja (opcional)'], ['bairro', 60, 'Bairro'], ['cidade', 60, 'Cidade'], ['uf', 2, 'SP']].forEach(function (x) {
+      rem[x[0]] = h('input', { value: R[x[0]] || '', maxlength: x[1], placeholder: x[2], autocomplete: 'off' }); });
+    rem.uf.style.textTransform = 'uppercase';
     var minimo = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: Number(c.minimo) ? c.minimo : '', placeholder: 'Sem mínimo' });
     var cpf = ck(c.cpf, 'CPF', 'Pedir o CPF do cliente'), grupo = ck(c.avisar_grupo !== false, 'Avisos', 'Avisar no grupo do WhatsApp a cada pedido');
     function dados() {
       return { ip_on: ipOn.el.checked, ip_tag: ipTag.value, pix_on: pixOn.el.checked, pix_chave: pixCh.value, pix_nome: pixNm.value, pix_cidade: pixCi.value,
         dinheiro: din.el.checked, combinar: comb.el.checked, retirada: ret.el.checked, retirada_end: retEnd.value, frete_on: frOn.el.checked, cep: cep.value,
-        dias_extra: diasX.value === '' ? 0 : Number(diasX.value), minimo: minimo.value, cpf: cpf.el.checked, avisar_grupo: grupo.el.checked };
+        dias_extra: diasX.value === '' ? 0 : Number(diasX.value), acrescimo: acres.value, minimo: minimo.value, cpf: cpf.el.checked, avisar_grupo: grupo.el.checked,
+        remetente: Object.keys(rem).reduce(function (o, k) { o[k] = rem[k].value; return o; }, {}) };
     }
     function rascunho() { CF = Object.assign({}, CF, { config: Object.assign({}, c, dados()) }); }
     async function salva() {
@@ -343,8 +395,12 @@
       h('div.pv3-c', {}, h('h3', {}, 'Entrega'), h('p', {}, 'Retirada na loja e frete dos Correios calculado pelo CEP do cliente.'),
         h('div.pv3-fm', {}, ret.lab, f('Endereço e horário', retEnd)),
         h('div.pv3-fm', { style: 'margin-top:12px' }, frOn.lab, f('CEP de onde sai o pedido', cep), f('Dias a mais no prazo', diasX, 'Tempo para separar o pedido'),
-          f('Token da SuperFrete', sfTok, 'Fica guardado só no servidor'), h('div.pv3-fl', {}, h('span', {}, 'Conferir'), h('span.pv3-ck', {}, tFr))),
+          f('Token da SuperFrete', sfTok, 'Fica guardado só no servidor'), f('Acréscimo no frete (R$)', acres, 'Somado a cada opção dos Correios'), h('div.pv3-fl', {}, h('span', {}, 'Conferir'), h('span.pv3-ck', {}, tFr))),
         msg(cfMsg.fr)),
+      h('div.pv3-c', {}, h('h3', {}, 'Endereço da loja'), h('p', {}, 'Sai como remetente na etiqueta dos Correios. O CEP é o "CEP de onde sai o pedido", logo acima.'),
+        c.frete_on && !(R.rua && R.cidade) ? h('div', { role: 'alert', style: 'margin:0 0 10px;font-size:13px;color:#b42318' }, 'Sem rua e cidade não dá para gerar a etiqueta dos pedidos.') : null,
+        h('div.pv3-fm', {}, f('Remetente', rem.nome), f('Rua', rem.rua), f('Número', rem.numero), f('Complemento', rem.complemento), f('Bairro', rem.bairro), f('Cidade', rem.cidade), f('UF', rem.uf))),
+      rgCard(),
       h('div.pv3-c', {}, h('h3', {}, 'Pedido'), h('p', {}, 'Regras do carrinho.'),
         h('div.pv3-fm', {}, f('Pedido mínimo (R$)', minimo), cpf.lab, grupo.lab)),
       cfErro ? h('div.pv3-er', { role: 'alert', style: 'margin:0 0 10px' }, cfErro) : null,
@@ -376,7 +432,7 @@
     ['inicio', 'provas', 'clientes', 'cupons', 'pagamentos'].forEach(function (n) {
       if (!aba(n)) { var d = h('div.admin-aba', { 'data-aba': n, role: 'tabpanel', hidden: true }); box.appendChild(d); }
       if (!menu.querySelector('.admin-menu-btn[data-aba="' + n + '"]')) {
-        var b = h('button.admin-menu-btn', { type: 'button', 'data-aba': n, role: 'tab' }, ic(n), NOMES[n]);
+        var b = h('button.admin-menu-btn', { type: 'button', 'data-aba': n, role: 'tab', hidden: n === 'cupons' || n === 'pagamentos' }, ic(n), NOMES[n]);
         b.addEventListener('click', function () { vai(n); });
         menu.appendChild(b);
       }
@@ -405,6 +461,11 @@
     }
     return true;
   }
+  // Cupons e Pagamentos só aparecem para loja com venda online liberada (pl_loja_config.liberado)
+  function menuVenda() {
+    var lib = !!(CF && CF.liberado);
+    ['cupons', 'pagamentos'].forEach(function (n) { var b = document.querySelector('#screen-admin .admin-menu-btn[data-aba="' + n + '"]'); if (b) b.hidden = !lib; });
+  }
   function marcaBot(nome) {
     var b = document.getElementById('pv3-bot'); if (!b) return;
     // 5 lugares: Pedidos só aparece para loja com venda online; sem ela, entra Clientes
@@ -416,12 +477,14 @@
   }
 
   window.PLPainel3 = {
-    // chamado pelo app.js quando o dono abre o painel. Só liga se a loja tiver tema.painel_v3.
+    // chamado pelo app.js quando o dono abre o painel. Padrão para todas; tema.painel_v3=false desliga na loja.
     liga: function (c) {
       if (!c || !c.painel3) return false;
       var novo = !ctx || ctx.store !== c.store; ctx = c; if (novo) { D = null; CU = null; cuEdit = null; CF = null; cfLink = ''; cfMsg = {}; }
       css(); if (!monta()) return false;
       var primeira = !ligado; ligado = true;
+      menuVenda(); var lojaAgora = c.store;
+      cfCarrega().then(function () { if (ctx.store === lojaAgora) menuVenda(); }).catch(function () {});
       if (primeira) vai('inicio');
       return true;
     },
