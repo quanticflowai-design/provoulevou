@@ -850,7 +850,10 @@
                 brand: '#1A1A1A', dark: '#000000', soft: 'rgba(26,26,26,.06)', on: '#ffffff' },
     // Dyfe: logo creme e amarelo sobre azul-lavanda chapado; fundo igual ao do logo, preço e botão em marinho (4,7:1 no fundo, 14:1 no cartão), texto do botão branco
     dyfe: { bg: '#8291D2', card: '#FFFFFF', line: 'rgba(30,39,87,.22)',
-                brand: '#1E2757', dark: '#141B40', soft: 'rgba(30,39,87,.10)', on: '#ffffff' }
+                brand: '#1E2757', dark: '#141B40', soft: 'rgba(30,39,87,.10)', on: '#ffffff' },
+    // Gata Manhosa: logo branco e rosa-pink sobre preto chapado; fundo preto igual ao logo, preço em pink #DD3197 (4,9:1 no fundo), botão em pink fechado #C92A88 com texto branco (5,0:1)
+    gatamanhosa: { bg: '#000000', card: '#101010', line: 'rgba(221,49,151,.30)',
+                brand: '#DD3197', dark: '#B8237A', soft: 'rgba(221,49,151,.14)', on: '#ffffff', cta: '#C92A88', ctaDark: '#A81F72', onCta: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
