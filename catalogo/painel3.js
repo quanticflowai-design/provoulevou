@@ -313,10 +313,10 @@
   function rgCard() {
     var L = (CF && CF.regras) || [];
     return h('div.pv3-c', {}, h('div', { style: 'display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap' },
-        h('div', {}, h('h3', {}, 'Entrega própria'), h('p', {}, 'Motoboy, entrega na cidade ou frete fixo. Aparece para o cliente junto com os Correios.')),
+        h('div', {}, h('h3', {}, 'Entrega própria'), h('p', {}, 'Motoboy, entrega na cidade ou frete fixo. Aparece para o cliente junto com o frete da SuperFrete.')),
         rgEdit ? null : h('button.pv3-b.s', { type: 'button', onclick: function () { rgEdit = { tipo: 'cidade' }; rgErro = ''; cfPinta(); } }, '+ Nova entrega')),
       rgEdit ? rgForm() : null,
-      L.length ? h('div.pv3-lista', {}, L.map(rgLinha)) : (rgEdit ? null : h('div.pv3-vazio', {}, h('b', {}, 'Nenhuma entrega própria'), 'Só retirada e Correios aparecem para o cliente.')));
+      L.length ? h('div.pv3-lista', {}, L.map(rgLinha)) : (rgEdit ? null : h('div.pv3-vazio', {}, h('b', {}, 'Nenhuma entrega própria'), 'Só retirada e SuperFrete aparecem para o cliente.')));
   }
   function telaPagamentos() {
     var topo = h('div.pv3-topo', {}, h('div', {}, h('h1', {}, 'Pagamentos e entrega'), h('p', {}, 'Como o cliente paga e recebe o que compra pelo catálogo.')));
@@ -333,7 +333,7 @@
     var din = ck(c.dinheiro, 'Dinheiro', 'Dinheiro na retirada'), comb = ck(c.combinar, 'Combinar', 'Combinar com a loja pelo WhatsApp');
     var ret = ck(c.retirada, 'Retirada', 'Cliente pode retirar na loja');
     var retEnd = h('input', { value: c.retirada_end || '', maxlength: 200, placeholder: 'Endereço e horário da retirada' });
-    var frOn = ck(c.frete_on, 'Correios', 'Calcular frete dos Correios (SuperFrete)');
+    var frOn = ck(c.frete_on, 'SuperFrete', 'Calcular frete pela SuperFrete');
     var cep = h('input', { value: c.cep || '', maxlength: 9, inputmode: 'numeric', placeholder: '00000-000' });
     var diasX = h('input', { type: 'number', min: 0, max: 30, step: 1, inputmode: 'numeric', value: c.dias_extra != null ? c.dias_extra : '', placeholder: '0' });
     var sfTok = h('input', { type: 'password', value: '', autocomplete: 'new-password', placeholder: CF && CF.tem_superfrete ? 'Token salvo ✓ (digite só para trocar)' : 'Cole o token da SuperFrete' });
@@ -395,12 +395,12 @@
         h('div.pv3-fm.pv3-f4', {}, pixOn.lab, f('Chave Pix', pixCh), f('Nome do recebedor', pixNm, 'Até 25 letras'), f('Cidade', pixCi, 'Até 15 letras'))),
       h('div.pv3-c', {}, h('h3', {}, 'Outras formas'), h('p', {}, 'Para quem prefere acertar com você.'),
         h('div.pv3-fm', {}, din.lab, comb.lab)),
-      h('div.pv3-c', {}, h('h3', {}, 'Entrega'), h('p', {}, 'Retirada na loja e frete dos Correios calculado pelo CEP do cliente.'),
+      h('div.pv3-c', {}, h('h3', {}, 'Entrega'), h('p', {}, 'Retirada na loja e frete da SuperFrete (Correios, Jadlog, Loggi e J&T) calculado pelo CEP do cliente.'),
         h('div.pv3-fm', {}, ret.lab, f('Endereço e horário', retEnd)),
         h('div.pv3-fm', { style: 'margin-top:12px' }, frOn.lab, f('CEP de onde sai o pedido', cep), f('Dias a mais no prazo', diasX, 'Tempo para separar o pedido'),
-          f('Token da SuperFrete', sfTok, 'Fica guardado só no servidor'), f('Acréscimo no frete (R$)', acres, 'Somado a cada opção dos Correios'), h('div.pv3-fl', {}, h('span', {}, 'Conferir'), h('span.pv3-ck', {}, tFr))),
+          f('Token da SuperFrete', sfTok, [h('a', { href: 'https://web.superfrete.com/#/integrations', target: '_blank', rel: 'noopener', style: 'color:inherit;text-decoration:underline' }, 'Pegar o token'), ': entre na SuperFrete, clique em Integrar em Desenvolvedores e depois em Confirmar']), f('Acréscimo no frete (R$)', acres, 'Somado a cada opção de frete'), h('div.pv3-fl', {}, h('span', {}, 'Conferir'), h('span.pv3-ck', {}, tFr))),
         msg(cfMsg.fr)),
-      h('div.pv3-c', {}, h('h3', {}, 'Endereço da loja'), h('p', {}, 'Sai como remetente na etiqueta dos Correios. O CEP é o "CEP de onde sai o pedido", logo acima.'),
+      h('div.pv3-c', {}, h('h3', {}, 'Endereço da loja'), h('p', {}, 'Sai como remetente na etiqueta de envio. O CEP é o "CEP de onde sai o pedido", logo acima.'),
         c.frete_on && !(R.rua && R.cidade) ? h('div', { role: 'alert', style: 'margin:0 0 10px;font-size:13px;color:#b42318' }, 'Sem rua e cidade não dá para gerar a etiqueta dos pedidos.') : null,
         h('div.pv3-fm', {}, f('Remetente', rem.nome), f('Rua', rem.rua), f('Número', rem.numero), f('Complemento', rem.complemento), f('Bairro', rem.bairro), f('Cidade', rem.cidade), f('UF', rem.uf))),
       rgCard(),
