@@ -858,10 +858,9 @@
     // Gata Manhosa: logo branco e rosa-pink sobre preto chapado; fundo preto igual ao logo, preço em pink #DD3197 (4,9:1 no fundo), botão em pink fechado #C92A88 com texto branco (5,0:1)
     gatamanhosa: { bg: '#000000', card: '#101010', line: 'rgba(221,49,151,.30)',
                 brand: '#DD3197', dark: '#B8237A', soft: 'rgba(221,49,151,.14)', on: '#ffffff', cta: '#C92A88', ctaDark: '#A81F72', onCta: '#ffffff' },
-    // Óticas Centro Visual — cores da vitrine dela (Lovable, pedido do Lucas 14/12): fundo cinza claro, cartão branco,
-    // caramelo #B08968 da marca fechado para #8F6B4D no preço/botão (texto branco 4,8:1)
-    oticascentrovisual: { bg: '#E3E5E8', card: '#FFFFFF', line: '#D5D8DD',
-                brand: '#8F6B4D', dark: '#76563C', soft: 'rgba(176,137,104,.16)', on: '#ffffff', cta: '#8F6B4D', ctaDark: '#76563C', onCta: '#ffffff' }
+    // Óticas Centro Visual — marinho e azul-turquesa do logo; logo em fundo azul bem claro → bg igual; botão marinho com texto branco (~13:1)
+    oticascentrovisual: { bg: '#EAF5FD', card: '#FFFFFF', line: '#D3E5F3',
+                brand: '#0C3054', dark: '#082440', soft: 'rgba(84,192,192,.14)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
