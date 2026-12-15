@@ -124,7 +124,7 @@
     function envia() {
       if (ocup) return; erro.replaceChildren(); var v = function (k) { return String(eu[k] || '').trim(); };
       if (v('nome').length < 3) return ruim('Digite o seu nome.', 'nome'); if ([10, 11].indexOf(dig(eu.telefone).length) < 0) return ruim('Digite o WhatsApp com DDD.', 'telefone');
-      if (!F.sel) return ruim('Digite o CEP e escolha a entrega.', 'cep'); if (pedeCpf() && dig(eu.cpf).length !== 11) return ruim(C.cpf ? 'Digite o CPF.' : 'Os Correios pedem o CPF de quem recebe.', 'cpf');
+      if (!F.sel) return ruim('Digite o CEP e escolha a entrega.', 'cep'); if (pedeCpf() && dig(eu.cpf).length !== 11) return ruim(C.cpf ? 'Digite o CPF.' : 'A transportadora pede o CPF de quem recebe.', 'cpf');
       if (F.sel !== 'retirada') { if (!v('rua')) return ruim('Digite a rua.', 'rua'); if (!v('numero')) return ruim('Digite o número.', 'numero'); if (!v('cidade')) return ruim('Digite a cidade.', 'cidade'); }
       if (!F.pag) return ruim('Escolha a forma de pagamento.'); ocup = true; resumo();
       srv({ acao: 'checkout', slug: X.slug, cliente: { nome: v('nome'), telefone: dig(eu.telefone), cpf: pedeCpf() ? dig(eu.cpf) : '' }, itens: leve(), entrega: F.sel, endereco: { cep: dig(eu.cep), rua: v('rua'), numero: v('numero'), complemento: v('complemento'), bairro: v('bairro'), cidade: v('cidade'), uf: v('uf').toUpperCase() }, cupom: F.cupom.trim(), pagamento: F.pag }).then(function (r) {
