@@ -857,7 +857,10 @@
                 brand: '#1E2757', dark: '#141B40', soft: 'rgba(30,39,87,.10)', on: '#ffffff' },
     // Gata Manhosa: logo branco e rosa-pink sobre preto chapado; fundo preto igual ao logo, preço em pink #DD3197 (4,9:1 no fundo), botão em pink fechado #C92A88 com texto branco (5,0:1)
     gatamanhosa: { bg: '#000000', card: '#101010', line: 'rgba(221,49,151,.30)',
-                brand: '#DD3197', dark: '#B8237A', soft: 'rgba(221,49,151,.14)', on: '#ffffff', cta: '#C92A88', ctaDark: '#A81F72', onCta: '#ffffff' }
+                brand: '#DD3197', dark: '#B8237A', soft: 'rgba(221,49,151,.14)', on: '#ffffff', cta: '#C92A88', ctaDark: '#A81F72', onCta: '#ffffff' },
+    // Óticas Centro Visual — marinho e azul-turquesa do logo; logo em fundo azul bem claro → bg igual; botão marinho com texto branco (~13:1)
+    oticascentrovisual: { bg: '#EAF5FD', card: '#FFFFFF', line: '#D3E5F3',
+                brand: '#0C3054', dark: '#082440', soft: 'rgba(84,192,192,.14)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
