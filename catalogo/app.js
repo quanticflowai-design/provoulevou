@@ -33,6 +33,27 @@
   const WH_ADD_IMAGE = 'https://n8n.segredosdodrop.com/webhook/pl-catalog-product-image';
   const WH_LOGO = 'https://n8n.segredosdodrop.com/webhook/pl-catalog-logo';
   const WH_THEME = 'https://n8n.segredosdodrop.com/webhook/pl-catalog-theme';
+  // 23/11/2026 segurança: os webhooks que editam o catálogo só aceitam o dono logado —
+  // toda chamada a eles leva o token da sessão do painel.
+  (function () {
+    const _f = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      try {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (/\/webhook\/pl-catalog-(?!capi)/.test(url)) {
+          let tok = '';
+          try { tok = (JSON.parse(localStorage.getItem('pc_sess_v1') || 'null') || {}).token || ''; } catch (e) {}
+          if (tok) {
+            init = Object.assign({}, init || {});
+            const h = new Headers(init.headers || {});
+            if (!h.has('Authorization')) h.set('Authorization', 'Bearer ' + tok);
+            init.headers = h;
+          }
+        }
+      } catch (e) {}
+      return _f(input, init);
+    };
+  })();
   const MAX_FOTOS_PRODUTO = 5;   // teto: além disso o cadastro fica lento e o ganho some
   // slug da loja: ?loja=<slug> na URL (cada lojista tem o seu link)
   // Alias por unidade: ?loja=alkatraz abre a Magrini já travada na Alkatraz —
@@ -48,10 +69,20 @@
     'magrini-luciana': { loja: 'oticasprimemagrini', rotulo: null },
     'magrini-isaias':  { loja: 'oticasprimemagrini', rotulo: null },
     charmeprime:       { loja: 'charmeprime', rotulo: 'Charme Prime' },
-    orbita:            { loja: 'charmeprime', rotulo: 'Órbita' }
+    orbita:            { loja: 'charmeprime', rotulo: 'Órbita' },
+    // 17/11 (Lucas): o nome certo é Rufians. O slug interno segue oticasrufins (rota do gerador);
+    // o link novo ?loja=oticasrufians abre a mesma loja e o antigo continua valendo.
+    oticasrufians:     { loja: 'oticasrufins', rotulo: null },
+    // 27/11 (Lucas): Óticas Original — um link por unidade, cada um com os produtos daquela loja
+    'oticas-original':              { loja: 'oticasoriginal', rotulo: 'Centro — Ramira Cabral' },
+    'oticas-original-villa-branca': { loja: 'oticasoriginal', rotulo: 'Villa Branca' },
+    'original-barao':               { loja: 'oticasoriginal', rotulo: 'Centro — Barão de Jacareí' }
   };
   // Lojas com botão "Comprar" direto na vitrine e na página do produto (sem provar).
   const LOJAS_COMPRA_DIRETA = new Set(['prevedelloacessorios']);
+  // 01/12/2026 (Lucas): nessas lojas o link da unidade só escolhe o WhatsApp de compra;
+  // a vitrine mostra as armações de TODAS as unidades (Alkatraz reclamou que só via uma marca).
+  const LOJAS_UNIDADE_SEM_FILTRO = new Set(['oticasprimemagrini']);
   const _lojaParam = (new URLSearchParams(location.search).get('loja') || 'lojateste').trim();
   const _alias = UNIDADE_ALIAS[_lojaParam.toLowerCase()];
   const STORE_SLUG = _alias ? _alias.loja : _lojaParam;
@@ -108,9 +139,10 @@
   // ─────────── Helpers ───────────
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const brl = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',');
+  // 23/11/2026: produto pode não ter preço — sem valor, mostra vazio (nunca 'R$ NaN' / 'R$ 0,00')
+  const brl = n => (n === null || n === undefined || n === '' || !Number.isFinite(Number(n))) ? '' : 'R$ ' + Number(n).toFixed(2).replace('.', ',');
   const numeroPositivo = v => Number.isFinite(Number(v)) && Number(v) > 0;
-  const precoProduto = p => numeroPositivo(p && p.price) ? Number(p.price) : Number(p && p.originalPrice);
+  const precoProduto = p => numeroPositivo(p && p.price) ? Number(p.price) : (numeroPositivo(p && p.originalPrice) ? Number(p.originalPrice) : NaN);
   const temOferta = p => !!(p && numeroPositivo(p.price) && numeroPositivo(p.originalPrice) && Number(p.originalPrice) > Number(p.price));
   const precoAtualTxt = p => (temOferta(p) ? 'POR: ' : '') + brl(precoProduto(p));
   const precoOriginalTxt = p => temOferta(p) ? 'DE ' + brl(p.originalPrice) : '';
@@ -132,12 +164,12 @@
   // No 4G o servidor pode concluir a gravação e a resposta se perder no caminho.
   // O mesmo request_id acompanha a repetição, então o backend devolve o registro
   // existente em vez de criar um produto ou uma foto duplicados.
-  async function postJsonComRetry(url, body, tentativas) {
+  async function postJsonComRetry(url, body, tentativas, limiteMs) {
     let ultimoErro;
     for (let tentativa = 1; tentativa <= (tentativas || 2); tentativa++) {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 18000);
+        const timer = setTimeout(() => controller.abort(), limiteMs || 18000);
         let r, data;
         try {
           r = await fetch(url, {
@@ -254,8 +286,11 @@
     // Fica exposta no browser, igual a api_key dos widgets das outras lojas — o
     // gerador so aceita se o Origin bater com o domain registrado.
     const rows = await sbGet('pl_catalog_stores?slug=eq.' + encodeURIComponent(STORE_SLUG) +
-      '&is_active=eq.true&select=id,slug,display_name,logo_url,whatsapp,bio,primary_color,tema,is_active,store_api_key,owner_email,categorias_ordem,meta_pixel_id&limit=1');
+      '&is_active=eq.true&select=id,slug,display_name,logo_url,whatsapp,bio,primary_color,tema,is_active,store_api_key,categorias_ordem,meta_pixel_id,fluxo_lentes,lentes&limit=1');
     storeRow = (rows && rows[0]) || null;
+    // 30/11/2026: lentes cadastradas na aba Lentes (só lojas com fluxo_lentes) valem no lugar da grade fixa do lentes.js
+    try { if (storeRow && storeRow.fluxo_lentes && Array.isArray(storeRow.lentes) && window.PLLentes) window.PLLentes.registra(STORE_SLUG, storeRow.lentes); } catch (e) {}
+    try { const mb = document.getElementById('admin-menu-lentes'); if (mb) mb.hidden = !(storeRow && storeRow.fluxo_lentes); } catch (e) {}
     if (!storeRow) {
       document.title = 'Catálogo indisponível';
       document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;font-family:Inter,system-ui,sans-serif;background:#f7f7f8;color:#17171b"><section><h1 style="margin:0 0 10px;font-size:28px">Catálogo indisponível</h1><p style="margin:0;color:#666">Este catálogo não está disponível no momento.</p></section></main>';
@@ -293,6 +328,10 @@
       }
       if (nomeTxt) nomeTxt.textContent = STORE.name;
       configuraBotoesCompra();
+      if (window.PLLoja && !window.__plLojaIni) { window.__plLojaIni = 1;
+        window.PLLoja.inicia({ slug: STORE_SLUG, anon: SB_ANON, toast: toast, pixel: pixelEvento }).then(ok => { if (!ok) return; configuraBotoesCompra(); renderCatalog();
+          const conf = () => window.PLLoja.confere(id => { const p = catalog.find(x => String(x.id) === String(id)); return p ? { preco: Number(precoProduto(p)), max: p.estoque > 0 ? Number(p.estoque) : 0 } : null; });
+          Promise.resolve(cargaInicial).then(conf, () => {}); }); }
     }
     return storeRow;
   }
@@ -448,7 +487,7 @@
     // Óptica Santa Efigênia: laranja do logo sobre uma base clara e quente.
     santaefigenia: { bg: '#FFF8F3', card: '#FFFFFF', line: '#F2D8CC',
                      brand: '#F15A24', dark: '#C74316', soft: 'rgba(241,90,36,.11)', on: '#FFFFFF' },
-    // Óticas Rufins: amarelo e grafite presentes no logo.
+    // Óticas Rufians: amarelo e grafite presentes no logo.
     oticasrufins: { bg: '#FFFDF4', card: '#FFFFFF', line: '#EEE4B8',
                     brand: '#E0B900', dark: '#3F3F43', soft: 'rgba(224,185,0,.13)', on: '#FFFFFF' },
     // Ótica Salvador: turquesa do símbolo com contraste em fundo claro.
@@ -628,7 +667,200 @@
                 brand: '#9A5F12', dark: '#74371A', soft: 'rgba(154,95,18,.10)', on: '#ffffff' },
     // Pytaia & Pytanga Collection — creme sobre bordô chapado -> fundo = bordô do logo (#5E1F28, tema escuro); creme com texto preto
     pytaiaepytanga: { bg: '#5E1F28', card: '#6B2631', line: 'rgba(235,207,180,.25)',
-                brand: '#EBCFB4', dark: '#D9B796', soft: 'rgba(235,207,180,.12)', on: '#000000' }
+                brand: '#EBCFB4', dark: '#D9B796', soft: 'rgba(235,207,180,.12)', on: '#000000' },
+    // Ótica Moon — branco e filete dourado sobre preto chapado -> fundo = preto do logo (tema escuro); dourado com texto preto
+    oticamoon: { bg: '#000000', card: '#111111', line: 'rgba(255,255,255,.14)',
+                brand: '#D9A93A', dark: '#C08F22', soft: 'rgba(217,169,58,.12)', on: '#000000' },
+    // Óticas Bernardo — azul-marinho e dourado sobre creme -> fundo = creme do logo (tema claro); marinho com texto branco
+    oticasbernardo: { bg: '#FAF7F1', card: '#FFFFFF', line: '#E9E1D2',
+                brand: '#14306B', dark: '#0B1F47', soft: 'rgba(20,48,107,.10)', on: '#ffffff' },
+    // A.mar — preto sobre branco -> fundo branco (tema claro); preto com texto branco
+    amar: { bg: '#FFFFFF', card: '#FFFFFF', line: '#ECECEC',
+                brand: '#111111', dark: '#000000', soft: 'rgba(17,17,17,.06)', on: '#ffffff' },
+    // Ótica Eva — branco sobre preto chapado -> fundo = preto do logo (tema escuro); branco-gelo com texto preto
+    oticaeva: { bg: '#000000', card: '#111111', line: 'rgba(255,255,255,.14)',
+                brand: '#F2F2F2', dark: '#D6D6D6', soft: 'rgba(242,242,242,.10)', on: '#000000' },
+    // Rede Sua Ótica — rosa + roxo sobre branco -> fundo branco (tema claro); rosa fechado p/ 5,4:1 com branco; botão roxo do balão
+    redesuaotica: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F1E3EC',
+                brand: '#C8137F', dark: '#A50F69', soft: 'rgba(200,19,127,.08)', on: '#ffffff', cta: '#6218AB', ctaDark: '#4A1283', onCta: '#ffffff' },
+    // Vitta Prime — dourado sobre preto chapado -> fundo = preto do logo (tema escuro); dourado com texto preto
+    vittaprime: { bg: '#000000', card: '#111111', line: 'rgba(255,255,255,.14)',
+                brand: '#D4AF37', dark: '#B8962E', soft: 'rgba(212,175,55,.12)', on: '#000000' },
+    // Studio GP Academy — cobre sobre grafite chapado -> fundo = grafite do logo (tema escuro); cobre com texto preto
+    studiogpacademy: { bg: '#313131', card: '#3B3B3B', line: 'rgba(255,255,255,.14)',
+                brand: '#C99059', dark: '#B07A44', soft: 'rgba(201,144,89,.14)', on: '#000000' },
+    // Ótica Bruno Alves — branco sobre preto chapado -> fundo = preto do logo (tema escuro); botão branco com texto preto
+    oticabrunoalves: { bg: '#000000', card: '#111111', line: 'rgba(255,255,255,.14)',
+                brand: '#FFFFFF', dark: '#DDDDDD', soft: 'rgba(255,255,255,.10)', on: '#000000' },
+    // Ótica Atitude Glasses — roxo profundo do logo sobre lilás claro (logo em degradê lilás); botão roxo com texto branco
+    oticaatitudeglasses: { bg: '#F8F1FA', card: '#FFFFFF', line: '#E6D6EB',
+                brand: '#3A1A5C', dark: '#270F3F', soft: 'rgba(58,26,92,.10)', on: '#ffffff' },
+    // Eyes Glasses Store — logo preto sobre aquarela pêssego/azul; fundo pêssego bem claro, botão preto com texto branco
+    eyesglassesstore: { bg: '#FFF6F3', card: '#FFFFFF', line: '#F3E1DB',
+                brand: '#111111', dark: '#000000', soft: 'rgba(17,17,17,.08)', on: '#ffffff' },
+    // Ótica Thais — dourado do logo sobre branco; botão em dourado fechado (4,9:1) com texto branco
+    oticathais: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE6CF',
+                brand: '#8E6C14', dark: '#6F540F', soft: 'rgba(142,108,20,.10)', on: '#ffffff' },
+    // Horiz Óticas — verde petróleo do logo sobre branco; botão verde com texto branco
+    horizoticas: { bg: '#FFFFFF', card: '#FFFFFF', line: '#DFE9E7',
+                brand: '#2F5F5A', dark: '#234743', soft: 'rgba(47,95,90,.10)', on: '#ffffff' },
+    // Ótica Império — preto e dourado do logo sobre branco; preço em dourado fechado, botão preto com texto dourado
+    oticaimperio: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE6CF',
+                brand: '#8A6A14', dark: '#6B520F', soft: 'rgba(138,106,20,.10)', on: '#ffffff', cta: '#111111', ctaDark: '#000000', onCta: '#D2A63A' },
+    // Brothers Óptica — cobre do logo sobre preto; fundo igual ao do logo; botão cobre com texto preto (9:1)
+    brothersoptica: { bg: '#000000', card: '#111111', line: '#2B2B2B',
+                brand: '#DE9150', dark: '#C47B3D', soft: 'rgba(222,145,80,.14)', on: '#000000' },
+    // Óticas Marina: azul do logo sobre branco
+    oticasmarina: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E6EBF0',
+                brand: '#0A5FA8', dark: '#084B85', soft: 'rgba(10,95,168,.10)', on: '#ffffff' },
+    // Afra Oliver: fundo azul-marinho do logo com dourado
+    afraoliver: { bg: '#021C38', card: '#0A2A4D', line: '#1F3F63',
+                brand: '#C99446', dark: '#A87A35', soft: 'rgba(201,148,70,.16)', on: '#021C38' },
+    // Intimissima: fundo preto do logo com rosa
+    intimissima: { bg: '#000000', card: '#141014', line: '#2E2430',
+                brand: '#F06BAE', dark: '#D94F97', soft: 'rgba(240,107,174,.16)', on: '#14060E' },
+    // Ótica Vitória (São Caetano de Odivelas/PA)
+    oticavitoriasco: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F0E2E3',
+                brand: '#D8161E', dark: '#AD1118', soft: 'rgba(216,22,30,.10)', on: '#ffffff' },
+    // Império dos Óculos — dourado da coroa sobre preto; fundo igual ao do logo; botão dourado com texto preto
+    imperiodosoculos: { bg: '#000000', card: '#111111', line: '#2B2B2B',
+                brand: '#DEAC2F', dark: '#C4951F', soft: 'rgba(222,172,47,.14)', on: '#000000' },
+    // Rezzi Óculos (catálogo da loja Nuvemshop) — cinza do logo sobre preto, igual ao site; botão cinza com texto preto
+    rezzi: { bg: '#000000', card: '#111111', line: '#2B2B2B',
+                brand: '#CBC8C8', dark: '#B3AFAF', soft: 'rgba(203,200,200,.12)', on: '#000000' },
+    // Ótica Genérica Express — vermelho do logo (fechado p/ 5,2:1) sobre branco; logo invertido p/ vermelho no branco
+    oticagenericaexpress: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F3DCDB',
+                brand: '#C83734', dark: '#A82D2A', soft: 'rgba(200,55,52,.10)', on: '#ffffff' },
+    // M Vision Ótica em Casa — fundo amarelo igual ao do logo; marca preta, texto do botão amarelo (12:1)
+    mvision: { bg: '#F7CB50', card: '#FFFFFF', line: '#E3B53F',
+                brand: '#111111', dark: '#000000', soft: 'rgba(17,17,17,.08)', on: '#F7CB50' },
+    // Owhel — papel cinza-claro do logo; roxo da coroa; texto branco (10:1)
+    owhel: { bg: '#E9E9E7', card: '#FFFFFF', line: '#D6D3DA',
+                brand: '#5E2A8A', dark: '#48276E', soft: 'rgba(94,42,138,.10)', on: '#ffffff' },
+    // CJ Avelor Eyewear — dourado sobre preto, fundo igual ao do logo; botão dourado com texto preto (9:1)
+    cjavelor: { bg: '#000000', card: '#111111', line: '#2B2B2B',
+                brand: '#D9A23A', dark: '#B8862A', soft: 'rgba(217,162,58,.14)', on: '#000000' },
+    // Etiene Santos Ótica e Acessórios — roxo do logo (tema escuro), dourado; botão dourado com texto roxo-escuro
+    etienesantos: { bg: '#791680', card: '#86218D', line: '#9A3BA1',
+                brand: '#EBCB82', dark: '#D9B565', soft: 'rgba(235,203,130,.16)', on: '#3A0A3F' },
+    // GGDISK Ótica — logo preto sobre branco; fundo branco, marca preta, texto branco no botão (18:1)
+    ggdiskotica: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E6E6E6',
+                brand: '#111111', dark: '#000000', soft: 'rgba(17,17,17,.06)', on: '#ffffff' },
+    // Óticas Marrô — marrom do logo sobre creme; fundo igual ao do logo; botão marrom com texto branco (8:1)
+    oticasmarro: { bg: '#F3E3C8', card: '#FBF4E8', line: '#E4CFAE',
+                brand: '#8B3014', dark: '#6E240E', soft: 'rgba(139,48,20,.10)', on: '#ffffff' },
+    // Ótica Lo — fundo azul-marinho igual ao do logo (tema escuro); laranja do logo como marca; botão laranja com texto marinho (6,4:1)
+    oticalo: { bg: '#22385F', card: '#2A4370', line: '#3A5482',
+                brand: '#F9AC32', dark: '#E0952A', soft: 'rgba(249,172,50,.14)', on: '#22385F' },
+    // Ótica Kamyly — logo preto sobre amarelo; fundo branco com amarelo da marca nos detalhes; botão preto com texto amarelo (12:1)
+    oticakamyly: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F1E3A6',
+                brand: '#111111', dark: '#000000', soft: 'rgba(254,200,10,.18)', on: '#FEC80A' },
+    // Óticas Shallon Gold — azul-marinho do logo sobre branco, linha dourada; botão marinho com texto branco (~12:1)
+    oticasshallongold: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EDE6C8',
+                brand: '#1F2E73', dark: '#172259', soft: 'rgba(31,46,115,.08)', on: '#ffffff' },
+    // Óticas Amorim — dourado do logo sobre branco; botão dourado fechado (#8C6A2E) com texto branco (~5:1)
+    oticasamorim: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F0E4CC',
+                brand: '#8C6A2E', dark: '#6E5222', soft: 'rgba(140,106,46,.10)', on: '#ffffff' },
+    // Ótica do Conjunto Veja — logo em fundo preto chapado, laranja; tema escuro, botão laranja com texto preto (~6,8:1)
+    oticadoconjuntoveja: { bg: '#000000', card: '#141414', line: '#2A2A2A',
+                brand: '#F26A10', dark: '#C9540A', soft: 'rgba(242,106,16,.14)', on: '#000000' },
+    // Diamantina — azul do diamante sobre branco; botão azul fechado (#1A73B0) com texto branco (~5:1)
+    diamantina: { bg: '#FFFFFF', card: '#FFFFFF', line: '#DCEBF5',
+                brand: '#1A73B0', dark: '#145A8A', soft: 'rgba(26,115,176,.08)', on: '#ffffff' },
+    // Optica Confiança — marinho do logo sobre branco; botão marinho (#1E1A6E) com texto branco (~13:1)
+    opticaconfianca: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E2E1F0',
+                brand: '#1E1A6E', dark: '#151250', soft: 'rgba(30,26,110,.08)', on: '#ffffff' },
+    // Elis Ótica Personalizada — marrom-café do logo sobre branco (cantos do logo são brancos), linha creme; botão marrom com texto branco (~12:1)
+    elisotica: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE6DD',
+                brand: '#433930', dark: '#2E2721', soft: 'rgba(67,57,48,.08)', on: '#ffffff' },
+    // Jaque Santos — logo preto (texto + sol) sobre branco; fundo branco, botão preto com texto branco (~18:1)
+    jaquesantos: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EAEAEA',
+                brand: '#161616', dark: '#000000', soft: 'rgba(22,22,22,.06)', on: '#ffffff' },
+    // BriLis — logo branco sobre preto chapado; fundo preto igual ao logo, botão branco com texto preto (21:1)
+    brilis: { bg: '#000000', card: '#101010', line: '#2A2A2A',
+                brand: '#FFFFFF', dark: '#E6E6E6', soft: 'rgba(255,255,255,.08)', on: '#000000' },
+    // Lily Presentes — logo com fundo preto chapado e anel rosa; tema escuro, rosa do logo clareado p/ contraste; botão rosa com texto escuro (~7:1). SEM PROVADOR (_SEM_PROV)
+    lilypresentes: { bg: '#000000', card: '#141012', line: '#2E2428',
+                brand: '#E08A9A', dark: '#CD7281', soft: 'rgba(224,138,154,.14)', on: '#1A0E12' },
+    // Ótica Previsão Prime — logo círculo vermelho com dourado sobre branco; botão vermelho com texto branco (~9:1)
+    oticaprevisao: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE3E3',
+                brand: '#8E0A0E', dark: '#6E0709', soft: 'rgba(142,10,14,.08)', on: '#ffffff' },
+    // Ótica Aquarela — logo com fundo azul-turquesa chapado (#45A9B9); fundo igual ao logo, cartões brancos, botão turquesa escuro com texto branco (~5,7:1)
+    oticaaquarela: { bg: '#45A9B9', card: '#FFFFFF', line: '#D6ECF0',
+                brand: '#1F6E7C', dark: '#185A66', soft: 'rgba(31,110,124,.10)', on: '#ffffff' },
+    // Ótica A Jóia Dada — amarelo chapado do logo como fundo, texto e botão pretos; botão preto com texto amarelo (~17:1)
+    oticaajoiadada: { bg: '#FDED04', card: '#FFFFFF', line: '#E6D400',
+                brand: '#111111', dark: '#000000', soft: 'rgba(17,17,17,.08)', on: '#FDED04' },
+    // Visão Caramelo (Neyara, Dione) — fundo bege igual ao do logo, marrom do texto do logo
+    visaocaramelo: { bg: '#E5DAC4', card: '#E5DAC4', line: 'rgba(94,65,53,.22)',
+                brand: '#5E4135', dark: '#45302A', soft: 'rgba(94,65,53,.10)', on: '#ffffff' },
+    // Ótica Mexirica (Shirlene, Dione) — laranja do logo escurecido p/ 4,8:1 com texto branco
+    oticamexirica: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F3E4DC',
+                brand: '#C44A1F', dark: '#A63E19', soft: 'rgba(241,103,54,.10)', on: '#ffffff' },
+    // Óticas Diamond — preto e amarelo (pedido da Kati); logo em fundo branco → fundo branco; botão preto com texto amarelo (~11:1)
+    oticasdiamond: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EEE7D2',
+                brand: '#111111', dark: '#000000', soft: 'rgba(242,194,48,.14)', on: '#F2C230' },
+    // Beulá — vermelho EXATO do fundo do logo (JPEG chapado #970102) como fundo, tema escuro como a Mendonça; botão branco com texto vermelho (~8:1)
+    beula: { bg: '#970102', card: '#A6100F', line: 'rgba(255,255,255,.22)',
+                brand: '#FFFFFF', dark: '#F3E3E3', soft: 'rgba(255,255,255,.12)', on: '#970102' },
+    // Di Lauren — bolsas de luxo; logo preto sobre branco → fundo branco, marca preta, botão preto com texto branco (~19:1)
+    dilauren: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E7E7E7',
+                brand: '#111111', dark: '#000000', soft: 'rgba(17,17,17,.06)', on: '#FFFFFF' },
+    // Ótica Abreu — dourado do logo sobre branco; botão dourado com texto escuro (~10:1)
+    oticaabreu: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F1E6CC',
+                brand: '#F4BC44', dark: '#D9A02A', soft: 'rgba(244,188,68,.14)', on: '#14121a' },
+    // Óticas Original — laranja/amarelo do logo sobre branco; preço laranja escuro (~5,5:1), botão laranja com texto preto (~10:1)
+    // 27/11/2026 (Fernando): azul-marinho + amarelo; preço marinho (~13:1), botão amarelo com texto marinho (~10:1)
+    oticasoriginal: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E3E8F2',
+                brand: '#0B2A5B', dark: '#071C3E', soft: '#EEF2F9', on: '#ffffff', cta: '#FFC72C', ctaDark: '#F2B400', onCta: '#0B2A5B' },
+    // Nara Eyewear — logo dourado sobre preto chapado: fundo preto (tema escuro), dourado do logo no preço/botão, texto do botão preto (~9:1)
+    naraeyewear: { bg: '#000000', card: '#141210', line: '#2A251C',
+                brand: '#C4A577', dark: '#A88A5C', soft: 'rgba(196,165,119,.12)', on: '#000000' },
+    // Óticas Sardim — logo vermelho/branco sobre preto chapado: fundo preto (tema escuro), vermelho do logo no preço/botão, texto branco (~5:1)
+    oticassardim: { bg: '#000000', card: '#141010', line: '#2E1E1E',
+                brand: '#E10600', dark: '#B80500', soft: 'rgba(225,6,0,.14)', on: '#ffffff' },
+    // Flor Di Liz (01/12): logo preto e branco, moda feminina
+    flordiliz: { bg: '#FFFFFF', card: '#FFFFFF', line: '#ECE9E6',
+                brand: '#231F20', dark: '#000000', soft: 'rgba(35,31,32,.07)', on: '#ffffff' },
+    // Ótica Milo — dourado sobre preto chapado do logo -> fundo preto (tema escuro); botão dourado com texto preto (11,5:1)
+    oticamilo: { bg: '#000000', card: '#0F0F0F', line: 'rgba(205,189,120,.22)',
+                brand: '#CDBD78', dark: '#B5A563', soft: 'rgba(205,189,120,.12)', on: '#000000' },
+    // Papila Ótica — vinho do lettering sobre fundo branco (selo creme do logo); botão vinho texto branco
+    papilaotica: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F3E1D3',
+                brand: '#5C1620', dark: '#420507', soft: 'rgba(197,88,32,.10)', on: '#ffffff' },
+    // Óculos Valhalla — logo branco (PNG transparente) aplicado sobre preto -> fundo preto (tema escuro); botão branco texto preto
+    oculosvalhalla: { bg: '#000000', card: '#111111', line: 'rgba(255,255,255,.14)',
+                brand: '#FFFFFF', dark: '#DDDDDD', soft: 'rgba(255,255,255,.10)', on: '#000000' },
+    // Maison do Olhar — vermelho vinho do selo, logo em fundo branco; botão vinho texto branco (11:1)
+    maisondoolhar: { bg: '#FFFFFF', card: '#FFFFFF', line: '#F1E2E2',
+                brand: '#7A0A0A', dark: '#5E0606', soft: 'rgba(226,171,47,.12)', on: '#ffffff' },
+    // Ótica Maldonado — logo dourado sobre roxo escuro (fundo do logo)
+    oticamaldonado: { bg: '#1D092E', card: '#2A1240', line: '#3E2458',
+                brand: '#E8C888', dark: '#D4AF6A', soft: 'rgba(232,200,136,.12)', on: '#1D092E' },
+    // Ótica Cataguases — logo azul/vermelho/preto sobre branco
+    oticacataguases: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E3ECF3',
+                brand: '#026EAC', dark: '#015A8C', soft: 'rgba(2,110,172,.10)', on: '#ffffff' },
+    // Donna Kah — logo bege/areia sobre branco; CTA fechado p/ contraste
+    donnakah: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE7DE',
+                brand: '#7D6550', dark: '#65513F', soft: 'rgba(178,151,126,.12)', on: '#ffffff' },
+    // Ótica Lúmina: logo azul sobre preto; preço em azul claro (contraste no preto), botão no azul do logo c/ texto branco 5,9:1
+    oticalumina: { bg: '#000000', card: '#0D0F14', line: 'rgba(106,141,204,.30)',
+                brand: '#6A8DCC', dark: '#3E64A5', soft: 'rgba(106,141,204,.15)', on: '#000000', cta: '#3E64A5', ctaDark: '#2F4E85', onCta: '#ffffff' },
+    // Infinity Wear (roupa masculina/calçados): prata e dourado sobre preto; dourado c/ texto preto 8,6:1
+    infinitywear: { bg: '#000000', card: '#0D0D0D', line: 'rgba(201,160,64,.30)',
+                brand: '#C9A040', dark: '#A9852F', soft: 'rgba(201,160,64,.15)', on: '#000000' },
+    // Ótica Pizani — logo preto em traço fino sobre branco; botão preto com texto branco (~19:1)
+    oticapizani: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E6E6E6',
+                brand: '#1A1A1A', dark: '#000000', soft: 'rgba(26,26,26,.06)', on: '#ffffff' },
+    // Dyfe: logo creme e amarelo sobre azul-lavanda chapado; fundo igual ao do logo, preço e botão em marinho (4,7:1 no fundo, 14:1 no cartão), texto do botão branco
+    dyfe: { bg: '#8291D2', card: '#FFFFFF', line: 'rgba(30,39,87,.22)',
+                brand: '#1E2757', dark: '#141B40', soft: 'rgba(30,39,87,.10)', on: '#ffffff' },
+    // Gata Manhosa: logo branco e rosa-pink sobre preto chapado; fundo preto igual ao logo, preço em pink #DD3197 (4,9:1 no fundo), botão em pink fechado #C92A88 com texto branco (5,0:1)
+    gatamanhosa: { bg: '#000000', card: '#101010', line: 'rgba(221,49,151,.30)',
+                brand: '#DD3197', dark: '#B8237A', soft: 'rgba(221,49,151,.14)', on: '#ffffff', cta: '#C92A88', ctaDark: '#A81F72', onCta: '#ffffff' },
+    // Óticas Centro Visual — marinho e azul-turquesa do logo; logo em fundo azul bem claro → bg igual; botão marinho com texto branco (~13:1)
+    oticascentrovisual: { bg: '#EAF5FD', card: '#FFFFFF', line: '#D3E5F3',
+                brand: '#0C3054', dark: '#082440', soft: 'rgba(84,192,192,.14)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
@@ -717,7 +949,7 @@
   // salvar/restaurar as cores no painel não pode apagar o layout escolhido
   function extrasDoTema() {
     const t0 = (storeRow && storeRow.tema) || {}, x = {};
-    ['layout', 'catImgs', 'blocos', 'slides', 'soLogo', 'fotoInteira'].forEach(k => { if (t0[k] != null) x[k] = t0[k]; });
+    ['layout', 'catImgs', 'blocos', 'slides', 'soLogo', 'fotoInteira', 'msgWhats', 'catsFixas', 'fonteGrande', 'textos', 'whatsapps', 'instagram', 'bannerProporcao'].forEach(k => { if (t0[k] != null) x[k] = t0[k]; });
     return x;
   }
   function aplicaTema(cor) {
@@ -764,13 +996,29 @@
     }
   }
 
+  // 23/11/2026 (Lucas): foto inteira é escolha de cada produto; sem escolha, segue o tema da loja.
+  function fotoInteiraDe(p) {
+    if (p && p.fotoInteira != null) return !!p.fotoInteira;
+    return !!(storeRow && storeRow.tema && storeRow.tema.fotoInteira);
+  }
+  function aplicaPreviaFotoInteira() {
+    const up = $('#admin-uploader'), ck = $('#admin-foto-inteira');
+    if (up && ck) up.classList.toggle('foto-inteira', ck.checked);
+  }
+  let adminFotoInteiraMexeu = false;
+  document.addEventListener('change', ev => { if (ev.target && ev.target.id === 'admin-foto-inteira') { adminFotoInteiraMexeu = true; aplicaPreviaFotoInteira(); } });
+
   async function loadCatalog() {
     if (!storeRow) return catalog;
     const rows = await sbGet('pl_catalog_products?store_id=eq.' + storeRow.id +
       '&is_active=eq.true&select=*,pl_catalog_product_images(id,url,is_primary,position,variant_name)' +
       '&order=position.asc,created_at.desc');
     carregou = true;
-    catalog = resolveKits(mapCatalogRows(rows), true);
+    // 27/11/2026 (Lucas): estoque zerado some da vitrine. Estoque vazio (null) = loja não controla, continua aparecendo.
+    // Produto com tamanhos e todos zerados também some.
+    const disponivel = p => !(p.estoque != null && p.estoque <= 0) &&
+      !(Array.isArray(p.tamanhos) && p.tamanhos.length && !p.tamanhos.some(x => Number(x.q) > 0));
+    catalog = resolveKits(mapCatalogRows(rows).filter(disponivel), true);
     save();
     return catalog;
   }
@@ -815,6 +1063,7 @@
         imageMeta: imgs.map(x => ({ id: x.id, url: x.url, variantName: (x.variant_name || '').trim() })),
         desc: r.description || '', unit: r.unit_name || '',
         estoque: r.estoque == null ? null : Number(r.estoque),   // null = loja não controla
+        tamanhos: normalizaTamanhos(r.tamanhos),   // 26/11/2026: [{t:'39', q:1}] — vazio = sem tamanho
         position: Number(r.position) || 0,  // ordem definida pelo lojista (setas ↑↓)
         kit: Array.isArray(r.kit_itens) ? r.kit_itens : [],   // kit = ids das peças; vazio = produto normal
         createdAt: r.created_at || '',
@@ -822,6 +1071,7 @@
         cats: cats,                         // o produto pode aparecer em varias categorias
         parcelas: Number(r.parcelas) || 0,
         installmentInterestRate: Number(r.installment_interest_rate) || 0,
+        fotoInteira: r.foto_inteira == null ? null : !!r.foto_inteira,   // null = segue o padrão da loja
         categoria: categoriaDe(r)
       };
     });
@@ -837,7 +1087,7 @@
       if (!storeRow) return;
       await loadCatalog();
       renderStore(); renderCatalog();
-      aplicaPermissoes();   // owner_email so chega com a loja carregada
+      aplicaPermissoes(); atualizaDono();   // quem é dono só dá pra saber com a loja carregada
       atualizaLimite();     // o whatsapp da loja (CTA do limite) so chega agora
       ultimaCarga = Date.now(); novasTentativas = 0;
     } catch (e) {
@@ -1011,7 +1261,36 @@
       if (n === 'tryon') { const tp = document.createElement('div'); tp.className = 'pv-topo'; tp.hidden = true; tp.innerHTML = '<img alt="">'; x.after(tp); }
     });
   }
+  // 09/12/2026 (Lucas, Ótica Maldonado): produto com variantes por foto (ex.: "Lente transparente" / "Com clip-on (lente solar)")
+  // -> a cliente escolhe DENTRO do provador qual versão vai provar; a prova sai da foto escolhida (fotoSel).
+  function montaEscolhaProvador() {
+    const box = document.getElementById('tryon-variante'), lista = document.getElementById('tv-opcoes');
+    if (!box || !lista) return;
+    lista.textContent = '';
+    const meta = (current && current.imageMeta) || [];
+    const fotos = (current && current.imgs && current.imgs.length ? current.imgs : [current && current.img]).filter(Boolean);
+    const ops = meta.map((m, i) => ({ i: i, nome: String(m.variantName || '').trim(), url: fotos[i] || m.url })).filter(o => o.nome && o.url);
+    box.hidden = ops.length < 2;
+    if (box.hidden) return;
+    if (!ops.some(o => o.i === fotoSel)) fotoSel = ops[0].i;
+    ops.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tv-op' + (o.i === fotoSel ? ' sel' : '');
+      const im = document.createElement('img'); im.alt = o.nome; bindImg(im, o.url, current.name);
+      const sp = document.createElement('span'); sp.textContent = o.nome;
+      b.appendChild(im); b.appendChild(sp);
+      b.addEventListener('click', () => {
+        fotoSel = o.i;
+        lista.querySelectorAll('.tv-op').forEach(x => x.classList.remove('sel'));
+        b.classList.add('sel');
+        try { bindImg($('#p-img'), o.url, current.name); $$('#p-thumbs .p-thumb').forEach((x, k) => x.classList.toggle('sel', k === o.i)); } catch (e) {}
+      });
+      lista.appendChild(b);
+    });
+  }
   function show(name) {
+    if (name === 'tryon') { try { montaEscolhaProvador(); } catch (e) {} }
+    if (name === 'tryon' && lojaDeRoupa()) { const tx = document.querySelector('#screen-tryon .tryon-box > .muted'); if (tx) tx.textContent = 'Informe seu WhatsApp e envie uma foto de corpo inteiro, de frente e com boa luz.'; }
     // sair do produto tira o ?p= da URL: senão o lojista copia da barra achando
     // que é o link do catálogo e manda o cliente pra um modelo só
     if (name === 'catalog' && new URLSearchParams(location.search).get('p')) {
@@ -1177,14 +1456,26 @@
     // Só filtra se algum produto usa MESMO essa unidade. Na Charme Prime o link
     // é "Charme Prime"/"Órbita" mas o cadastro diz "Matriz" — filtrar escondia
     // 7 de 10 produtos dos dois links.
-    if (slugFixa && !catalog.some(p => p.unit && slugUnidade(p.unit) === slugFixa)) slugFixa = null;
+    if (slugFixa && !catalog.some(p => p.unit && unidadesDaLoja().some(u => slugUnidade(u.rotulo) === slugUnidade(p.unit)))) slugFixa = null;   // 27/11: só desliga o filtro se a loja não usa NENHUMA unidade oficial (antes: se a unidade do link não tinha produto)
+    if (LOJAS_UNIDADE_SEM_FILTRO.has(STORE_SLUG)) slugFixa = null;   // 01/12 (Lucas): Magrini mostra as armações de todas as unidades em todos os links
     const visiveis = catalog.filter(p =>
       doTipo(p) &&
       (!catFiltro || produtoTemCategoria(p, catFiltro)) &&
       (!termo || textoBusca(p.name).includes(termo)) &&
       (!slugFixa || !p.unit || slugUnidade(p.unit) === slugFixa)
     ).sort((a, b) => Number(b.featured) - Number(a.featured) || (a.position - b.position));
-    visiveis.forEach(p => {
+    // 28/11/2026 (Lucas): no início, lente sai da grade das armações e vai para a seção "Lentes" logo abaixo.
+    const ehLente = p => (p.cats || [p.cat]).some(c => /^lentes?\b/.test(semAcento(c))) || (/^lentes?\b/.test(semAcento(p.name)) && !/oculos|armac/.test(semAcento(p.name)));
+    const naHome = !catFiltro && !termo;
+    const lentesHome = naHome ? visiveis.filter(ehLente) : [];
+    if (naHome) for (let i = visiveis.length - 1; i >= 0; i--) if (ehLente(visiveis[i])) visiveis.splice(i, 1);
+    let secLentes = $('#catalog-lentes');
+    if (!secLentes) { secLentes = document.createElement('section'); secLentes.id = 'catalog-lentes'; secLentes.className = 'catalog-lentes';
+      const h = document.createElement('h2'); h.className = 'app-sec-tit'; h.textContent = 'Lentes'; h.style.margin = '24px 0 12px';
+      const g = document.createElement('div'); g.className = grid.className; g.id = 'catalog-lentes-grid'; secLentes.append(h, g); grid.parentNode.insertBefore(secLentes, grid.nextSibling); }
+    const gridLentes = $('#catalog-lentes-grid'); gridLentes.innerHTML = ''; secLentes.hidden = !lentesHome.length;
+    [...visiveis, ...lentesHome].forEach(p => {
+      const destino = lentesHome.includes(p) ? gridLentes : grid;
       // DOM seguro: nome do produto vem do lojista, nunca concatenar em HTML.
       const card = document.createElement('div');
       card.className = 'prod-card';
@@ -1201,6 +1492,7 @@
       precos.appendChild(preco);
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'pc-try'; btn.textContent = layoutApp() ? 'Provar' : 'Provar virtualmente';
+      if (ehLente(p)) btn.hidden = true;   // lente não se prova no rosto
       if (p.featured) {
         const selo = document.createElement('span'); selo.className = 'product-badge'; selo.textContent = 'Destaque'; body.appendChild(selo);
       }
@@ -1217,7 +1509,7 @@
         unidade.textContent = 'Unidade: ' + p.unit; body.appendChild(unidade);
       }
       body.append(precos, btn);
-      if (LOJAS_COMPRA_DIRETA.has(STORE_SLUG)) {
+      if (LOJAS_COMPRA_DIRETA.has(STORE_SLUG) || vendeOnline()) {
         const comprar = document.createElement('button');
         comprar.type = 'button'; comprar.className = 'pc-buy'; comprar.textContent = 'Comprar';
         comprar.addEventListener('click', ev => { ev.stopPropagation(); comprarDireto(p); });
@@ -1229,6 +1521,7 @@
         if (pct > 0 && pct <= 85) { const off = document.createElement('span'); off.className = 'pc-off'; off.textContent = '-' + pct + '%'; card.appendChild(off); }
       }
       bindImg(thumb, p.img, p.name);
+      thumb.classList.toggle('inteira', fotoInteiraDe(p));
       // Botão leva DIRETO pra prova (menos um passo pro cliente).
       card.querySelector('.pc-try').addEventListener('click', ev => {
         ev.stopPropagation();
@@ -1236,7 +1529,7 @@
       });
       // Resto do card abre a página do produto (detalhe e compra).
       card.addEventListener('click', () => openProduct(p));
-      grid.appendChild(card);
+      destino.appendChild(card);
     });
     // "Seu catálogo está vazio" só depois que o servidor respondeu: antes disso
     // não se sabe se está vazio ou ainda carregando.
@@ -1272,22 +1565,30 @@
     if (!layoutApp() || !storeRow) { window.PLVitrineApp.remove(); return; }
     const fixa = unidadeFixa();
     let slugFixa = fixa ? slugUnidade(fixa.rotulo) : null;
-    if (slugFixa && !catalog.some(p => p.unit && slugUnidade(p.unit) === slugFixa)) slugFixa = null;
+    if (slugFixa && !catalog.some(p => p.unit && unidadesDaLoja().some(u => slugUnidade(u.rotulo) === slugUnidade(p.unit)))) slugFixa = null;   // 27/11: só desliga o filtro se a loja não usa NENHUMA unidade oficial (antes: se a unidade do link não tinha produto)
+    if (LOJAS_UNIDADE_SEM_FILTRO.has(STORE_SLUG)) slugFixa = null;   // 01/12 (Lucas): Magrini mostra as armações de todas as unidades em todos os links
     window.PLVitrineApp.render({
       loja: { slug: STORE_SLUG, nome: storeRow.display_name || STORE.name, logo: storeRow.logo_url || '', bio: storeRow.bio || '', whatsapp: storeRow.whatsapp || '' },
       tema: storeRow.tema || {},
+      unidades: unidadesTema(),
+      fotoInteira: fotoInteiraDe,
       catalog: catalog.filter(p => doTipo(p) && (!slugFixa || !p.unit || slugUnidade(p.unit) === slugFixa))
         .sort((a, b) => Number(b.featured) - Number(a.featured) || (a.position - b.position)),
       cats: categoriasDaLoja(),
       catInicial: catFiltro,
+      secaoDe: usaSecoesPeca() ? secaoDe : null,
+      ordemSecoes: SECOES_PECA.map(x => x[0]).concat('Outros'),
       icone: iconeCategoria, temCat: produtoTemCategoria, preco: precoProduto, temOferta: temOferta, brl: brl, ehKit: ehKit,
       abrir: p => openProduct(p),
       provar: p => { if (ehKit(p)) openProduct(p); else startTryOn(p); },
       mudouCategoria: c => { catFiltro = c; try { history.pushState({ cat: c }, '', linkCategoria(c)); } catch (e) {} },
       admin: () => { const b = $('#btn-admin'); if (b) b.click(); },
+      subirBanner: f => subirBanner(f),
       sb: { url: SB_URL, key: SB_ANON },
       podeEditar: () => ehDono(),
       minhasProvas: minhasProvas,
+      // 25/11/2026: o cliente apaga uma prova de "Minhas provas" (só some deste aparelho)
+      removerProva: id => { try { localStorage.setItem(MINHAS_KEY, JSON.stringify(minhasProvas().filter(x => x && String(x.id) !== String(id)))); } catch (e) {} document.dispatchEvent(new CustomEvent('pl-minhas-provas')); },
       comprarProva: comprarMinhaProva,
       verProdutoProva: item => { const p = catalog.find(x => String(x.id) === String(item && item.pid)); if (p) openProduct(p); },
       escalaLogo: escalaLogoSalva,
@@ -1709,7 +2010,10 @@
   function renderAdminCategorias() {
     const box = $('#admin-categorias-opcoes');
     if (!box) return;
-    const todas = normalizaCategorias(categoriasDaLoja(true).concat(adminCategoriasSelecionadas), MAX_CATS_LOJA);
+    // 28/11/2026: os blocos fixos do tema (ex.: Óticas Original: Armações, Óculos de Sol, Lentes) aparecem como opção no cadastro
+    const fixas = ((storeRow && storeRow.tema && Array.isArray(storeRow.tema.catsFixas)) ? storeRow.tema.catsFixas : [])
+      .map(c => c && (typeof c.cat === 'string' ? c.cat : c.nome)).filter(c => c && String(c).indexOf('__') !== 0);
+    const todas = normalizaCategorias(categoriasDaLoja(true).concat(fixas, adminCategoriasSelecionadas), MAX_CATS_LOJA);
     const ehSel = c => adminCategoriasSelecionadas.some(s => s.localeCompare(c, 'pt-BR', { sensitivity: 'base' }) === 0);
     // marcadas primeiro: com 30+ categorias a recém-criada sumia lá no fim da lista
     const disponiveis = todas.filter(ehSel).concat(todas.filter(c => !ehSel(c)));
@@ -1765,7 +2069,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
-      const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_remove_category', {
+      await garanteToken().catch(() => {}); const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_remove_category', {
         method: 'POST', signal: controller.signal,
         headers: { apikey: SB_ANON, Authorization: 'Bearer ' + sessao.token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_slug: STORE_SLUG, p_category: categoria })
@@ -1977,11 +2281,53 @@
     });
   }
 
+  // ─────────── Tamanhos (26/11/2026, Beulá) ───────────
+  // Guardados em pl_catalog_products.tamanhos (jsonb): [{ t:'39', q:1 }, ...]. Sem tamanhos = produto como sempre foi.
+  function normalizaTamanhos(v) {
+    if (!Array.isArray(v)) return [];
+    const vistos = new Set();
+    return v.map(x => ({ t: String((x && (x.t != null ? x.t : x.tamanho)) || '').trim().slice(0, 12),
+                         q: Math.max(0, Math.floor(Number(x && (x.q != null ? x.q : x.qtd)) || 0)) }))
+      .filter(x => x.t && !vistos.has(x.t.toLowerCase()) && vistos.add(x.t.toLowerCase()));
+  }
+  let tamanhoSel = '', tamanhoDe = null;
+  function temTamanhos(p) { return !!(p && p.tamanhos && p.tamanhos.length); }
+  function renderTamanhosCliente() {
+    ['#p-tamanhos', '#r-tamanhos', '#va-produto .vp-tam'].forEach(sel => {
+      const box = $(sel); if (!box) return;
+      const p = current;
+      box.hidden = !temTamanhos(p);
+      box.classList.remove('falta');
+      if (box.hidden) return;
+      box.querySelector('.p-tam-escolhido').textContent = tamanhoSel || 'escolha um';
+      const lista = box.querySelector('.p-tam-opcoes'); lista.textContent = '';
+      p.tamanhos.forEach(x => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'p-tam' + (x.t === tamanhoSel ? ' sel' : '');
+        b.textContent = x.t; b.disabled = x.q <= 0;
+        b.title = x.q <= 0 ? 'Esgotado' : (x.q === 1 ? 'Última peça' : x.q + ' disponíveis');
+        b.setAttribute('aria-pressed', x.t === tamanhoSel ? 'true' : 'false');
+        b.addEventListener('click', () => { tamanhoSel = x.t; renderTamanhosCliente(); });
+        lista.appendChild(b);
+      });
+    });
+  }
+  // Produto com tamanho disponível exige a escolha antes de abrir o WhatsApp.
+  function faltaTamanho(p) {
+    if (!temTamanhos(p) || tamanhoSel || !p.tamanhos.some(x => x.q > 0)) return false;
+    ['#p-tamanhos', '#r-tamanhos', '#va-produto .vp-tam'].forEach(sel => { const box = $(sel); if (box && !box.hidden) box.classList.add('falta'); });
+    toast('Escolha o tamanho antes de comprar');
+    return true;
+  }
+  function textoTamanho() { return tamanhoSel ? ' Tamanho: ' + tamanhoSel + '.' : ''; }
+
   function openProduct(p, semHistorico) {
     current = p;
+    if (tamanhoDe !== p.id) { tamanhoSel = ''; tamanhoDe = p.id; }   // trocou de produto: escolhe de novo
     pixelEvento('ViewContent', _pxProduto(p));
     if (STORE.name) document.title = p.name + ' · ' + STORE.name;
     fotoSel = 0;   // produto novo, galeria volta pra primeira foto
+    $('#p-img').classList.toggle('inteira', fotoInteiraDe(p));
     bindImg($('#p-img'), p.img, p.name);
     $('#p-name').textContent = p.name;
     const precoOriginal = $('#p-old-price');
@@ -1999,18 +2345,19 @@
     $('#p-desc').textContent = p.desc || '';
     $('#p-unit').textContent = p.unit ? 'Unidade: ' + p.unit : '';
     $('#p-unit').hidden = !p.unit;
-    $('#btn-buy-direct').hidden = !LOJAS_COMPRA_DIRETA.has(STORE_SLUG);
+    $('#btn-buy-direct').hidden = !(LOJAS_COMPRA_DIRETA.has(STORE_SLUG) || vendeOnline()); if (vendeOnline()) $('#btn-buy-direct').textContent = 'Comprar';
     renderKitDoProduto(p);
     montaMiniaturas(p);
     // Layout App: a página do produto é a da prévia (vitrine-app.js). Kit segue na página antiga.
     const pgApp = layoutApp() && !ehKit(p) && window.PLVitrineApp && window.PLVitrineApp.produto && window.PLVitrineApp.produto(p, {
       setFoto: i => { fotoSel = i; },
       provar: () => { resetUploader(); show('tryon'); },
-      comprar: () => comprarNoWhatsapp(),
+      comprar: tel => comprarNoWhatsapp(tel),
       voltar: () => show('catalog'),
       valorParcela: valorParcela
     });
     if (!pgApp) { const sp = $('#screen-product'); if (sp) sp.classList.remove('va-pg'); }
+    renderTamanhosCliente();   // depois da página App existir (ela tem o próprio bloco .vp-tam)
     show('product');
     // troca a URL sem recarregar, pra quem chegou pelo catálogo poder copiar da
     // barra de endereço e o "voltar" do navegador funcionar
@@ -2108,12 +2455,12 @@
     el.innerHTML =
       '<button type="button" class="cam-x" aria-label="Fechar">×</button>' +
       '<div class="cam-palco"><video playsinline autoplay muted></video>' +
-        '<svg class="cam-mascara" viewBox="0 0 100 133" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+        (lojaDeRoupa() ? '' : '<svg class="cam-mascara" viewBox="0 0 100 133" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
           '<defs><mask id="cam-furo"><rect width="100" height="133" fill="#fff"/><ellipse cx="50" cy="58" rx="27" ry="36" fill="#000"/></mask></defs>' +
           '<rect width="100" height="133" fill="rgba(0,0,0,.55)" mask="url(#cam-furo)"/>' +
           '<ellipse class="cam-oval" cx="50" cy="58" rx="27" ry="36"/>' +
-        '</svg>' +
-        '<p class="cam-dica">Encaixe seu rosto no contorno<br><small>Olhe para a câmera, sem óculos e com boa luz</small></p>' +
+        '</svg>') +
+        (lojaDeRoupa() ? '<p class="cam-dica">Fique de frente para a câmera<br><small>De preferência de corpo inteiro e com boa luz</small></p>' : '<p class="cam-dica">Encaixe seu rosto no contorno<br><small>Olhe para a câmera, sem óculos e com boa luz</small></p>') +
       '</div>' +
       '<div class="cam-acoes"><button type="button" class="cam-disparo" aria-label="Tirar foto"><i></i></button>' +
       '<button type="button" class="cam-galeria">Enviar foto da galeria</button></div>';
@@ -2153,19 +2500,54 @@
   // armação no rosto. Toda loja do catálogo hoje é ótica, então o padrão é
   // óculos e a exceção é declarada. Quando entrar uma loja de roupa, o slug
   // dela entra aqui — até existir coluna de categoria na loja (é DDL).
-  const LOJAS_ROUPA = ['lojateste', 'provoulevou', 'ayzo'];
+  const LOJAS_ROUPA = ['lojateste', 'provoulevou', 'ayzo', 'intimissima', 'beula', 'dilauren', 'flordiliz', 'donnakah', 'infinitywear', 'gatamanhosa'];   // gatamanhosa (14/12): moda feminina, boutique & outlet   // infinitywear (08/12): roupa masculina e calçados;   // donnakah (07/12): moda feminina;   // flordiliz (01/12): moda feminina   // dilauren (25/11): bolsas; beula (25/11): roupa e calçados; óculos dela caem no RE_OCULOS pelo nome
   // Boné (22/10/2026): vai pro gerador de ROUPA com product_type 'bone', que troca o prompt de roupa
   // pelo de boné (mesmo boné/logo na cabeça; rosto, cabelo e fundo intactos).
   const RE_BONE = /\bbon[eé]s?\b|\bcap\b|trucker|snapback|aba reta|aba curva/i;
+  // 03/12/2026 (Lucas, Beulá): tênis/calçado vai pro gerador de ROUPA com product_type 'calcado',
+  // que troca o prompt (calça o produto nos pés em vez de trocar a roupa). Decide pelo NOME.
+  const RE_CALCADO = /\b(t[eê]nis|sapat[eê]nis|sapatos?|sand[aá]lias?|chinelos?|botas?|coturnos?|rasteirinhas?|rasteiras?|mocassins?|scarpins?|sneakers?|slides?|papetes?|tamancos?|sapatilhas?|mules?|crocs|alpargatas?)\b/i;
+  // loja real de roupa (as de demonstração misturam óculos, roupa e boné)
+  function lojaDeRoupa() { return LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && ['lojateste', 'provoulevou', 'ayzo'].indexOf(STORE_SLUG) === -1; }
+  if (lojaDeRoupa()) { document.documentElement.classList.add('loja-de-roupa'); const an = document.getElementById('admin-name'); if (an) an.placeholder = 'Ex.: Camisa polo azul'; }
   function categoriaDe(row) {
     const t = ((row && row.name) || '') + ' ' + ((row && row.description) || '');
     if (String(row && row.categoria || '').toLowerCase().trim() === 'bone' || RE_BONE.test(t)) return 'bone';
-    if (RE_OCULOS.test(t)) return 'oculos';
+    // loja de roupa: óculos só se o NOME disser (a descrição "excelente", "proteção solar" casava com RE_OCULOS)
+    if (lojaDeRoupa() ? /(^|[^a-zà-ú])([óo]culos|arma[çc][ãa]o|clip[- ]?on)(?![a-zà-ú])/i.test((row && row.name) || '') : RE_OCULOS.test(t)) return 'oculos';
+    if (LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && RE_CALCADO.test((row && row.name) || '')) return 'calcado';
     if (STORE_SLUG === 'prevedelloacessorios') return 'oculos'; // joias: usa o gerador de óculos (prompt) c/ bloco de joia por título
     const c = String(row && row.categoria || '').toLowerCase().trim();
-    if (c === 'oculos' || c === 'óculos') return 'oculos';
+    // 10/12/2026 (Infinity Wear): o painel grava categoria 'oculos' por padrão. Em loja de roupa isso mandava camisa e
+    // calça pro gerador de ÓCULOS. Lá, óculos só pelo NOME (RE_OCULOS, acima).
+    if ((c === 'oculos' || c === 'óculos') && !lojaDeRoupa()) return 'oculos';
     if (c === 'roupa' && LOJAS_ROUPA.indexOf(STORE_SLUG) === -1) return 'oculos';
     return 'roupa';
+  }
+
+  // 03/12/2026 (Lucas): loja de roupa/calçado não mostra tudo misturado no início — a vitrine
+  // separa em seções pelo TIPO DE PEÇA, deduzido do nome (Tênis, Calças, Camisetas...).
+  // Vale só para as lojas de LOJAS_ROUPA (menos as de demonstração, que têm o seletor de tipo).
+  const SECOES_PECA = [
+    ['Tênis e calçados', RE_CALCADO],
+    ['Vestidos e macacões', /vestido|macac[aã]o|macaquinho|jardineira/i],
+    ['Conjuntos', /^conjunto/i],
+    ['Calças', /\bcal[cç]as?\b|pantalona|legging|jogger/i],
+    ['Shorts e bermudas', /\bshorts?\b|bermudas?/i],
+    ['Saias', /\bsaias?\b/i],
+    ['Camisas', /\bcamisas?\b/i],
+    ['Camisetas e regatas', /camisetas?|regatas?|t-?shirts?/i],
+    ['Blusas e tops', /blusas?|cropped|\btops?\b|\bbody\b|\bbatas?\b/i],
+    ['Jaquetas e casacos', /jaquetas?|casacos?|blazers?|moletons?|cardigans?|coletes?|su[eé]ter|tric[oô]/i],
+    ['Bolsas', /bolsas?|mochilas?|carteiras?|necessaires?|clutch/i],
+    ['Bonés e chapéus', /\bbon[eé]s?\b|chap[eé]us?|\bcap\b/i],
+    ['Acessórios', /cintos?|colar|brincos?|pulseiras?|an[eé]is|anel|rel[oó]gios?|meias?|len[cç]os?/i]
+  ];
+  const usaSecoesPeca = () => LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && !LOJAS_TIPOS.has(STORE_SLUG) && STORE_SLUG !== 'lojateste';
+  function secaoDe(p) {
+    const n = (p && p.name) || '';
+    const s = SECOES_PECA.find(x => x[1].test(n));
+    return s ? s[0] : 'Outros';
   }
 
   function soDigitos(v) { return String(v || '').replace(/\D/g, ''); }
@@ -2244,8 +2626,11 @@
       // Telefone/loja que a função não reconheceu não zera o contador local.
       if (!d || d.erro) return null;
       // DDD fora da área atendida pela loja (14/10/2026, pl_catalog_stores.ddds_permitidos): não prova
-      if (d.pausado) { _provPausado = true; absorveServidor(tel, 999); return 999; }
-      if (d.ddd_bloqueado) { _dddBloq[tel] = (d.ddds || []).join(', '); absorveServidor(tel, 999); return 999; }
+      if (d.pausado) { _provPausado = true; return 999; }   // 09/11/2026: pausa NAO vira contador do dia (prendia o cliente depois que a loja voltava)
+      if (d.ddd_bloqueado) { _dddBloq[tel] = (d.ddds || []).join(', '); return 999; }
+      _provPausado = false;
+      // 09/11/2026: limpa a marca 999 que versoes antigas gravavam na pausa ou no DDD bloqueado
+      if (provasLocais(tel) >= 999) { const _o = lerProvas(); delete _o.tel[tel]; salvarProvas(_o); }
       delete _dddBloq[tel];
       // franquia definida no banco (por loja) vence a constante local.
       // ilimitado=true (limite_diario NULL na loja) = sem teto — Satika foi a 1ª.
@@ -2253,6 +2638,9 @@
       else if (Number(d.limite) > 0) MAX_PROVAS_DIA = Number(d.limite);
       // o servidor tambem conta por IP: trocar um digito do telefone nao zera
       const usadas = Math.max(Number(d.usadas) || 0, Number(d.ip_usadas) || 0);
+      // 01/12/2026 (ESM, DDD 88): recusa antiga (DDD fora, pausa) travava o aparelho o dia todo mesmo depois
+      // de liberado. Se o saldo local veio de recusa e o banco agora diz que ainda há provas, volta ao número do banco.
+      { const o = lerProvas(); if (o.lim && o.lim[tel] && usadas < MAX_PROVAS_DIA) { o.tel[tel] = usadas; delete o.lim[tel]; salvarProvas(o); } }
       absorveServidor(tel, usadas);
       return usadas;
     } catch (e) {
@@ -2288,6 +2676,7 @@
     if (!tel || !isFinite(MAX_PROVAS_DIA)) return;
     const o = lerProvas();
     o.tel[tel] = MAX_PROVAS_DIA;
+    o.lim = o.lim || {}; o.lim[tel] = 1;   // 01/12: marca que veio de recusa do servidor (não de prova feita)
     salvarProvas(o);
     _ultimoTelConsultado = '';
   }
@@ -2400,6 +2789,11 @@
   }
 
   async function geraProva(tel, chave) {
+    // Intimissima (06/11/2026): loja sem peca intima, segundo o Lucas. Se uma peca intima for cadastrada, nao gera prova.
+    if (STORE_SLUG === 'intimissima' && /(lingerie|calcinha|suti[aã]|cueca|tanga|fio[ -]?dental|biqu[ií]ni|body|corpete|espartilho|camisola|baby[ -]?doll|sensual|er[oó]tic|cinta[ -]?liga)/i.test(String((current && current.name) || ''))) {
+      toast('O provador não está disponível para esta peça.');
+      return;
+    }
     _telPixel = String(tel || '');
     pixelEvento('Lead', _pxProduto(current));
     show('loading');
@@ -2492,7 +2886,7 @@
   }
   function comprarMinhaProva(item) {
     const p = catalog.find(x => String(x.id) === String(item && item.pid));
-    if (!p) { toast('Essa armação não está mais no catálogo.'); return; }
+    if (!p) { toast(lojaDeRoupa() ? 'Essa peça não está mais no catálogo.' : 'Essa armação não está mais no catálogo.'); return; }
     current = p; fotoSel = Number(item.foto) || 0;
     comprarNoWhatsapp();
   }
@@ -2503,6 +2897,7 @@
     img.src = urlProva || userPhoto || fallbackSvg('Sua prova');
     bindImg($('#result-thumb'), fotoAtual() || current.img, current.name);
     $('#result-name').textContent = nomeProdutoAtual();
+    renderTamanhosCliente();
     const precoOriginal = $('#result-old-price');
     precoOriginal.textContent = precoOriginalTxt(current);
     precoOriginal.hidden = !precoOriginal.textContent;
@@ -2640,17 +3035,22 @@
   let adminCatalog = [];
   const selecionados = new Set();
   let adminLoading = 0;
-  async function catalogManage(action, data = {}) {
+  async function catalogManage(action, data = {}, _jaTentou) {
+    await garanteToken();
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), 45000);
     try {
-      const response = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_manage', {
+      await garanteToken().catch(() => {}); const response = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_manage', {
         method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + (sessao && sessao.token),
           'Content-Type': 'application/json' },
         body: JSON.stringify({ p_store_id: storeRow.id, p_action: action, p_data: data }), signal: controller.signal
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Não foi possível salvar');
+      if (!response.ok && !_jaTentou && /jwt|expired/i.test(String(result.message || ''))) {
+        await garanteToken(true);
+        return catalogManage(action, data, true);
+      }
+      if (!response.ok) throw new Error(/jwt|expired/i.test(String(result.message || '')) ? 'Sua sessão expirou. Saia e entre de novo no painel para continuar.' : (result.message || 'Não foi possível salvar'));
       return result;
     } finally { clearTimeout(timer); }
   }
@@ -2749,7 +3149,7 @@
          : t.length === 10 ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 6) + '-' + t.slice(6) : t;
   }
   async function bloqueios(acao, tel) {
-    const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_bloqueios', {
+    await garanteToken().catch(() => {}); const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_bloqueios', {
       method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + (sessao && sessao.token),
         'Content-Type': 'application/json' },
       body: JSON.stringify({ p_store_id: storeRow.id, p_acao: acao, p_telefone: tel || null })
@@ -2799,7 +3199,7 @@
 
   // Limite de provas por cliente/dia (pl_catalog_limite: sem p_limite lê, com p_limite grava)
   async function limiteCatalogo(valor) {
-    const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_limite', {
+    await garanteToken().catch(() => {}); const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_limite', {
       method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + (sessao && sessao.token),
         'Content-Type': 'application/json' },
       body: JSON.stringify(valor == null ? { p_store_id: storeRow.id } : { p_store_id: storeRow.id, p_limite: valor })
@@ -2847,10 +3247,19 @@
   // ─────────── Menu do painel (abas) ───────────
   // Cada .admin-aba é um bloco; o menu mostra um de cada vez. Guard: HTML em
   // cache sem as abas não tem .admin-aba e aí tudo continua visível como antes.
+  // 14/12/2026: aba Pedidos (pedidos.js). Token renovado a cada chamada (garanteToken).
+  function plPedidosCtx() { return { store: storeRow && storeRow.id, url: SB_URL, anon: SB_ANON, toast: toast, slug: STORE_SLUG, nome: storeRow && storeRow.display_name, logo: storeRow && storeRow.logo_url, painel3: !!(storeRow && !(storeRow.tema && storeRow.tema.painel_v3 === false)), token: async () => { await garanteToken(); return sessao.token; } }; }
+  function plPedidosLiga() { try { if (window.PLPedidos && storeRow && sessao) window.PLPedidos.liga(plPedidosCtx()); } catch (e) {} }
+  // 14/12/2026: painel v3 (visual Vitrine) é o padrão; tema.painel_v3=false volta a loja para o painel antigo (painel3.js)
+  window.__plMostraAba = (n) => mostraAba(n);
+  function plPainel3Liga() { try { if (window.PLPainel3 && storeRow && sessao) window.PLPainel3.liga(plPedidosCtx()); } catch (e) {} }
   function mostraAba(nome) {
     const abas = $$('.admin-aba');
     if (!abas.length) return;
     if (!abas.some(a => a.dataset.aba === nome)) nome = 'produtos';
+    if (nome === 'lentes' && !(storeRow && storeRow.fluxo_lentes)) nome = 'produtos';
+    // produto novo: a caixinha "foto inteira" já vem no padrão da loja
+    try { if (nome === 'cadastrar' && !editando && !adminFotoInteiraMexeu) { const ck = $('#admin-foto-inteira'); if (ck) { ck.checked = fotoInteiraDe(null); aplicaPreviaFotoInteira(); } } } catch (e) {}
     abas.forEach(a => { a.hidden = a.dataset.aba !== nome; });
     $$('.admin-menu-btn').forEach(b => {
       const on = b.dataset.aba === nome;
@@ -2860,12 +3269,45 @@
     atualizaVaziosAbas();
     if (nome === 'bloqueios' && storeRow && sessao) { bloqueios('listar').catch(() => {}); limiteCatalogo().catch(() => {}); }
     if (nome === 'plano' && storeRow && sessao) meuPlano().catch(() => {});
+    if (nome === 'lentes' && storeRow && storeRow.fluxo_lentes) lzaAbrirAba();
+    if (nome === 'pedidos' && storeRow && sessao && window.PLPedidos) window.PLPedidos.abre(plPedidosCtx());
+    try { if (window.PLPainel3) window.PLPainel3.abre(nome); } catch (e) {}
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   }
   function atualizaVaziosAbas() {
     const cv = $('#categorias-vazio');
     if (cv) cv.hidden = categoriasDaLoja(true).length > 0;
   }
+  // ─────────── Banners: upload pelo Personalizar da vitrine (30/11/2026, Lucas) ───────────
+  // A imagem sobe na hora para o storage (pl-catalog-banner, só o dono); a lista vai em tema.slides ao Salvar.
+  const WH_BANNER = 'https://n8n.segredosdodrop.com/webhook/pl-catalog-banner';
+  function bnReduz(file) {   // banner pede mais resolução que foto de produto: até 1800 px de largura
+    return new Promise(resolve => {
+      const u = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(u);
+        const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+        const k = Math.min(1, 1800 / w0), c = document.createElement('canvas');
+        c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); resolve(null); };
+      img.src = u;
+    });
+  }
+  async function subirBanner(file) {
+    let b64 = await bnReduz(file);
+    if (!b64) b64 = await compressImage(file);   // HEIC do iPhone etc.
+    if (!b64) throw new Error('imagem inválida');
+    await garanteToken().catch(() => {});
+    const r = await fetch(WH_BANNER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store_slug: STORE_SLUG, mime: 'image/jpeg', image_b64: b64 }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (!d || !d.logo_url) throw new Error('sem url');
+    return d.logo_url;
+  }
+
   // ─────────── Aba Conta: trocar senha (16/10/2026) ───────────
   {
     const btn = $('#btn-senha-salvar'), msg = $('#senha-msg');
@@ -2907,7 +3349,7 @@
   const brlP = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const dataBr = d => { if (!d) return '—'; const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(x) ? '—' : x.toLocaleDateString('pt-BR'); };
   async function meuPlano() {
-    const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_meu_plano', {
+    await garanteToken().catch(() => {}); const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_meu_plano', {
       method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + (sessao && sessao.token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_slug: storeRow.slug })
     });
@@ -2918,7 +3360,7 @@
     planoInfo = d;
     // o preço por prova vem da simulação do próprio fluxo de cobrança (mesma regra do PIX)
     try {
-      const rs = await fetch(AVULSA_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + (sessao && sessao.token), 'Content-Type': 'application/json' },
+      await garanteToken().catch(() => {}); const rs = await fetch(AVULSA_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + (sessao && sessao.token), 'Content-Type': 'application/json' },
         body: JSON.stringify({ quantidade: 50, store_id: d.store_id, simular: true }) });
       const s = await rs.json().catch(() => ({}));
       if (s && s.ok) { d.preco_prova = s.preco_prova; if (d.provas == null) d.provas = s.provas_plano; if (d.valor == null) d.valor = s.valor_plano; }
@@ -2973,7 +3415,7 @@
       const q = avulsaQtd();
       btn.disabled = true; diz('Gerando o PIX…');
       try {
-        const r = await fetch(AVULSA_URL, {
+        await garanteToken().catch(() => {}); const r = await fetch(AVULSA_URL, {
           method: 'POST', headers: { Authorization: 'Bearer ' + (sessao && sessao.token), 'Content-Type': 'application/json' },
           body: JSON.stringify({ quantidade: q, store_id: planoInfo.store_id })
         });
@@ -2996,7 +3438,7 @@
     avulsaTimer = setInterval(async () => {
       if (Date.now() - ini > 30 * 60 * 1000) { clearInterval(avulsaTimer); return; }
       try {
-        const r = await fetch(AVULSA_URL + '-status?payment_id=' + encodeURIComponent(pid), { headers: { Authorization: 'Bearer ' + (sessao && sessao.token) } });
+        await garanteToken().catch(() => {}); const r = await fetch(AVULSA_URL + '-status?payment_id=' + encodeURIComponent(pid), { headers: { Authorization: 'Bearer ' + (sessao && sessao.token) } });
         const d = await r.json().catch(() => ({}));
         if (d.status === 'approved' && d.aplicado) {
           clearInterval(avulsaTimer);
@@ -3126,7 +3568,32 @@
       list.appendChild(item);
     });
     atualizaSelecao();
+    aplicaFiltroAdmin();
   }
+  // 09/11/2026: busca por nome/categoria e filtro Todos/Publicados/Rascunhos (só esconde; ordem e índices seguem iguais)
+  let filtroAdmin = 'todos';
+  function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function aplicaFiltroAdmin() {
+    const busca = $('#admin-busca'), lista = $('#admin-list'); if (!lista) return;
+    const q = semAcento(busca ? busca.value.trim() : '');
+    let visiveis = 0;
+    lista.querySelectorAll('.admin-item').forEach(el => {
+      const p = adminCatalog.find(x => String(x.id) === el.dataset.pid);
+      let ok = !!p;
+      if (ok && filtroAdmin === 'rascunhos') ok = !p.active;
+      if (ok && filtroAdmin === 'publicados') ok = !!p.active;
+      if (ok && q) ok = semAcento([p.name, p.category, p.categoria, p.categoria_vitrine].join(' ')).includes(q);
+      el.hidden = !ok; if (ok) visiveis++;
+    });
+    const vazio = $('#admin-filtro-vazio'); if (vazio) vazio.hidden = visiveis > 0 || !adminCatalog.length;
+  }
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'admin-busca') aplicaFiltroAdmin(); });
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('.admin-filtro-status button'); if (!b) return;
+    filtroAdmin = b.dataset.filtro || 'todos';
+    document.querySelectorAll('.admin-filtro-status button').forEach(x => x.classList.toggle('on', x === b));
+    aplicaFiltroAdmin();
+  });
   let reordenando = false;
   async function moveProduct(indice, dir) {
     if (reordenando) return;
@@ -3182,6 +3649,11 @@
   $('#admin-interest-type').addEventListener('change', atualizaCampoJuros);
 
   let adminFotoOcupada = false;
+  // Botão "Adicionar nova foto": aparece depois da 1ª foto e some ao chegar no limite.
+  function atualizaBotaoNovaFoto() {
+    const b = $('#admin-add-foto');
+    if (b) b.hidden = !adminFotosPreview.some(f => f.url) || adminFotosPreview.length >= MAX_FOTOS_PRODUTO;
+  }
   function sincronizaFotos() {
     adminFotosB64 = adminFotosPreview.map(f => f.b64 || '');
     adminPhotoB64 = adminFotosB64[0] || '';
@@ -3192,6 +3664,7 @@
     const conta = $('#admin-up-conta');
     conta.textContent = adminFotosPreview.length + ' fotos';
     conta.hidden = adminFotosPreview.length < 2;
+    atualizaBotaoNovaFoto();
   }
 
   async function escolheFotoVariante(foto, file) {
@@ -3221,6 +3694,7 @@
 
   function renderAdminVariacoes(fotos) {
     adminFotosPreview = fotos;
+    atualizaBotaoNovaFoto();
     const lista = $('#admin-variacoes-lista');
     lista.textContent = '';
     fotos.forEach((foto, i) => {
@@ -3298,7 +3772,7 @@
     lista.replaceChildren();
     const nomes = catalog.concat(adminCatalog).map(p => p.unit).filter(Boolean);
     if (typeof LOJAS_COMPRA_WHATSAPP !== 'undefined') {
-      (LOJAS_COMPRA_WHATSAPP[STORE_SLUG] || []).forEach(loja => nomes.push(loja.rotulo));
+      lojasCompra().forEach(loja => nomes.push(loja.rotulo));
     }
     [...new Set(nomes)].sort((a,b) => a.localeCompare(b, 'pt-BR')).forEach(nome => {
       const option = document.createElement('option'); option.value = nome; lista.appendChild(option);
@@ -3310,6 +3784,7 @@
     stagedProductId = null;
     editando = p;
     $('#admin-featured').checked = !!p.featured;
+    $('#admin-foto-inteira').checked = fotoInteiraDe(p); aplicaPreviaFotoInteira();
     adminPhoto = ''; adminPhotoB64 = ''; adminFotosB64 = []; adminFotosPreview = [];
     adminUploadRequestId = '';
     const fi = $('#admin-photo'); if (fi) fi.value = '';
@@ -3322,6 +3797,7 @@
     $('#admin-desc').value = p.desc || '';
     $('#admin-unit').value = p.unit || '';
     $('#admin-estoque').value = p.estoque == null ? '' : String(p.estoque);
+    adminTamanhos = (p.tamanhos || []).map(x => ({ t: x.t, q: x.q })); renderAdminTamanhos();
     $('#admin-is-kit').checked = ehKit(p);
     adminKitSel = ehKit(p) ? p.kit.slice() : [];
     renderAdminKit();
@@ -3339,6 +3815,9 @@
     renderAdminVariacoes((p.imageMeta || []).map(x => ({ id: x.id, url: x.url, variantName: x.variantName })));
     $('#btn-add-product').textContent = p.active === false ? 'Publicar produto' : 'Salvar alterações';
     $('#btn-cancel-edit').hidden = false;
+    { const t = $('#cad-titulo'), st = $('#cad-sub');
+      if (t) t.textContent = 'Editando: ' + (p.name || 'produto');
+      if (st) st.textContent = p.active === false ? 'Rascunho: ainda não aparece para os clientes.' : 'Publicado. As mudanças valem assim que você salvar.'; }
     mostraAba('cadastrar');
     $('#admin-name').focus();
     $('#admin-name').scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -3348,10 +3827,12 @@
   function saiEdicao() {
     editando = null; stagedProductId = null;
     $('#admin-featured').checked = false;
+    $('#admin-foto-inteira').checked = fotoInteiraDe(null); adminFotoInteiraMexeu = false; aplicaPreviaFotoInteira();
     $('#admin-name').value = ''; $('#admin-price').value = ''; $('#admin-original-price').value = '';
     $('#admin-desc').value = ''; $('#admin-parcelas').value = '';
     $('#admin-unit').value = '';
     $('#admin-estoque').value = '';
+    adminTamanhos = []; renderAdminTamanhos();
     $('#admin-is-kit').checked = false; adminKitSel = []; renderAdminKit();
     $('#admin-interest-type').value = 'none'; $('#admin-interest-rate').value = '';
     atualizaCampoJuros();
@@ -3367,6 +3848,9 @@
     const f = $('#admin-photo'); if (f) f.value = '';
     $('#btn-add-product').textContent = 'Adicionar ao catálogo';
     $('#btn-cancel-edit').hidden = true;
+    { const t = $('#cad-titulo'), st = $('#cad-sub');
+      if (t) t.textContent = 'Novo produto';
+      if (st) st.textContent = 'Só a foto e o nome são obrigatórios. O resto é opcional.'; }
   }
   {
     const c = $('#btn-cancel-edit');
@@ -3434,6 +3918,41 @@
     }
     e.target.value = '';
   });
+  // ── Tamanhos no cadastro (26/11/2026): chips "39 [qtd] ×" + campo para adicionar, no padrão das categorias
+  let adminTamanhos = [];
+  function renderAdminTamanhos() {
+    const box = $('#admin-tam-lista'); if (!box) return;
+    box.textContent = '';
+    adminTamanhos.forEach((x, i) => {
+      const chip = document.createElement('span'); chip.className = 'admin-tam-chip' + (x.q <= 0 ? ' zerado' : '');
+      const nome = document.createElement('span'); nome.textContent = x.t;
+      const qtd = document.createElement('input'); qtd.type = 'number'; qtd.min = '0'; qtd.max = '9999'; qtd.inputMode = 'numeric';
+      qtd.value = String(x.q); qtd.setAttribute('aria-label', 'Quantidade do tamanho ' + x.t);
+      qtd.addEventListener('input', () => { x.q = Math.max(0, Math.floor(Number(qtd.value) || 0)); chip.classList.toggle('zerado', x.q <= 0); });
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = '×'; del.title = 'Remover tamanho ' + x.t;
+      del.addEventListener('click', () => { adminTamanhos.splice(i, 1); renderAdminTamanhos(); });
+      chip.append(nome, qtd, del); box.appendChild(chip);
+    });
+  }
+  function adicionaTamanhoDigitado() {
+    const nome = $('#admin-tam-nome'), qtd = $('#admin-tam-qtd');
+    if (!nome) return;
+    // aceita vários de uma vez: "39, 40, 41" ou "P M G"
+    const partes = nome.value.split(/[,;\s]+/).map(t => t.trim()).filter(Boolean);
+    if (!partes.length) { nome.focus(); return; }
+    const q = qtd.value === '' ? 1 : Math.max(0, Math.floor(Number(qtd.value) || 0));
+    partes.forEach(t => {
+      t = t.slice(0, 12);
+      const ja = adminTamanhos.find(x => x.t.toLowerCase() === t.toLowerCase());
+      if (ja) ja.q = q; else adminTamanhos.push({ t, q });
+    });
+    nome.value = ''; qtd.value = ''; nome.focus();
+    renderAdminTamanhos();
+  }
+  document.addEventListener('click', ev => { if (ev.target && ev.target.id === 'admin-tam-add') adicionaTamanhoDigitado(); });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' && ev.target && (ev.target.id === 'admin-tam-nome' || ev.target.id === 'admin-tam-qtd')) { ev.preventDefault(); adicionaTamanhoDigitado(); }
+  });
   let stagedProductId = null;
   function valorDigitado(id) {
     const raw = $(id).value.trim();
@@ -3456,8 +3975,9 @@
     if (kitLigado && adminKitSel.length < 2) { toast('Marque pelo menos 2 produtos para montar o kit'); return; }
     // Kit pode ir sem foto própria (a vitrine usa a das peças); produto normal não.
     const faltaFoto = !adminFotosPreview.length && !kitLigado;
-    if (publicar && (!name || !(price || originalPrice) || faltaFoto || adminFotosPreview.some(f => !f.url))) {
-      toast(kitLigado ? 'Para publicar o kit, informe nome e preço' : 'Para publicar, informe nome, preço e uma foto para cada variante'); return;
+    // 23/11/2026 (Lucas): preço é opcional — publica sem preço
+    if (publicar && (!name || faltaFoto || adminFotosPreview.some(f => !f.url))) {
+      toast(kitLigado ? 'Para publicar o kit, informe o nome' : 'Para publicar, informe o nome e uma foto para cada variante'); return;
     }
     if (!publicar && adminFotosPreview.some(f => !f.url && f.variantName)) { toast('Adicione a foto da variante ou remova a opção vazia antes de salvar'); return; }
     const fotos = adminFotosPreview.filter(f => f.url);
@@ -3465,8 +3985,8 @@
     if (estoqueTxt && !/^\d{1,6}$/.test(estoqueTxt)) { toast('Estoque: use um número inteiro (0 ou mais) ou deixe vazio'); return; }
     const fields = { estoque: estoqueTxt, name, price, original_price:originalPrice, description:$('#admin-desc').value.trim(), unit_name:$('#admin-unit').value.trim(),
       parcelas, installment_interest_rate:interestRate, categories:categorias,
-      is_featured:$('#admin-featured').checked, is_active:publicar,
-      kit_itens: kitLigado ? adminKitSel.slice() : [] };
+      is_featured:$('#admin-featured').checked, is_active:publicar, foto_inteira:$('#admin-foto-inteira').checked,
+      kit_itens: kitLigado ? adminKitSel.slice() : [], tamanhos: normalizaTamanhos(adminTamanhos) };
     const label = btn.textContent;
     const locked = $$('.admin-fields input, .admin-fields textarea, .admin-fields select, .admin-fields button, #admin-photo');
     const disabledBefore = locked.map(x => x.disabled);
@@ -3486,10 +4006,16 @@
         foto.uploadId = foto.uploadId || novoRequestId();
         await postJsonComRetry(WH_ADD_IMAGE, { store_slug:STORE_SLUG, product_id:pid,
           request_id:foto.uploadId, mime:'image/jpeg', image_b64:foto.b64, position:i+1,
-          variant_name:foto.variantName || null });
+          variant_name:foto.variantName || null }, 3, 45000);
       }
-      const rows = await catalogManage('list');
-      const stored = rows.find(p => p.id === pid);
+      // 03/12/2026 (Nara): antes chamava o 'list' da loja inteira (todas as fotos de todos os produtos) e estourava
+      // o tempo com o banco cheio — o produto ficava oculto como rascunho. Agora lê só as fotos deste produto.
+      let stored = null;
+      try {
+        const imgs = await sbGet('pl_catalog_product_images?product_id=eq.' + pid + '&select=id,client_request_id');
+        if (Array.isArray(imgs)) stored = { id: pid, pl_catalog_product_images: imgs };
+      } catch (e) {}
+      if (!stored) { const rows = await catalogManage('list'); stored = rows.find(p => p.id === pid); }
       const images = fotos.map(f => {
         const image = f.b64 ? stored.pl_catalog_product_images.find(x => x.client_request_id === f.uploadId) :
           stored.pl_catalog_product_images.find(x => x.id === f.id);
@@ -3522,6 +4048,8 @@
     selecionados.clear(); if(e.target.checked) adminCatalog.forEach(p => selecionados.add(p.id));
     $$('.ai-select').forEach(x => x.checked=e.target.checked); atualizaSelecao();
   });
+  // 10/12/2026 (Jóia Dada): digitar a categoria já marca "Substituir categorias"; antes, sem marcar a caixinha, a troca era ignorada.
+  $('#bulk-categories').addEventListener('input', e => { $('#bulk-change-categories').checked = !!e.target.value.trim(); });
   $('#bulk-open').addEventListener('click', () => $('#bulk-editor').hidden = !$('#bulk-editor').hidden);
   $('#bulk-apply').addEventListener('click', async () => {
     const changes = { ids:Array.from(selecionados) }, resumo=[];
@@ -3565,14 +4093,49 @@
   let sessaoValidada = false;
   try { sessao = JSON.parse(localStorage.getItem(SESSAO) || 'null'); } catch (e) { sessao = null; }
 
+  // 25/11/2026: o token do login vence em 1 h e ninguém renovava — depois disso salvar produto dava
+  // "JWT expired" (Jóia Dada: digitou 7 armações, ficaram 2). Agora renova com o refresh_token.
+  function jwtExp(t) { try { return JSON.parse(atob(String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch (e) { return 0; } }
+  let renovandoToken = null;
+  async function garanteToken(forcar) {
+    if (!sessao || !sessao.token) return;
+    if (!forcar && jwtExp(sessao.token) - Date.now() > 120000) return;
+    if (!sessao.refresh) throw new Error('Sua sessão expirou. Saia e entre de novo no painel para continuar.');
+    if (!renovandoToken) renovandoToken = (async () => {
+      const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', headers: { apikey: SB_ANON, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: sessao.refresh })
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.access_token) throw new Error('Sua sessão expirou. Saia e entre de novo no painel para continuar.');
+      sessao.token = j.access_token; if (j.refresh_token) sessao.refresh = j.refresh_token;
+      try { localStorage.setItem(SESSAO, JSON.stringify(sessao)); } catch (e) {}
+    })().finally(() => { renovandoToken = null; });
+    return renovandoToken;
+  }
+
   function ehAdminGeral() {
     return !!(sessaoValidada && sessao && sessao.admin);
   }
 
+  // 23/11/2026: o e-mail do dono saiu da API pública; quem diz se a conta logada
+  // é dona desta loja é o banco (rpc pl_catalog_sou_dono, com o token da sessão).
+  let souDono = false, souDonoSlug = '';
+  async function atualizaDono() {
+    const slug = storeRow && storeRow.slug;
+    if (!sessaoValidada || !sessao || !sessao.token || !slug) { souDono = false; souDonoSlug = ''; aplicaPermissoes(); return; }
+    try {
+      await garanteToken().catch(() => {}); const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_sou_dono', {
+        method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + sessao.token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_slug: slug })
+      });
+      souDono = r.ok && (await r.json()) === true; souDonoSlug = slug;
+    } catch (e) { souDono = false; }
+    aplicaPermissoes();
+  }
+
   function ehDono() {
-    const dono = String((storeRow && storeRow.owner_email) || '').trim().toLowerCase();
-    const logado = String((sessao && sessao.email) || '').trim().toLowerCase();
-    return !!sessaoValidada && (ehAdminGeral() || (!!dono && !!logado && dono === logado));
+    return !!sessaoValidada && (ehAdminGeral() || (souDono && !!storeRow && souDonoSlug === storeRow.slug));
   }
 
   function temSessao() { return !!(sessaoValidada && sessao && sessao.email); }
@@ -3580,6 +4143,7 @@
   async function validaSessaoAtual() {
     if (!sessao || !sessao.token) return false;
     try {
+      await garanteToken().catch(() => {});
       const r = await fetch(SB_URL + '/auth/v1/user', {
         headers: { apikey: SB_ANON, Authorization: 'Bearer ' + sessao.token }
       });
@@ -3590,6 +4154,7 @@
       sessaoValidada = true;
       try { localStorage.setItem(SESSAO, JSON.stringify(sessao)); } catch (e) {}
       aplicaPermissoes();
+      await atualizaDono();
       return true;
     } catch (e) {
       sessao = null;
@@ -3632,12 +4197,13 @@
 
   $('#btn-admin').addEventListener('click', () => {
     if (!ehDono()) { location.href = 'painel/'; return; }
-    renderAdmin(); show('admin'); mostraAba('produtos');
+    renderAdmin(); show('admin'); mostraAba('produtos'); plPedidosLiga(); plPainel3Liga();
   });
   // guard: se o HTML em cache for antigo, não derruba o resto do app
   const btnNovo = $('#btn-new-product');
   if (btnNovo) btnNovo.addEventListener('click', () => {
-    renderAdmin(); show('admin'); mostraAba('cadastrar');
+    renderAdmin(); show('admin'); mostraAba('cadastrar'); plPedidosLiga(); plPainel3Liga();
+    if (window.PLPainel3 && window.PLPainel3.ativo()) mostraAba('cadastrar');
     setTimeout(() => { const el = $('#admin-uploader'); if (el) el.focus(); }, 120);
   });
   $('#btn-try').addEventListener('click', () => { resetUploader(); show('tryon'); });
@@ -3685,6 +4251,11 @@
       { rotulo: 'Loja Várzea Paulista' },
       { rotulo: 'Campo Limpo Paulista', telefone: '5511942329445' }
     ],
+    oticasoriginal: [
+      { rotulo: 'Centro — Ramira Cabral', telefone: '551239614311' },
+      { rotulo: 'Villa Branca', telefone: '5512996882935' },
+      { rotulo: 'Centro — Barão de Jacareí', telefone: '5512992514276' }
+    ],
     charmeprime: [
       { rotulo: 'Charme Prime', telefone: '5593992282999' },
       { rotulo: 'Órbita', telefone: '5593992282999' }
@@ -3698,7 +4269,36 @@
     return String(rotulo || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
-  function unidadesDaLoja() { return LOJAS_COMPRA_WHATSAPP[STORE_SLUG] || []; }
+  // 26/11/2026 (Lucas, Óticas Original): loja com várias unidades cadastradas no banco (tema.whatsapps = [{nome, numero}]).
+  function unidadesTema() {
+    const l = storeRow && storeRow.tema && Array.isArray(storeRow.tema.whatsapps) ? storeRow.tema.whatsapps : [];
+    const u = l.map(x => ({ rotulo: String((x && x.nome) || '').trim(), telefone: String((x && x.numero) || '').replace(/\D/g, '') }))
+      .filter(x => x.rotulo && x.telefone.length >= 10);
+    return u.length > 1 ? u : [];
+  }
+  function lojasCompra() { return LOJAS_COMPRA_WHATSAPP[STORE_SLUG] || unidadesTema(); }
+  function unidadesDaLoja() { return LOJAS_COMPRA_WHATSAPP[STORE_SLUG] || []; }   // links por unidade: só as do código (alias)
+  // Janela "Escolha a loja" (botões que não sabem a unidade: Minhas provas, limite, compra pela vitrine)
+  function escolheUnidade(cb) {
+    const uni = unidadesTema();
+    if (uni.length < 2) return false;
+    const ov = document.createElement('div'); ov.className = 'pl-esc-wa';
+    const box = document.createElement('div');
+    const h = document.createElement('h3'); h.textContent = 'Escolha a loja'; box.appendChild(h);
+    const p = document.createElement('p'); p.textContent = 'Com qual unidade você quer comprar?'; box.appendChild(p);
+    uni.forEach(u => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pl-esc-un';
+      b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.03c-.24.69-1.42 1.32-1.96 1.36-.5.04-.97.23-3.27-.68-2.77-1.09-4.5-3.94-4.64-4.12-.13-.18-1.1-1.47-1.1-2.8 0-1.33.7-1.98.95-2.25.24-.27.53-.34.71-.34l.51.01c.16 0 .38-.06.6.46.24.55.79 1.9.86 2.04.07.14.11.3.02.48-.09.18-.13.3-.27.46-.13.16-.28.36-.4.48-.13.13-.27.28-.12.55.16.27.7 1.15 1.5 1.86 1.03.92 1.9 1.2 2.17 1.34.27.13.43.11.59-.07.16-.18.68-.79.86-1.06.18-.27.36-.22.6-.13.25.09 1.58.75 1.85.88.27.14.45.2.52.32.07.11.07.66-.17 1.35Z"/></svg>');
+      b.appendChild(document.createTextNode(u.rotulo));
+      b.addEventListener('click', () => { ov.remove(); cb(u.telefone); });
+      box.appendChild(b);
+    });
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'pl-esc-x'; x.textContent = 'Cancelar';
+    x.addEventListener('click', () => ov.remove()); box.appendChild(x);
+    ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+    ov.appendChild(box); document.body.appendChild(ov);
+    return true;
+  }
   function linkUnidade(u) {
     // Link limpo: ?loja=<slug-da-unidade> (o alias resolve pra loja + unidade).
     return location.origin + location.pathname + '?loja=' + slugUnidade(u.rotulo);
@@ -3718,10 +4318,10 @@
     if (!principal || !secundario) return;
     // ?u= trava numa unidade só; sem ele, mostra todas (fallback)
     const fixa = unidadeFixa();
-    const lojas = fixa ? [fixa] : (LOJAS_COMPRA_WHATSAPP[STORE_SLUG] || []);
+    const lojas = vendeOnline() ? [] : fixa ? [fixa] : lojasCompra();
     principal.dataset.telefone = lojas[0] && lojas[0].telefone || '';
     if (labelPrincipal) labelPrincipal.textContent = lojas.length
-      ? 'Comprar — ' + lojas[0].rotulo : 'Comprar no WhatsApp';
+      ? 'Comprar — ' + lojas[0].rotulo : vendeOnline() ? 'Comprar' : 'Comprar no WhatsApp';
     if (lojas.length > 1) {
       secundario.dataset.telefone = lojas[1].telefone || '';
       if (labelSecundario) labelSecundario.textContent = 'Comprar — ' + lojas[1].rotulo;
@@ -3744,47 +4344,312 @@
     });
   }
 
+  // 11/12/2026: loja com venda online (loja.js) -> "Comprar" põe no carrinho. Sem preço, segue no WhatsApp.
+  function vendeOnline() { return !!(window.PLLoja && window.PLLoja.ativa()); }
+  function vaiProCarrinho(p) {
+    if (!p || !vendeOnline() || !numeroPositivo(precoProduto(p))) return false;
+    const aberto = current === p;
+    if (temTamanhos(p) && !(aberto && tamanhoSel)) { if (!aberto) openProduct(p); else faltaTamanho(p); return true; }
+    const v = aberto ? String(nomeProdutoAtual() || '').replace(p.name, '').replace(/^[\s—-]+/, '') : '';
+    window.PLLoja.add({ id: p.id, nome: p.name, variante: v, tam: temTamanhos(p) ? tamanhoSel : '', preco: Number(precoProduto(p)), max: p.estoque > 0 ? Number(p.estoque) : 0, foto: (aberto && fotoAtual()) || p.img });
+    return true;
+  }
   function comprarNoWhatsapp(telefone) {
+    if (vaiProCarrinho(current)) return;
+    if (faltaTamanho(current)) return;
+    if (!telefone && !unidadeFixa() && escolheUnidade(t => comprarNoWhatsapp(t))) return;
     const tel = String(telefone || (storeRow && storeRow.whatsapp) || '').replace(/\D/g, '');
     if (!tel) { openCheckout(); return; }
     pixelEvento('InitiateCheckout', _pxProduto(current));
     const num = tel.length <= 11 ? '55' + tel : tel;
-    const unidade = STORE_SLUG === 'oticasprimemagrini'
-      ? LOJAS_COMPRA_WHATSAPP.oticasprimemagrini.find(loja => loja.telefone === num) : null;
+    const unidade = (STORE_SLUG === 'oticasprimemagrini' || unidadesTema().length)
+      ? lojasCompra().find(loja => loja.telefone === num) : null;
     const txt = 'Oi! Provei o ' + nomeProdutoAtual() +
       (current && numeroPositivo(precoProduto(current)) ? ' (' + brl(precoProduto(current)) + ')' : '') +
       ' no provador virtual da ' + STORE.name + ' e quero comprar' +
       (unidade ? ' na unidade ' + unidade.rotulo : '') + '.' +
-      (current && current.unit ? ' Unidade do produto: ' + current.unit + '.' : '');
+      (current && current.unit ? ' Unidade do produto: ' + current.unit + '.' : '') + textoTamanho();
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(txt), '_blank');
   }
   // Compra SEM provar: as demais lojas só compram depois da prova (vira lead).
   // Aqui entra quem pediu botão de compra na vitrine e na página do produto.
-  function comprarDireto(p, nome) {
+  function comprarDireto(p, nome, telEscolhido) {
+    if (vaiProCarrinho(p)) return;
     const fixa = unidadeFixa();
-    const lojas = fixa ? [fixa] : (LOJAS_COMPRA_WHATSAPP[STORE_SLUG] || []);
-    const tel = String((lojas[0] && lojas[0].telefone) || (storeRow && storeRow.whatsapp) || '').replace(/\D/g, '');
+    if (!telEscolhido && !fixa && unidadesTema().length && escolheUnidade(t => comprarDireto(p, nome, t))) return;
+    const lojas = fixa ? [fixa] : lojasCompra();
+    const tel = String(telEscolhido || (lojas[0] && lojas[0].telefone) || (storeRow && storeRow.whatsapp) || '').replace(/\D/g, '');
     if (!tel) { toast('Esta loja ainda não tem WhatsApp cadastrado.'); return; }
+    if (faltaTamanho(p)) return;
     pixelEvento('InitiateCheckout', _pxProduto(p));
     const num = tel.length <= 11 ? '55' + tel : tel;
     const txt = 'Oi! Vi o ' + (nome || p.name) +
       (numeroPositivo(precoProduto(p)) ? ' (' + brl(precoProduto(p)) + ')' : '') +
-      ' no catálogo da ' + STORE.name + ' e quero comprar.';
+      ' no catálogo da ' + STORE.name + ' e quero comprar.' + textoTamanho();
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(txt), '_blank');
   }
   $('#btn-buy-direct').addEventListener('click', () => { if (current) comprarDireto(current, nomeProdutoAtual()); });
   $('#btn-buy').addEventListener('click', e => comprarNoWhatsapp(e.currentTarget.dataset.telefone));
   $('#btn-buy-secondary').addEventListener('click', e => comprarNoWhatsapp(e.currentTarget.dataset.telefone));
 
-  // ─────────── Escolher lentes (lojas com grade em lentes.js — hoje só a Magrini) ───────────
+
+  // ─────────── Aba Lentes do painel (30/11/2026) ───────────
+  // Só aparece nas lojas com pl_catalog_stores.fluxo_lentes = true (pagam o fluxo de lentes).
+  // Grava a lista inteira em pl_catalog_stores.lentes (rpc pl_catalog_lentes_save) e o fluxo
+  // "Escolher lentes" do cliente lê dali (lentes.js → PLLentes.registra).
+  const LZA_TIPOS = [
+    { id: 'visao_simples', nome: 'Visão simples' },
+    { id: 'multifocal', nome: 'Multifocal' },
+    { id: 'ocupacional', nome: 'Ocupacional' },
+    { id: 'sem_grau', nome: 'Sem grau' },
+    { id: 'solar_grau', nome: 'Solar com grau' }
+  ];
+  const LZA_INDICES = ['1.50', '1.56', '1.59 Poli', '1.61', '1.67', '1.74'];
+  const LZA_TRATS = [
+    { id: 'antirreflexo', nome: 'Antirreflexo' },
+    { id: 'luz_azul', nome: 'Filtro de luz azul' },
+    { id: 'fotossensivel', nome: 'Fotossensível' },
+    { id: 'antirrisco', nome: 'Antirrisco' },
+    { id: 'tingivel', nome: 'Tingível (colorida)' },
+    { id: 'polarizada', nome: 'Polarizada' }
+  ];
+  const lzaNomeTipo = id => (LZA_TIPOS.find(t => t.id === id) || {}).nome || id;
+  const lzaNomeTrat = id => (LZA_TRATS.find(t => t.id === id) || {}).nome || id;
+
+  const lzaEl = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  let lentes = [];
+  let lzaSalvando = false;
+  async function salva() {
+    if (lzaSalvando) return; lzaSalvando = true;
+    try {
+      await garanteToken();
+      const r = await fetch(SB_URL + '/rest/v1/rpc/pl_catalog_lentes_save', { method: 'POST',
+        headers: { apikey: SB_ANON, Authorization: 'Bearer ' + (sessao && sessao.token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_store_id: storeRow.id, p_lentes: lentes }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || 'Não foi possível salvar');
+      storeRow.lentes = JSON.parse(JSON.stringify(lentes));
+      if (window.PLLentes) window.PLLentes.registra(STORE_SLUG, storeRow.lentes);
+      try { $('#btn-lentes').hidden = !lojaTemLentes(); } catch (e) {}
+      toast('Lentes salvas');
+    } catch (e) { toast(e.message || 'Não foi possível salvar'); }
+    finally { lzaSalvando = false; }
+  }
+
+  // número BR: "-2,25" / "+1.5" / "2" -> -2.25 / 1.5 / 2 ; vazio -> null
+  const lzaNum = v => {
+    let s = String(v == null ? '' : v).replace(/[R$\s]/g, '');
+    if (!s) return null;
+    // "1.290,00" -> 1290.00 ; "1290.5" -> 1290.5 ; "-2,25" -> -2.25
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const n = Number(s); return isFinite(n) ? n : NaN;
+  };
+  const lzaGrauTxt = n => n == null ? '' : (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ',');
+  const lzaR = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  /* ---------- lista ---------- */
+  function lzaRenderLista() {
+    const box = $('#lza-lista'); box.replaceChildren();
+    $('#lza-vazio').hidden = lentes.length > 0;
+    lentes.forEach((l, i) => {
+      const it = lzaEl('div', 'cat-order-item lza-item' + (l.ativo ? '' : ' off'));
+      const setas = lzaEl('div', 'lza-setas');
+      const up = lzaEl('button', 'lza-seta', '▲'); up.type = 'button'; up.disabled = i === 0; up.title = 'Subir';
+      const dn = lzaEl('button', 'lza-seta', '▼'); dn.type = 'button'; dn.disabled = i === lentes.length - 1; dn.title = 'Descer';
+      up.onclick = () => { [lentes[i - 1], lentes[i]] = [lentes[i], lentes[i - 1]]; salva(); lzaRenderLista(); lzaTesta(); };
+      dn.onclick = () => { [lentes[i + 1], lentes[i]] = [lentes[i], lentes[i + 1]]; salva(); lzaRenderLista(); lzaTesta(); };
+      setas.append(up, dn);
+
+      const ch = lzaEl('label', 'lza-chave'); ch.title = l.ativo ? 'Aparece para o cliente' : 'Escondida';
+      const ck = lzaEl('input'); ck.type = 'checkbox'; ck.checked = !!l.ativo;
+      ck.onchange = () => { l.ativo = ck.checked; salva(); lzaRenderLista(); lzaTesta(); };
+      ch.append(ck, lzaEl('span'));
+
+      const info = lzaEl('div', 'lza-info');
+      const tit = lzaEl('div', 'lza-tit');
+      if (l.img) { const im = lzaEl('img', 'lza-thumb'); im.src = l.img; im.alt = ''; tit.append(im); }
+      tit.append(lzaEl('b', null, l.nome));
+      info.append(tit);
+      const tags = lzaEl('div', 'lza-tags');
+      tags.append(lzaEl('span', 'lza-tag', lzaNomeTipo(l.tipo)), lzaEl('span', 'lza-tag', l.indice));
+      (l.trat || []).forEach(t => tags.append(lzaEl('span', 'lza-tag cinza', lzaNomeTrat(t))));
+      tags.append(lzaEl('span', 'lza-tag cinza', (l.faixas || []).length + ((l.faixas || []).length === 1 ? ' faixa de grau' : ' faixas de grau')));
+      info.append(tags);
+      const pr = lzaEl('div', 'lza-preco');
+      if (l.precoDe) pr.append(lzaEl('s', null, lzaR(l.precoDe)));
+      pr.append(document.createTextNode(lzaR(l.preco) + (l.prazo ? ' · ' + l.prazo : '')));
+      info.append(pr);
+
+      const ac = lzaEl('div', 'lza-acoes');
+      const ed = lzaEl('button', 'lza-btn-edit', 'Editar'); ed.type = 'button'; ed.onclick = () => lzaAbreForm(l);
+      const rm = lzaEl('button', 'cat-order-delete'); rm.type = 'button'; rm.title = 'Remover'; rm.setAttribute('aria-label', 'Remover lente');
+      rm.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+      rm.onclick = () => { if (rm.dataset.conf) { lentes.splice(i, 1); salva(); lzaRenderLista(); lzaTesta(); } else { rm.dataset.conf = '1'; rm.classList.add('conf'); rm.title = 'Clique de novo para remover'; setTimeout(() => { delete rm.dataset.conf; rm.classList.remove('conf'); }, 2500); } };
+      ac.append(ed, rm);
+
+      it.append(setas, ch, info, ac);
+      box.append(it);
+    });
+  }
+
+  /* ---------- chips ---------- */
+  function lzaChips(boxSel, itens, sel, multi) {
+    const box = $(boxSel); box.replaceChildren();
+    itens.forEach(o => {
+      const id = typeof o === 'string' ? o : o.id, nome = typeof o === 'string' ? o : o.nome;
+      const b = lzaEl('button', 'admin-cat-chip' + (sel.includes(id) ? ' sel' : ''), nome); b.type = 'button'; b.dataset.v = id;
+      b.onclick = () => {
+        if (multi) b.classList.toggle('sel');
+        else { box.querySelectorAll('.admin-cat-chip').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); }
+        if (boxSel === '#lza-tipo') $('#lza-adicao').hidden = !lzaTemAdicao();
+      };
+      box.append(b);
+    });
+  }
+  const lzaLidos = sel => [...document.querySelectorAll(sel + ' .admin-cat-chip.sel')].map(b => b.dataset.v);
+  const lzaTemAdicao = () => ['multifocal', 'ocupacional'].includes(lzaLidos('#lza-tipo')[0]);
+
+  /* ---------- faixas ---------- */
+  function lzaLinhaFaixa(f) {
+    const box = $('#lza-faixas');
+    const row = lzaEl('div', 'lza-faixa');
+    row.append(lzaEl('span', 'lza-fx-n', String(box.children.length + 1)));
+    const campos = [['Esférico de', 'esfMin', '-6,00'], ['Esférico até', 'esfMax', '0,00'], ['Cilíndrico de', 'cilMax', '0,00'], ['Cilíndrico até', 'cilMin', '-2,00']];
+    campos.forEach(([rot, k, ph]) => {
+      const lb = lzaEl('label', null, rot); const inp = lzaEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.placeholder = ph; inp.dataset.k = k;
+      if (f && f[k] != null) inp.value = lzaGrauTxt(f[k]);
+      lb.append(inp); row.append(lb);
+    });
+    const rm = lzaEl('button', 'cat-order-delete'); rm.type = 'button'; rm.title = 'Tirar faixa';
+    rm.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    rm.onclick = () => { row.remove(); [...box.children].forEach((r, i) => { r.querySelector('.lza-fx-n').textContent = i + 1; }); };
+    row.append(rm);
+    box.append(row);
+  }
+
+  /* ---------- foto (opcional) ---------- */
+  let lzaFoto = null;
+  function lzaMostraFoto() {
+    const img = $('#lza-foto-img');
+    img.hidden = !lzaFoto; $('#lza-foto-vazio').hidden = !!lzaFoto; $('#lza-foto-tirar').hidden = !lzaFoto;
+    if (lzaFoto) img.src = lzaFoto; else img.removeAttribute('src');
+    $('#lza-foto').value = '';
+  }
+  // reduz para 600 px (na versão real sobe pelo mesmo webhook das fotos de produto)
+  function lzaLerFoto(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 400 / Math.max(im.width, im.height)); const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      lzaFoto = c.toDataURL('image/jpeg', 0.8); lzaMostraFoto();
+    }; im.src = r.result; };
+    r.readAsDataURL(file);
+  }
+
+  /* ---------- formulário ---------- */
+  let lzaEditando = null;
+  function lzaAbreForm(l) {
+    lzaEditando = l || null;
+    $('#lza-form-tit').textContent = l ? 'Editar lente' : 'Cadastrar lente';
+    $('#lza-nome').value = l ? l.nome : '';
+   lzaChips('#lza-tipo', LZA_TIPOS, l ? [l.tipo] : ['visao_simples'], false);
+   lzaChips('#lza-indice', LZA_INDICES, l ? [l.indice] : [], false);
+   lzaChips('#lza-trat', LZA_TRATS, l ? (l.trat || []) : [], true);
+    $('#lza-faixas').replaceChildren();
+    (l && l.faixas && l.faixas.length ? l.faixas : [null]).forEach(lzaLinhaFaixa);
+    $('#lza-adicao').hidden = !lzaTemAdicao();
+    $('#lza-add-min').value = l && l.add_min != null ? lzaGrauTxt(l.add_min) : '';
+    $('#lza-add-max').value = l && l.add_max != null ? lzaGrauTxt(l.add_max) : '';
+    $('#lza-preco').value = l && l.preco != null ? String(l.preco).replace('.', ',') : '';
+    $('#lza-precode').value = l && l.precoDe ? String(l.precoDe).replace('.', ',') : '';
+    $('#lza-prazo').value = l ? (l.prazo || '') : '';
+    $('#lza-desc').value = l ? (l.desc || '') : '';
+    lzaFoto = l ? (l.img || null) : null; lzaMostraFoto();
+    $('#lza-ativo').checked = l ? !!l.ativo : true;
+    $('#lza-form').hidden = false; $('#lza-lista-box').hidden = true;
+    $('#lza-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function lzaFechaForm() { $('#lza-form').hidden = true; $('#lza-lista-box').hidden = false; lzaEditando = null; }
+
+  function lzaAviso(msg) { const e = $('#lza-erro'); e.textContent = msg; e.hidden = false; }
+
+  function lzaSalvar() {
+    $('#lza-erro').hidden = true;
+    const nome = $('#lza-nome').value.trim();
+    const tipo = lzaLidos('#lza-tipo')[0], indice = lzaLidos('#lza-indice')[0], trat = lzaLidos('#lza-trat');
+    if (!nome) return lzaAviso('Dê um nome para a lente.');
+    if (!tipo) return lzaAviso('Escolha o tipo de lente.');
+    if (!indice) return lzaAviso('Escolha a espessura (índice).');
+    const faixas = [];
+    for (const row of $('#lza-faixas').children) {
+      const v = {}; row.querySelectorAll('input').forEach(i => { v[i.dataset.k] = lzaNum(i.value); });
+      if (Object.values(v).every(x => x == null)) continue;
+      if (Object.values(v).some(x => Number.isNaN(x))) return lzaAviso('Confira os números da faixa ' + row.querySelector('.lza-fx-n').textContent + '.');
+      const e1 = v.esfMin == null ? 0 : v.esfMin, e2 = v.esfMax == null ? 0 : v.esfMax;
+      let c1 = v.cilMin == null ? 0 : v.cilMin, c2 = v.cilMax == null ? 0 : v.cilMax;
+      if (c1 > 0 || c2 > 0) return lzaAviso('Use o cilíndrico negativo (ex.: até -2,00).');
+      faixas.push({ esfMin: Math.min(e1, e2), esfMax: Math.max(e1, e2), cilMin: Math.min(c1, c2), cilMax: Math.max(c1, c2) });
+    }
+    if (tipo !== 'sem_grau' && !faixas.length) return lzaAviso('Informe pelo menos uma faixa de grau.');
+    const preco = lzaNum($('#lza-preco').value), precoDe = lzaNum($('#lza-precode').value);
+    if (preco == null || Number.isNaN(preco) || preco <= 0) return lzaAviso('Informe o preço do par.');
+    if (precoDe != null && (Number.isNaN(precoDe) || precoDe <= preco)) return lzaAviso('O preço "de" precisa ser maior que o preço.');
+    const add_min = lzaTemAdicao() ? lzaNum($('#lza-add-min').value) : null, add_max = lzaTemAdicao() ? lzaNum($('#lza-add-max').value) : null;
+    const l = { id: lzaEditando ? lzaEditando.id : 'l' + Date.now().toString(36), nome, tipo, indice, trat, faixas,
+      add_min, add_max, preco, precoDe: precoDe || null, prazo: $('#lza-prazo').value.trim(), desc: $('#lza-desc').value.trim(), img: lzaFoto || null, ativo: $('#lza-ativo').checked };
+    if (lzaEditando) lentes[lentes.indexOf(lzaEditando)] = l; else lentes.push(l);
+    salva(); lzaFechaForm(); lzaRenderLista(); lzaTesta();
+  }
+
+  /* ---------- motor (igual ao fluxo) ---------- */
+  function lzaTranspoe(esf, cil) { return cil > 0 ? { esf: esf + cil, cil: -cil } : { esf, cil }; }
+  function lzaServe(l, olhos, add) {
+    if (!l.ativo) return false;
+    if (add > 0 && !['multifocal', 'ocupacional'].includes(l.tipo)) return false;
+    if (!(add > 0) && ['multifocal', 'ocupacional'].includes(l.tipo)) return false;
+    if (add > 0) { if (l.add_min != null && add < l.add_min) return false; if (l.add_max != null && add > l.add_max) return false; }
+    return olhos.every(o => (l.faixas || []).some(f => o.esf >= f.esfMin && o.esf <= f.esfMax && o.cil >= f.cilMin && o.cil <= f.cilMax));
+  }
+  function lzaTesta() {
+    const box = $('#lza-resultado'); box.replaceChildren();
+    const g = id => lzaNum($(id).value);
+    const vals = ['#lza-t-od-esf', '#lza-t-od-cil', '#lza-t-oe-esf', '#lza-t-oe-cil'].map(g);
+    if (vals.every(v => v == null)) { box.append(lzaEl('p', 'lza-res-vazio', 'Digite a receita acima para testar.')); return; }
+    if (vals.some(v => Number.isNaN(v))) { box.append(lzaEl('p', 'lza-res-vazio', 'Confira os números da receita.')); return; }
+    const olhos = [lzaTranspoe(vals[0] || 0, vals[1] || 0), lzaTranspoe(vals[2] || 0, vals[3] || 0)];
+    const add = g('#lza-t-add') || 0;
+    const ok = lentes.filter(l => lzaServe(l, olhos, add)).sort((a, b) => a.preco - b.preco);
+    if (!ok.length) { box.append(lzaEl('p', 'lza-res-vazio', 'Nenhuma lente cadastrada atende essa receita. O cliente vai ver o botão para falar com a loja no WhatsApp.')); return; }
+    box.append(lzaEl('p', 'lza-res-ok', ok.length + (ok.length === 1 ? ' lente serve' : ' lentes servem') + ' para essa receita'));
+    ok.forEach(l => { const r = lzaEl('div', 'lza-res-item'); const n = lzaEl('div', 'lza-res-nome'); if (l.img) { const im = lzaEl('img', 'lza-thumb lza-thumb-p'); im.src = l.img; im.alt = ''; n.append(im); } n.append(lzaEl('b', null, l.nome)); r.append(n, lzaEl('span', null, lzaR(l.preco))); box.append(r); });
+  }
+
+  let lzaIniciado = false;
+  function lzaAbrirAba() {
+    lentes = Array.isArray(storeRow && storeRow.lentes) ? JSON.parse(JSON.stringify(storeRow.lentes)) : [];
+    lzaFechaForm(); lzaRenderLista(); lzaTesta();
+    if (lzaIniciado) return; lzaIniciado = true;
+    $('#lza-btn-nova').onclick = () => lzaAbreForm(null);
+    $('#lza-cancelar').onclick = lzaFechaForm;
+    $('#lza-salvar').onclick = lzaSalvar;
+    $('#lza-add-faixa').onclick = () => lzaLinhaFaixa(null);
+    $('#lza-foto').onchange = e => lzaLerFoto(e.target.files[0]);
+    $('#lza-foto-tirar').onclick = () => { lzaFoto = null; lzaMostraFoto(); };
+    document.querySelectorAll('.lza-olho input').forEach(i => i.addEventListener('input', lzaTesta));
+  }
+
+  // ─────────── Escolher lentes (lentes da aba Lentes do painel; Magrini sem cadastro cai na grade fixa do lentes.js) ───────────
   // A loja do catálogo não tem carrinho: o fluxo termina no WhatsApp da unidade,
   // com armação + lente + receita no texto. A ótica confere o grau antes de montar.
   const WH_LER_RECEITA = 'https://n8n.segredosdodrop.com/webhook/pl-ler-receita';
   const lz = { passo: 'trat', trat: null, receita: null, lente: null, multifocal: false, lidoIA: null };
-  function lojaTemLentes() { return !!(window.PLLentes && (window.PLLentes.LENTES_POR_LOJA[STORE_SLUG] || []).length); }
+  function lojaTemLentes() { return !!(window.PLLentes && window.PLLentes.temLentes(STORE_SLUG)); }
+  const lzTrats = () => (window.PLLentes ? window.PLLentes.tratamentos(STORE_SLUG) : []);
   function lzEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function lzGrau(v) { const n = Number(v) || 0; return (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ','); }
-  function lzTratNome(id) { const t = window.PLLentes.TRATAMENTOS.find(x => x.id === id); return t ? t.nome : ''; }
+  function lzTratNome(id) { const t = lzTrats().find(x => x.id === id); return t ? t.nome : (window.PLLentes && id ? window.PLLentes.nomeTrat(id) : ''); }
   // Preço: se a lente tem preço próprio em lentes.js (tratamento que muda o valor, como
   // fotossensível, ou índice sem produto na vitrine), vale ele. Senão vem do PRODUTO de lente
   // cadastrado no catálogo (ex.: "Lente Monofocal 1.56"): o lojista muda no painel e o fluxo acompanha. Casa pelo índice no nome.
@@ -3796,7 +4661,7 @@
   }
   function lzValor(l) { if (l && numeroPositivo(l.preco)) return Number(l.preco); const p = lzProduto(l); return p ? precoProduto(p) : 0; }
   function lzPreco(l) { const v = lzValor(l); return v ? brl(v) : ''; }
-  function lzPrecoDe(l) { if (l && numeroPositivo(l.preco)) return ''; const p = lzProduto(l); return p && temOferta(p) ? brl(p.originalPrice) : ''; }
+  function lzPrecoDe(l) { if (l && numeroPositivo(l.precoDe) && Number(l.precoDe) > Number(l.preco || 0)) return brl(l.precoDe); if (l && numeroPositivo(l.preco)) return ''; const p = lzProduto(l); return p && temOferta(p) ? brl(p.originalPrice) : ''; }
   function lzOpcoes(de, ate, passo, marcado) {
     let h = '<option value="">—</option>';
     const n = Math.round((ate - de) / passo);
@@ -3814,11 +4679,11 @@
   function lzResumoReceita(r) {
     if (!r) return '';
     const olho = (e, c, x) => lzGrau(e) + (Number(c) ? ' ' + lzGrau(c) + (x != null && x !== '' ? ' ' + x + '°' : '') : '');
-    return 'OD ' + olho(r.odEsf, r.odCil, r.odEixo) + ' | OE ' + olho(r.oeEsf, r.oeCil, r.oeEixo);
+    return 'OD ' + olho(r.odEsf, r.odCil, r.odEixo) + ' | OE ' + olho(r.oeEsf, r.oeCil, r.oeEixo) + (Number(r.adicao) ? ' | Adição ' + lzGrau(r.adicao) : '');
   }
   function lzNomeLente() {
-    if (lz.multifocal) return 'Multifocal (sob medida)';
     if (lz.lente) return lz.lente.nome;
+    if (lz.multifocal) return 'Multifocal (sob medida)';
     if (!lz.trat) return '';
     return lzTratNome(lz.trat) + (lz.receita ? ' (sob medida — meu grau não tem pronta)' : '');
   }
@@ -3838,8 +4703,10 @@
     let h = '';
     if (lz.passo === 'trat') {
       h = armacao + '<h2 class="lz-titulo">Que lente você quer?</h2><div class="lz-opcoes">' +
-        window.PLLentes.TRATAMENTOS.map(t => '<button class="lz-opcao" data-lz-trat="' + t.id + '"><b>' + lzEsc(t.nome) + '</b><small>' + lzEsc(t.desc) + '</small></button>').join('') +
-        '<button class="lz-opcao" data-lz="multifocal"><b>Multifocal (longe e perto)</b><small>Feita sob medida pela ótica.</small></button>' +
+        lzTrats().map(t => '<button class="lz-opcao" data-lz-trat="' + lzEsc(t.id) + '"><b>' + lzEsc(t.nome) + '</b>' + (t.desc ? '<small>' + lzEsc(t.desc) + '</small>' : '') + '</button>').join('') +
+        (window.PLLentes.temMultifocal(STORE_SLUG)
+          ? '<button class="lz-opcao" data-lz="multifocal-grau"><b>Multifocal (longe e perto)</b><small>Enxerga de longe, no meio e de perto com um óculos só.</small></button>'
+          : '<button class="lz-opcao" data-lz="multifocal"><b>Multifocal (longe e perto)</b><small>Feita sob medida pela ótica.</small></button>') +
         '</div>' + soArmacao;
     } else if (lz.passo === 'receita') {
       h = '<h2 class="lz-titulo">Agora a sua receita</h2><p class="lz-sub">Com ela a gente mostra só as lentes que servem no seu grau.</p>' +
@@ -3854,30 +4721,36 @@
         '<label>Esférico<select data-lz-r="' + olho + 'Esf">' + lzOpcoes(-15, 8, 0.25, r[olho + 'Esf']) + '</select></label>' +
         '<label>Cilíndrico<select data-lz-r="' + olho + 'Cil">' + lzOpcoes(-6, 6, 0.25, r[olho + 'Cil'] != null ? r[olho + 'Cil'] : 0) + '</select></label>' +
         '<label>Eixo<select data-lz-r="' + olho + 'Eixo">' + lzEixos(r[olho + 'Eixo']) + '</select></label></div></div>';
+      const adicao = lz.multifocal ? '<div class="lz-olho"><b>Adição (perto)</b><div class="lz-campos"><label>Adição<select data-lz-r="adicao">' + lzOpcoes(0.75, 4, 0.25, r.adicao) + '</select></label></div></div>' : '';
       h = '<h2 class="lz-titulo">' + (lz.lidoIA ? 'Confira sua receita' : 'Digite sua receita') + '</h2>' +
         (lz.lidoIA ? '<p class="lz-aviso">' + (lz.lidoIA === 'baixa'
           ? '⚠️ A imagem ficou difícil de ler. <b>Confira cada número com atenção.</b>'
           : '✨ Preenchemos com o que lemos na sua receita. <b>Confira e corrija se precisar.</b>') + '</p>' : '') +
-        linha('od', 'Olho direito (OD)') + linha('oe', 'Olho esquerdo (OE)') +
+        linha('od', 'Olho direito (OD)') + linha('oe', 'Olho esquerdo (OE)') + adicao +
         '<p class="lz-status" id="lz-status" hidden></p>' +
         '<button class="btn-primary big" data-lz="ver-lentes">Ver lentes pro meu grau</button>' + soArmacao;
     } else if (lz.passo === 'lista') {
-      const lista = window.PLLentes.lentesQueServem(STORE_SLUG, lz.trat, lz.receita);
+      const lista = window.PLLentes.lentesQueServem(STORE_SLUG, lz.multifocal ? 'multifocal' : lz.trat, lz.receita);
       if (!lz.lente || !lista.some(l => l.id === lz.lente.id)) lz.lente = lista[0] || null;
-      if (!lista.length) {
+      if (!lista.length && lz.multifocal) {
+        h = '<h2 class="lz-titulo">Sua multifocal sai sob medida</h2>' +
+          '<p class="lz-sub">As multifocais prontas da loja não chegam no seu grau (' + lzEsc(lzResumoReceita(lz.receita)) + '). A ótica faz sob medida e te passa o valor no WhatsApp.</p>' +
+          '<button class="btn-primary big" data-lz="fim">Continuar com a ótica</button>';
+      } else if (!lista.length) {
         const outras = window.PLLentes.tratamentosQueServem(STORE_SLUG, lz.receita);
         h = '<h2 class="lz-titulo">Sua lente sai sob medida</h2>' +
           '<p class="lz-sub">A lente ' + lzEsc(lzTratNome(lz.trat)) + ' pronta não chega no seu grau (' + lzEsc(lzResumoReceita(lz.receita)) +
           '). A ótica faz sob medida e te passa o valor no WhatsApp.</p>' +
           (outras.length ? '<p class="lz-sub">Pro seu grau tem pronta:</p><div class="lz-opcoes">' +
-            outras.map(id => '<button class="lz-opcao" data-lz-trat2="' + id + '"><b>' + lzEsc(lzTratNome(id)) + '</b></button>').join('') + '</div>' : '') +
+            outras.map(id => '<button class="lz-opcao" data-lz-trat2="' + lzEsc(id) + '"><b>' + lzEsc(lzTratNome(id)) + '</b></button>').join('') + '</div>' : '') +
           '<button class="btn-primary big" data-lz="fim">Continuar com a ótica</button>';
       } else {
         h = '<h2 class="lz-titulo">Lentes que servem no seu grau</h2>' +
-          '<p class="lz-sub">' + lzEsc(lzTratNome(lz.trat)) + ' · ' + lzEsc(lzResumoReceita(lz.receita)) + '</p><div class="lz-opcoes">' +
-          lista.map((l, i) => '<button class="lz-opcao lz-lente' + (lz.lente && lz.lente.id === l.id ? ' sel' : '') + '" data-lz-lente="' + l.id + '">' +
-            (i === 0 ? '<em>Indicada</em>' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
-            '<small>Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') + '</small>' +
+          '<p class="lz-sub">' + lzEsc(lz.multifocal ? 'Multifocal' : lzTratNome(lz.trat)) + ' · ' + lzEsc(lzResumoReceita(lz.receita)) + '</p><div class="lz-opcoes">' +
+          lista.map((l, i) => '<button class="lz-opcao lz-lente' + (lz.lente && lz.lente.id === l.id ? ' sel' : '') + '" data-lz-lente="' + lzEsc(l.id) + '">' +
+            (i === 0 ? '<em>Indicada</em>' : '') + (l.img ? '<img class="lz-lente-foto" src="' + lzEsc(l.img) + '" alt="">' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
+            '<small>Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') + (l.prazo ? ' · ' + lzEsc(l.prazo) : '') + '</small>' +
+            (l.desc && l.trats ? '<small>' + lzEsc(l.desc) + '</small>' : '') +
             (lzPreco(l) ? '<span class="lz-preco">' + (lzPrecoDe(l) ? '<s>' + lzPrecoDe(l) + '</s> ' : '') + lzPreco(l) + '</span>'
               : '<small>Valor com a ótica</small>') + '</button>').join('') +
           '</div><p class="lz-disclaimer">Indicação pelo que você informou. <b>A ótica confere a receita</b> antes de montar.</p>' +
@@ -3910,7 +4783,8 @@
   function lzStatus(msg) { const el = $('#lz-status'); if (el) { el.innerHTML = msg; el.hidden = !msg; } }
   function lzLerCampos() {
     const g = k => { const el = document.querySelector('[data-lz-r="' + k + '"]'); return el && el.value !== '' ? Number(el.value) : null; };
-    const r = { odEsf: g('odEsf'), odCil: g('odCil') || 0, odEixo: g('odEixo'), oeEsf: g('oeEsf'), oeCil: g('oeCil') || 0, oeEixo: g('oeEixo') };
+    const r = { odEsf: g('odEsf'), odCil: g('odCil') || 0, odEixo: g('odEixo'), oeEsf: g('oeEsf'), oeCil: g('oeCil') || 0, oeEixo: g('oeEixo'), adicao: g('adicao') };
+    if (lz.multifocal && !r.adicao) return { falta: 'Preencha a adição (o número de perto da sua receita).' };
     if (r.odEsf === null || r.oeEsf === null) return { falta: 'Preencha o esférico dos dois olhos (se não tiver grau, escolha +0,00).' };
     if ((r.odCil && r.odEixo === null) || (r.oeCil && r.oeEixo === null)) return { falta: 'Tem cilíndrico: preencha o eixo desse olho.' };
     return { receita: r };
@@ -3928,7 +4802,8 @@
       }
       const d = r.dados;
       lz.receita = { odEsf: lzArredonda(d.odEsf, 0.25), odCil: lzArredonda(d.odCil, 0.25) || 0, odEixo: lzArredonda(d.odEixo, 1),
-                     oeEsf: lzArredonda(d.oeEsf, 0.25), oeCil: lzArredonda(d.oeCil, 0.25) || 0, oeEixo: lzArredonda(d.oeEixo, 1) };
+                     oeEsf: lzArredonda(d.oeEsf, 0.25), oeCil: lzArredonda(d.oeCil, 0.25) || 0, oeEixo: lzArredonda(d.oeEixo, 1),
+                     adicao: lzArredonda(d.adicao != null ? d.adicao : (d.odAdicao != null ? d.odAdicao : d.add), 0.25) };
       lz.lidoIA = d.confianca === 'baixa' ? 'baixa' : 'ok';
       lzIr('form');   // o lido SEMPRE cai nos campos: receita é manuscrita, a IA erra número
     } catch (e) {
@@ -3956,7 +4831,7 @@
 
   $('#btn-lentes').addEventListener('click', lzAbrir);
   $('#lz-voltar').addEventListener('click', () => {
-    const volta = { receita: 'trat', form: 'receita', lista: 'form', fim: lz.multifocal ? 'trat' : (lz.receita ? 'lista' : 'receita') }[lz.passo];
+    const volta = { receita: 'trat', form: 'receita', lista: 'form', fim: (lz.receita ? 'lista' : (lz.multifocal && !window.PLLentes.temMultifocal(STORE_SLUG) ? 'trat' : 'receita')) }[lz.passo];
     if (!volta) show('result'); else lzIr(volta);
   });
   $('#lz').addEventListener('click', e => {
@@ -3966,10 +4841,11 @@
     const a = t.dataset.lz;
     if (t.dataset.lzTrat) { lz.trat = t.dataset.lzTrat; lz.multifocal = false; lz.lente = null; lzIr('receita'); return; }
     if (t.dataset.lzTrat2) { lz.trat = t.dataset.lzTrat2; lz.lente = null; lzIr('lista'); return; }
-    if (t.dataset.lzLente) { lz.lente = window.PLLentes.LENTES_POR_LOJA[STORE_SLUG].find(l => l.id === t.dataset.lzLente) || null; lzRender(); return; }
+    if (t.dataset.lzLente) { lz.lente = window.PLLentes.lente(STORE_SLUG, t.dataset.lzLente); lzRender(); return; }
     if (t.dataset.lzComprar !== undefined) { lzComprar(t.dataset.lzComprar); return; }
     if (a === 'so-armacao') { show('result'); return; }
     if (a === 'multifocal') { lz.multifocal = true; lz.trat = null; lz.lente = null; lz.receita = null; lzIr('fim'); return; }
+    if (a === 'multifocal-grau') { lz.multifocal = true; lz.trat = null; lz.lente = null; lzIr('receita'); return; }
     if (a === 'digitar') { lz.lidoIA = null; lzIr('form'); return; }
     if (a === 'sem-receita') { lz.receita = null; lz.lente = null; lzIr('fim'); return; }
     if (a === 'ver-lentes') {
@@ -3983,8 +4859,9 @@
   // já vai pronto — sem isso o cliente sai da página e não volta.
   {
     const bw = $('#btn-limite-whats');
-    if (bw) bw.addEventListener('click', () => {
-      const tel = String((storeRow && storeRow.whatsapp) || '').replace(/\D/g, '');
+    if (bw) bw.addEventListener('click', function abre(ev, telEscolhido) {
+      if (!telEscolhido && escolheUnidade(t => abre(null, t))) return;
+      const tel = String(telEscolhido || (storeRow && storeRow.whatsapp) || '').replace(/\D/g, '');
       if (!tel) return;
       const num = tel.length <= 11 ? '55' + tel : tel;
       const txt = 'Oi! Usei minhas provas de hoje no provador virtual da ' + STORE.name +

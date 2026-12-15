@@ -7,7 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=163">
+  <link rel="stylesheet" href="styles.css?v=179">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 </head>
 <body>
   <div id="app">
@@ -68,6 +69,10 @@
             <span class="p-price" id="p-price">R$ 0,00</span>
             <span class="p-install" id="p-install"></span>
           </div>
+          <div class="p-tamanhos" id="p-tamanhos" hidden>
+            <p class="p-tam-titulo">Tamanho: <b class="p-tam-escolhido"></b></p>
+            <div class="p-tam-opcoes"></div>
+          </div>
           <!-- Sem "Comprar" aqui: a página do produto existe pra levar o cliente
                à prova. Quem compra sem provar não vira lead e não usa o produto
                que o lojista está pagando. A compra aparece DEPOIS, na tela do
@@ -100,6 +105,11 @@
         <!-- WhatsApp ANTES da foto, igual ao provador das lojas: o cliente entrega
              o contato quando ainda está só curioso. Pedindo depois da foto, quem
              desiste no número leva embora a foto E o lead. -->
+        <!-- 09/12/2026: produto com variantes por foto (ex.: lente transparente x clip-on solar) -> escolha antes da foto -->
+        <div class="tryon-variante" id="tryon-variante" hidden>
+          <p class="tryon-passo">Qual versão você quer provar?</p>
+          <div class="tv-opcoes" id="tv-opcoes"></div>
+        </div>
         <div class="tryon-phone">
           <label for="phone-input"><span class="passo">1</span> Seu WhatsApp</label>
           <input type="tel" id="phone-input" inputmode="numeric" autocomplete="tel"
@@ -192,6 +202,10 @@
         </div>
         <!-- A compra do catalogo acontece na conversa, nao num checkout: o lojista
              nao tem e-commerce. O botao leva direto pro WhatsApp da loja. -->
+        <div class="p-tamanhos r-tamanhos" id="r-tamanhos" hidden>
+          <p class="p-tam-titulo">Tamanho: <b class="p-tam-escolhido"></b></p>
+          <div class="p-tam-opcoes"></div>
+        </div>
         <button class="btn-primary big lz-cta" id="btn-lentes" hidden>ESCOLHER LENTES</button>
         <div class="result-buy-actions">
           <button class="btn-primary big" id="btn-buy">
@@ -207,7 +221,7 @@
       </div>
     </section>
 
-    <!-- ══════════ TELA: ESCOLHER LENTES (só lojas com lentes em lentes.js) ══════════ -->
+    <!-- ══════════ TELA: ESCOLHER LENTES (lojas com lentes cadastradas na aba Lentes, ou a grade fixa da Magrini em lentes.js) ══════════ -->
     <section class="screen" id="screen-lentes" data-screen="lentes">
       <button class="back" id="lz-voltar">‹ Voltar</button>
       <div class="lz-box" id="lz"></div>
@@ -344,95 +358,155 @@
         <!-- Menu do painel: antes era tudo numa página só e o lojista rolava
              muito pra achar cada coisa. Cada botão mostra um bloco (data-aba). -->
         <nav class="admin-menu" id="admin-menu" role="tablist" aria-label="Seções do painel">
-          <button type="button" class="admin-menu-btn" data-aba="produtos" role="tab">Produtos</button>
-          <button type="button" class="admin-menu-btn" data-aba="cadastrar" role="tab">Cadastrar</button>
-          <button type="button" class="admin-menu-btn" data-aba="plano" role="tab">Meu plano</button>
-          <button type="button" class="admin-menu-btn" data-aba="aparencia" role="tab">Aparência</button>
-          <button type="button" class="admin-menu-btn" data-aba="estoque" role="tab">Estoque</button>
-          <button type="button" class="admin-menu-btn" data-aba="categorias" role="tab">Categorias</button>
-          <button type="button" class="admin-menu-btn" data-aba="links" role="tab">Links</button>
-          <button type="button" class="admin-menu-btn" data-aba="bloqueios" role="tab">Provador</button>
-          <button type="button" class="admin-menu-btn" data-aba="conta" role="tab">Conta</button>
+          <!-- 14/12/2026: pedidos da venda online (só aparece com pl_loja_config.liberado) -->
+          <button type="button" class="admin-menu-btn" data-aba="pedidos" role="tab" id="admin-menu-pedidos" hidden><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Pedidos<span class="am-num" hidden></span></button>
+          <button type="button" class="admin-menu-btn" data-aba="produtos" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg>Produtos</button>
+          <button type="button" class="admin-menu-btn" data-aba="cadastrar" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Cadastrar</button>
+          <button type="button" class="admin-menu-btn" data-aba="lentes" role="tab" id="admin-menu-lentes" hidden><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="13" r="4"/><circle cx="17" cy="13" r="4"/><path d="M11 13h2M3 13 2 9M21 13l1-4"/></svg>Lentes</button>
+          <button type="button" class="admin-menu-btn" data-aba="plano" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Meu plano</button>
+          <button type="button" class="admin-menu-btn" data-aba="aparencia" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.9-4.5-8.4-10-8.4z"/></svg>Aparência</button>
+          <button type="button" class="admin-menu-btn" data-aba="estoque" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v11H3zM3 9l2-5h14l2 5M10 13h4"/></svg>Estoque</button>
+          <button type="button" class="admin-menu-btn" data-aba="categorias" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Categorias</button>
+          <button type="button" class="admin-menu-btn" data-aba="links" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Links</button>
+          <button type="button" class="admin-menu-btn" data-aba="bloqueios" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Provador</button>
+          <button type="button" class="admin-menu-btn" data-aba="conta" role="tab"><svg class="am-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Conta</button>
         </nav>
 
         <div class="admin-aba" data-aba="cadastrar" role="tabpanel" hidden>
-        <div class="admin-add">
-          <!-- multiple: o cliente decide melhor com 2-3 ângulos, e o gerador
-               acerta mais a armação recebendo mais de uma referência. -->
-          <label class="admin-uploader" id="admin-uploader">
-            <input type="file" id="admin-photo" class="file-oculto" accept="image/*" multiple>
-            <div id="admin-up-empty">
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span>Fotos do produto</span>
-            </div>
-            <img id="admin-up-preview" alt="" hidden>
-            <span class="admin-up-conta" id="admin-up-conta" hidden></span>
-          </label>
-          <div class="admin-fields">
-            <div class="admin-variacoes" id="admin-variacoes">
-              <p>Variantes e fotos do produto</p>
-              <p class="admin-variantes-ajuda">Adicione até 5 opções, cada uma com seu nome e sua foto. O cliente seleciona a variante para ver a foto correspondente.</p>
-              <div id="admin-variacoes-lista"></div>
-              <button type="button" id="btn-add-variant">+ Adicionar variante</button>
-            </div>
-            <input type="text" id="admin-name" placeholder="Nome do produto">
-            <!-- decimal, nao numeric: o teclado "numeric" do Android nao tem virgula,
-                 e o lojista so conseguia digitar preco inteiro. -->
-            <!-- Original (maior) primeiro e promocional (menor) depois: na ordem invertida o lojista
-                 digitava o preço cheio no 1º campo e levava "preço original deve ser maior" (Pytaia & Pytanga, 25/10/2026). -->
-            <input type="text" id="admin-original-price" inputmode="decimal"
-                   placeholder="Preço original (ex.: 149,90)">
-            <input type="text" id="admin-price" inputmode="decimal" placeholder="Preço promocional (opcional, menor que o original — ex.: 99,90)">
-            <div class="admin-categorias">
-              <p class="admin-categorias-tit">Categorias do produto</p>
-              <p class="admin-categorias-sub">Selecione quantas quiser.</p>
-              <div class="admin-categorias-opcoes" id="admin-categorias-opcoes"></div>
-              <div class="admin-categoria-nova">
-                <input type="text" id="admin-categoria" autocomplete="off" maxlength="50"
-                       placeholder="Nova categoria (ex.: Feminino)">
-                <button type="button" class="btn-outline" id="btn-add-categoria">Adicionar</button>
+        <!-- 30/11/2026 (Lucas): cadastro no padrão dos painéis Shopify/Nuvemshop — conteúdo à esquerda,
+             publicação/organização à direita, todo campo com rótulo. Os ids são os mesmos (app.js depende deles). -->
+        <div class="pg-head cad-head">
+          <div>
+            <h1 class="pg-tit cad-titulo" id="cad-titulo">Novo produto</h1>
+            <p class="pg-sub cad-sub" id="cad-sub">Só a foto e o nome são obrigatórios.</p>
+          </div>
+        </div>
+        <div class="admin-add cad">
+          <div class="admin-fields cad-campos cad-grid">
+            <div class="cad-main">
+
+            <section class="cad-sec">
+              <label class="cad-campo"><span>Título <b>*</b></span>
+                <input type="text" id="admin-name" placeholder="Ex.: Armação Gatinho Tartaruga"></label>
+              <label class="cad-campo"><span>Descrição</span>
+                <textarea id="admin-desc" rows="4" placeholder="Material, medidas, cor…"></textarea></label>
+            </section>
+
+            <section class="cad-sec cad-midia">
+              <h4 class="cad-sec-tit">Mídia</h4>
+              <!-- multiple: o cliente decide melhor com 2-3 ângulos, e o gerador acerta mais com mais referências -->
+              <div class="admin-fotos-col cad-fotos">
+                <label class="admin-uploader" id="admin-uploader">
+                  <input type="file" id="admin-photo" class="file-oculto" accept="image/*" multiple>
+                  <div id="admin-up-empty">
+                    <span class="cad-up-bt">Adicionar fotos</span>
+                    <small>Aceita JPG, PNG e fotos do celular · até 5</small>
+                  </div>
+                  <img id="admin-up-preview" alt="" hidden>
+                  <span class="admin-up-conta" id="admin-up-conta" hidden></span>
+                </label>
+                <label class="admin-add-foto" id="admin-add-foto" for="admin-photo" hidden>+ Adicionar foto</label>
               </div>
+              <div class="admin-variacoes" id="admin-variacoes">
+                <p class="cad-ajuda">Dê um nome a cada foto (cor ou modelo) para o cliente escolher a variante. A primeira é a capa.</p>
+                <div id="admin-variacoes-lista"></div>
+                <button type="button" class="cad-mais" id="btn-add-variant">+ Adicionar variante</button>
+              </div>
+            </section>
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Preço</h4>
+              <!-- Original (maior) primeiro e promocional (menor) depois (Pytaia & Pytanga, 25/10/2026).
+                   decimal, nao numeric: o teclado "numeric" do Android nao tem virgula. -->
+              <div class="cad-dupla">
+                <label class="cad-campo"><span>Preço</span>
+                  <span class="cad-moeda"><i>R$</i><input type="text" id="admin-original-price" inputmode="decimal" placeholder="0,00"></span></label>
+                <label class="cad-campo"><span>Preço promocional</span>
+                  <span class="cad-moeda"><i>R$</i><input type="text" id="admin-price" inputmode="decimal" placeholder="0,00"></span></label>
+              </div>
+              <!-- O lojista é quem sabe em quantas vezes ele parcela (maquininha, operadora). -->
+              <div class="cad-dupla">
+                <label class="cad-campo"><span>Parcelamento</span>
+                  <select id="admin-parcelas">
+                    <option value="">Não mostrar</option>
+                    <option value="1">À vista</option>
+                    <option value="2">Em até 2x</option>
+                    <option value="3">Em até 3x</option>
+                    <option value="4">Em até 4x</option>
+                    <option value="5">Em até 5x</option>
+                    <option value="6">Em até 6x</option>
+                    <option value="10">Em até 10x</option>
+                    <option value="12">Em até 12x</option>
+                  </select></label>
+                <label class="cad-campo"><span>Juros</span>
+                  <select id="admin-interest-type">
+                    <option value="none">Sem juros</option>
+                    <option value="interest">Com juros</option>
+                  </select></label>
+              </div>
+              <label class="cad-campo admin-interest" id="admin-interest-wrap" hidden><span>Juros por parcela (%)</span>
+                <input type="text" id="admin-interest-rate" inputmode="decimal" placeholder="Ex.: 2,5"></label>
+            </section>
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Estoque</h4>
+              <div class="cad-dupla">
+                <label class="cad-campo"><span>Quantidade</span>
+                  <input id="admin-estoque" type="number" min="0" max="999999" step="1" inputmode="numeric" placeholder="Vazio = não controla"></label>
+                <label class="cad-campo"><span>Unidade da loja</span>
+                  <input id="admin-unit" type="text" maxlength="100" list="admin-unit-options" placeholder="Ex.: Centro"></label>
+              </div>
+              <datalist id="admin-unit-options"></datalist>
+              <!-- 26/11/2026 (Beulá): tamanhos com quantidade. Vazio = produto sem tamanho. -->
+              <div class="admin-tamanhos cad-sub-bloco" id="admin-tamanhos">
+                <p class="cad-campo-rot">Tamanhos <small>· roupa e calçado</small></p>
+                <div class="admin-tam-lista" id="admin-tam-lista"></div>
+                <div class="admin-categoria-nova admin-tam-novo cad-linha-add">
+                  <input id="admin-tam-nome" type="text" maxlength="12" placeholder="Tamanho (39, M…)" autocomplete="off">
+                  <input id="admin-tam-qtd" type="number" min="0" max="9999" step="1" inputmode="numeric" placeholder="Qtd">
+                  <button type="button" class="btn-outline" id="admin-tam-add">Adicionar</button>
+                </div>
+              </div>
+            </section>
+
             </div>
-            <!-- O lojista é quem sabe em quantas vezes ele parcela: a maquininha
-                 dele, o acordo com a operadora. Calcular 12x fixo no código
-                 mostrava uma condição que muitos não praticam. -->
-            <select id="admin-parcelas">
-              <option value="">Parcelamento (opcional)</option>
-              <option value="1">à vista</option>
-              <option value="2">em até 2x</option>
-              <option value="3">em até 3x</option>
-              <option value="4">em até 4x</option>
-              <option value="5">em até 5x</option>
-              <option value="6">em até 6x</option>
-              <option value="10">em até 10x</option>
-              <option value="12">em até 12x</option>
-            </select>
-            <select id="admin-interest-type">
-              <option value="none">Parcelamento sem juros</option>
-              <option value="interest">Parcelamento com juros</option>
-            </select>
-            <label class="admin-interest" id="admin-interest-wrap" hidden>
-              <span>Juros por parcela (%)</span>
-              <input type="text" id="admin-interest-rate" inputmode="decimal" placeholder="Ex.: 2,5">
-            </label>
-            <label class="admin-unit-label" for="admin-unit">Unidade da ótica (opcional)</label>
-            <input id="admin-unit" type="text" maxlength="100" list="admin-unit-options" placeholder="Ex.: Centro, Shopping ou Alkatraz">
-            <datalist id="admin-unit-options"></datalist>
-            <label class="admin-unit-label" for="admin-estoque">Quantidade em estoque (opcional)</label>
-            <input id="admin-estoque" type="number" min="0" max="999999" step="1" inputmode="numeric" placeholder="Ex.: 10 — deixe vazio se não controla estoque">
-            <textarea id="admin-desc" rows="2" placeholder="Descrição (opcional): material, medidas, cor…"></textarea>
-            <label class="admin-check"><input type="checkbox" id="admin-featured"> Destacar no catálogo (aparece primeiro)</label>
-            <!-- Kit: um produto que junta outros. O preço é o que o lojista digitar;
-                 a vitrine mostra "de (soma das peças) por (preço do kit)". -->
-            <label class="admin-check"><input type="checkbox" id="admin-is-kit"> Este produto é um <b>kit</b> (junta outros produtos)</label>
-            <div class="admin-kit" id="admin-kit-box" hidden>
-              <p class="admin-kit-ajuda">Marque as peças do kit (de 2 a 10). O preço do kit é o que você digitou acima. A foto do kit é opcional — sem foto, usamos a das peças.</p>
-              <div class="admin-kit-lista" id="admin-kit-lista"></div>
-              <p class="admin-kit-soma" id="admin-kit-soma"></p>
+            <aside class="cad-side">
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Exibição</h4>
+              <label class="admin-check cad-chave"><input type="checkbox" id="admin-featured"> <span>Destacar no catálogo<small>Aparece primeiro na vitrine.</small></span></label>
+              <!-- 23/11/2026 (Lucas): cada produto escolhe se a foto aparece inteira ou preenchendo o cartão -->
+              <label class="admin-check admin-foto-inteira cad-chave"><input type="checkbox" id="admin-foto-inteira"> <span>Mostrar a foto inteira<small>Use se o produto aparecer cortado.</small></span></label>
+            </section>
+
+            <section class="cad-sec admin-categorias">
+              <h4 class="cad-sec-tit admin-categorias-tit">Categorias</h4>
+              <div class="admin-categorias-opcoes" id="admin-categorias-opcoes"></div>
+              <div class="admin-categoria-nova cad-linha-add">
+                <input type="text" id="admin-categoria" autocomplete="off" maxlength="50" placeholder="Nova categoria">
+                <button type="button" class="btn-outline" id="btn-add-categoria">Criar</button>
+              </div>
+            </section>
+
+            <section class="cad-sec">
+              <h4 class="cad-sec-tit">Kit</h4>
+              <!-- Kit: um produto que junta outros. A vitrine mostra "de (soma das peças) por (preço do kit)". -->
+              <label class="admin-check cad-chave"><input type="checkbox" id="admin-is-kit"> <span>Este produto é um kit<small>Junta de 2 a 10 produtos com um preço só.</small></span></label>
+              <div class="admin-kit" id="admin-kit-box" hidden>
+                <p class="admin-kit-ajuda">Marque as peças. O preço do kit é o que você digitou em Preço. A foto é opcional: sem foto, usamos a das peças.</p>
+                <div class="admin-kit-lista" id="admin-kit-lista"></div>
+                <p class="admin-kit-soma" id="admin-kit-soma"></p>
+              </div>
+            </section>
+
+            </aside>
+
+            <div class="cad-barra">
+              <span class="cad-barra-txt">Rascunho fica só para você. Publicar mostra para os clientes.</span>
+              <button type="button" class="btn-outline cad-cancelar" id="btn-cancel-edit" hidden>Cancelar</button>
+              <button type="button" class="btn-outline" id="btn-save-draft">Salvar rascunho</button>
+              <button class="btn-primary" id="btn-add-product">Adicionar ao catálogo</button>
             </div>
-            <button type="button" class="btn-outline" id="btn-save-draft">Salvar como rascunho</button>
-            <button class="btn-primary" id="btn-add-product">Adicionar ao catálogo</button>
-            <button class="btn-outline" id="btn-cancel-edit" hidden>Cancelar edição</button>
           </div>
         </div>
         </div>
@@ -442,8 +516,8 @@
              ele salva vira a coluna `tema` da loja e passa por cima do padrao
              que existe no codigo. -->
         <div class="tema-box" id="tema-box">
-          <h3 class="tema-tit">Aparencia do catalogo</h3>
-          <p class="tema-sub">Escolha as cores da sua loja. A previa muda enquanto voce mexe.</p>
+          <h3 class="tema-tit">Aparência do catálogo</h3>
+          <p class="tema-sub">Escolha as cores da sua loja. A prévia muda enquanto você mexe.</p>
           <div class="tema-logo">
             <span class="tema-logo-label">Logo da loja</span>
             <div class="tema-logo-linha">
@@ -483,26 +557,26 @@
             </div>
           </div>
           <div class="tema-campos">
-            <label class="tema-campo"><span>Fundo da pagina</span>
+            <label class="tema-campo"><span>Fundo da página</span>
               <span class="tema-cor-controles"><input type="color" id="tema-bg">
               <input class="tema-codigo" id="tema-bg-code" type="text" maxlength="7" placeholder="#FDC40D" aria-label="Código da cor do fundo da página"></span></label>
-            <label class="tema-campo"><span>Fundo dos cartoes</span>
+            <label class="tema-campo"><span>Fundo dos cartões</span>
               <span class="tema-cor-controles"><input type="color" id="tema-card">
               <input class="tema-codigo" id="tema-card-code" type="text" maxlength="7" placeholder="#FFFFFF" aria-label="Código da cor dos cartões"></span></label>
-            <label class="tema-campo"><span>Cor do preco e detalhes</span>
+            <label class="tema-campo"><span>Cor do preço e detalhes</span>
               <span class="tema-cor-controles"><input type="color" id="tema-brand">
               <input class="tema-codigo" id="tema-brand-code" type="text" maxlength="7" placeholder="#111111" aria-label="Código da cor do preço e detalhes"></span></label>
-            <label class="tema-campo"><span>Cor do botao</span>
+            <label class="tema-campo"><span>Cor do botão</span>
               <span class="tema-cor-controles"><input type="color" id="tema-cta">
               <input class="tema-codigo" id="tema-cta-code" type="text" maxlength="7" placeholder="#111111" aria-label="Código da cor do botão"></span></label>
-            <label class="tema-campo"><span>Texto do botao</span>
+            <label class="tema-campo"><span>Texto do botão</span>
               <span class="tema-cor-controles"><input type="color" id="tema-oncta">
               <input class="tema-codigo" id="tema-oncta-code" type="text" maxlength="7" placeholder="#FFFFFF" aria-label="Código da cor do texto do botão"></span></label>
           </div>
           <p class="tema-alerta" id="tema-alerta" hidden></p>
           <div class="tema-acoes">
-            <button class="btn-primary" id="btn-tema-salvar">Salvar aparencia</button>
-            <button class="btn-outline" id="btn-tema-reset">Restaurar padrao</button>
+            <button class="btn-primary" id="btn-tema-salvar">Salvar aparência</button>
+            <button class="btn-outline" id="btn-tema-reset">Restaurar padrão</button>
           </div>
         </div>
         </div>
@@ -662,6 +736,7 @@
         </div>
         </div>
 
+        <div class="admin-aba" data-aba="pedidos" role="tabpanel" hidden><div id="pdq-root"></div></div>
         <div class="admin-aba" data-aba="estoque" role="tabpanel" hidden>
           <h3 class="admin-sub">Estoque</h3>
           <p class="admin-hint">Quantas unidades você tem de cada produto. Deixe vazio nos que você não controla.</p>
@@ -676,6 +751,125 @@
           <div class="estoque-lista" id="estoque-lista"></div>
           <button type="button" class="btn-primary big estoque-salvar" id="estoque-salvar" disabled>Salvar estoque</button>
         </div>
+        <!-- ============ ABA LENTES (nova) ============ -->
+        <div class="admin-aba" data-aba="lentes" role="tabpanel" hidden>
+          <div class="lza-intro">
+            <h3 class="cat-links-tit">Suas lentes</h3>
+            <p class="cat-order-sub">Cadastre as lentes que você vende. Quando o cliente escolher uma armação e mandar a receita, o catálogo mostra só as lentes que servem para o grau dele, com o seu preço.</p>
+          </div>
+
+          <div class="lza-lista-box" id="lza-lista-box">
+            <button type="button" class="btn-primary admin-aba-novo" id="lza-btn-nova">+ Cadastrar lente</button>
+            <p class="admin-aba-vazia" id="lza-vazio" hidden>Você ainda não cadastrou nenhuma lente. Clique em <b>+ Cadastrar lente</b> para começar.</p>
+            <div class="cat-order-lista" id="lza-lista"></div>
+          </div>
+
+          <!-- formulário -->
+          <div class="lza-form" id="lza-form" hidden>
+            <div class="lza-form-top">
+              <h3 class="cat-links-tit" id="lza-form-tit">Cadastrar lente</h3>
+              <span class="lza-passos">Preencha de cima para baixo</span>
+            </div>
+            <div class="admin-fields">
+
+              <div class="lza-campo" data-passo="1">
+                <label class="lza-rot" for="lza-nome"><span class="lza-num">1</span> Nome da lente</label>
+                <input type="text" id="lza-nome" maxlength="120" placeholder="Ex.: Haytek 1.56 Filtro Azul com Antirreflexo">
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="2">
+                <p class="admin-categorias-tit"><span class="lza-num">2</span> Tipo de lente</p>
+                <p class="admin-categorias-sub">Para que tipo de óculos ela serve. Escolha um.</p>
+                <div class="admin-categorias-opcoes" id="lza-tipo" data-modo="um"></div>
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="3">
+                <p class="admin-categorias-tit"><span class="lza-num">3</span> Espessura (índice)</p>
+                <p class="admin-categorias-sub">Quanto maior o número, mais fina a lente. Escolha um.</p>
+                <div class="admin-categorias-opcoes" id="lza-indice" data-modo="um"></div>
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="4">
+                <p class="admin-categorias-tit"><span class="lza-num">4</span> Tratamentos</p>
+                <p class="admin-categorias-sub">Marque tudo o que esta lente já tem.</p>
+                <div class="admin-categorias-opcoes" id="lza-trat" data-modo="varios"></div>
+              </div>
+
+              <div class="admin-categorias lza-campo" data-passo="5">
+                <p class="admin-categorias-tit"><span class="lza-num">5</span> Graus que ela atende</p>
+                <p class="admin-categorias-sub">Copie da tabela do seu laboratório. Cada linha da tabela vira uma faixa. Cilíndrico sempre negativo (ex.: de 0,00 até -2,00).</p>
+                <div class="lza-faixas" id="lza-faixas"></div>
+                <button type="button" class="btn-outline lza-mini" id="lza-add-faixa">+ Adicionar faixa</button>
+                <div class="lza-adicao" id="lza-adicao" hidden>
+                  <p class="admin-categorias-tit" style="margin-top:12px">Adição (multifocal)</p>
+                  <div class="lza-par">
+                    <label>de <input type="text" inputmode="decimal" id="lza-add-min" placeholder="+0,75"></label>
+                    <label>até <input type="text" inputmode="decimal" id="lza-add-max" placeholder="+3,50"></label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lza-campo lza-dupla" data-passo="6">
+                <label class="lza-rot"><span class="lza-num">6</span> Preço do par</label>
+                <div class="lza-par">
+                  <input type="text" id="lza-preco" inputmode="decimal" placeholder="Preço (ex.: 220,00)">
+                  <input type="text" id="lza-precode" inputmode="decimal" placeholder="Preço &quot;de&quot; (opcional)">
+                </div>
+              </div>
+
+              <div class="lza-campo" data-passo="7">
+                <label class="lza-rot" for="lza-prazo"><span class="lza-num">7</span> Prazo para ficar pronta</label>
+                <input type="text" id="lza-prazo" maxlength="60" placeholder="Ex.: até 7 dias úteis">
+              </div>
+
+              <div class="lza-campo" data-passo="8">
+                <label class="lza-rot" for="lza-desc"><span class="lza-num">8</span> Descrição para o cliente (opcional)</label>
+                <textarea id="lza-desc" rows="2" placeholder="Ex.: Menos reflexo e proteção contra a luz do celular e do computador."></textarea>
+              </div>
+
+              <div class="lza-campo" data-passo="9">
+                <label class="lza-rot"><span class="lza-num">9</span> Foto da lente (opcional)</label>
+                <p class="admin-categorias-sub" style="margin:0">Uma foto da lente ou da embalagem do laboratório. Aparece para o cliente ao lado do nome.</p>
+                <div class="lza-foto">
+                  <label class="lza-foto-box" id="lza-foto-box">
+                    <input type="file" id="lza-foto" class="file-oculto" accept="image/*">
+                    <span id="lza-foto-vazio"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Adicionar foto</span>
+                    <img id="lza-foto-img" alt="" hidden>
+                  </label>
+                  <button type="button" class="lza-btn-edit" id="lza-foto-tirar" hidden>Tirar foto</button>
+                </div>
+              </div>
+
+              <label class="admin-check"><input type="checkbox" id="lza-ativo" checked> Mostrar esta lente para os clientes</label>
+
+              <p class="lza-erro" id="lza-erro" hidden></p>
+              <button type="button" class="btn-primary" id="lza-salvar">Salvar lente</button>
+              <button type="button" class="btn-outline" id="lza-cancelar">Cancelar</button>
+            </div>
+          </div>
+
+          <!-- teste da receita -->
+          <div class="cat-order lza-teste" id="lza-teste">
+            <h3 class="cat-links-tit">Testar uma receita</h3>
+            <p class="cat-order-sub">Digite um grau e veja quais das suas lentes o cliente vai receber como opção.</p>
+            <div class="lza-receita">
+              <div class="lza-olho"><b>OD</b>
+                <label>Esférico <input type="text" inputmode="decimal" id="lza-t-od-esf" autocomplete="off" placeholder="-2,00"></label>
+                <label>Cilíndrico <input type="text" inputmode="decimal" id="lza-t-od-cil" autocomplete="off" placeholder="-0,75"></label>
+              </div>
+              <div class="lza-olho"><b>OE</b>
+                <label>Esférico <input type="text" inputmode="decimal" id="lza-t-oe-esf" autocomplete="off" placeholder="-1,75"></label>
+                <label>Cilíndrico <input type="text" inputmode="decimal" id="lza-t-oe-cil" autocomplete="off" placeholder="-0,50"></label>
+              </div>
+              <div class="lza-olho"><b>Adição</b>
+                <label>&nbsp;<input type="text" inputmode="decimal" id="lza-t-add" autocomplete="off" placeholder="(só multifocal)"></label>
+              </div>
+            </div>
+            <div class="lza-resultado" id="lza-resultado"></div>
+          </div>
+        </div>
+        <!-- ============ /ABA LENTES ============ -->
+
         <div class="admin-aba" data-aba="categorias" role="tabpanel" hidden>
         <div class="cat-order" id="cat-order" hidden>
           <h3 class="cat-links-tit">Gerenciar categorias</h3>
@@ -692,8 +886,17 @@
         </div>
 
         <div class="admin-aba" data-aba="produtos" role="tabpanel">
-        <button type="button" class="btn-primary admin-aba-novo" id="btn-aba-novo">+ Cadastrar produto</button>
-        <p class="admin-count" id="admin-count"></p>
+        <div class="pg-head"><div><h1 class="pg-tit">Produtos</h1><p class="admin-count pg-sub" id="admin-count"></p></div>
+        <button type="button" class="btn-primary admin-aba-novo" id="btn-aba-novo">Adicionar produto</button></div>
+        <div class="admin-filtros">
+          <input type="search" id="admin-busca" placeholder="Buscar produto pelo nome ou categoria" aria-label="Buscar produto">
+          <div class="admin-filtro-status" role="group" aria-label="Filtrar por situação">
+            <button type="button" class="on" data-filtro="todos">Todos</button>
+            <button type="button" data-filtro="publicados">Publicados</button>
+            <button type="button" data-filtro="rascunhos">Rascunhos</button>
+          </div>
+        </div>
+        <p class="admin-filtro-vazio" id="admin-filtro-vazio" hidden>Nenhum produto encontrado com esse filtro.</p>
         <div class="bulk-toolbar">
           <label><input type="checkbox" id="bulk-all"> Selecionar todos</label>
           <span id="bulk-count">0 selecionados</span>
@@ -738,8 +941,11 @@
   </template>
   <div id="toast"></div>
 
-  <script src="lentes.js?v=152"></script>
-  <script src="vitrine-app.js?v=35"></script>
-  <script src="app.js?v=192"></script>
+  <script src="lentes.js?v=153"></script>
+  <script src="loja.js?v=3"></script>
+  <script src="pedidos.js?v=1"></script>
+  <script src="painel3.js?v=8"></script>
+  <script src="vitrine-app.js?v=86"></script>
+  <script src="app.js?v=282"></script>
 </body>
 </html>
