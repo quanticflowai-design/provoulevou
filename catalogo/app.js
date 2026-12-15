@@ -79,7 +79,7 @@
     'original-barao':               { loja: 'oticasoriginal', rotulo: 'Centro — Barão de Jacareí' }
   };
   // Lojas com botão "Comprar" direto na vitrine e na página do produto (sem provar).
-  const LOJAS_COMPRA_DIRETA = new Set(['prevedelloacessorios']);
+  const LOJAS_COMPRA_DIRETA = new Set(['prevedelloacessorios', 'oticascentrovisual']);
   // 01/12/2026 (Lucas): nessas lojas o link da unidade só escolhe o WhatsApp de compra;
   // a vitrine mostra as armações de TODAS as unidades (Alkatraz reclamou que só via uma marca).
   const LOJAS_UNIDADE_SEM_FILTRO = new Set(['oticasprimemagrini']);
