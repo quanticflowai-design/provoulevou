@@ -116,7 +116,7 @@
       if (F.cup && F.cup.ok && F.cup.k !== chaveCup(o)) { aplicaCupom(o); return; }
       var desc = F.cup && F.cup.ok ? F.cup.desconto : 0;
       bR.replaceChildren(h('h3', {}, 'Resumo'), h('div', {}, itens.map(function (i, k) { return linha(i, k); })), caixaCupom(o),
-        h('div.plj-s', {}, h('span', {}, 'Produtos'), h('span', {}, brl(soma()))), h('div.plj-s', {}, h('span', {}, 'Frete'), h('span', {}, o ? (o.valor ? brl(o.valor) : 'Grátis') : 'Informe o CEP')), desc ? h('div.plj-s.plj-dc', {}, h('span', {}, (F.cup.tipo === 'frete_gratis' ? 'Frete grátis' : 'Desconto') + ' (' + F.cup.codigo + ')'), h('span', {}, '− ' + brl(desc))) : null, h('div.plj-s.tt', {}, h('span', {}, 'Total'), h('span', {}, brl(Math.max(0, soma() + (o ? o.valor : 0) - desc)))), h('small', {}, 'O valor final é confirmado pela loja ao fechar o pedido.'),
+        h('div.plj-s', {}, h('span', {}, 'Produtos'), h('span', {}, brl(soma()))), h('div.plj-s', {}, h('span', {}, 'Frete'), h('span', {}, o ? (o.valor ? brl(o.valor) : 'Grátis') : 'Informe o CEP')), desc ? h('div.plj-s.plj-dc', {}, h('span', {}, (F.cup.tipo === 'frete_gratis' ? 'Frete grátis' : 'Desconto') + ' (' + F.cup.codigo + ')'), h('span', {}, '− ' + brl(desc))) : '', h('div.plj-s.tt', {}, h('span', {}, 'Total'), h('span', {}, brl(Math.max(0, soma() + (o ? o.valor : 0) - desc)))), h('small', {}, 'O valor final é confirmado pela loja ao fechar o pedido.'),
         h('button.plj-p', { type: 'button', disabled: ocup, onclick: envia }, ocup ? 'Enviando…' : F.pag === 'online' ? 'Ir para o pagamento' : 'Enviar pedido'), erro);
     }
     function tudo() { dados(); entrega(); pagamento(); resumo(); }
