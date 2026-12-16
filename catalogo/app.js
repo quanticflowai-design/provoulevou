@@ -1581,6 +1581,7 @@
       icone: iconeCategoria, temCat: produtoTemCategoria, preco: precoProduto, temOferta: temOferta, brl: brl, ehKit: ehKit,
       abrir: p => openProduct(p),
       provar: p => { if (ehKit(p)) openProduct(p); else startTryOn(p); },
+      comprar: p => comprarDireto(p),
       mudouCategoria: c => { catFiltro = c; try { history.pushState({ cat: c }, '', linkCategoria(c)); } catch (e) {} },
       admin: () => { const b = $('#btn-admin'); if (b) b.click(); },
       subirBanner: f => subirBanner(f),
