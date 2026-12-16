@@ -97,7 +97,7 @@
     '.va-card .pr{font-weight:800;font-size:15px;margin-top:3px}.va-card .de{font-size:11.5px;color:#6b7280;text-decoration:line-through;font-weight:500;margin-left:4px}',
     '.va-card .bt{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto;width:100%;line-height:1.2;border:0;background:var(--cta,var(--brand));color:var(--on-cta,var(--on-brand,#fff));border-radius:10px;padding:8px;font-size:12.5px;font-weight:800}',
     '.va-card .in .bt{margin-top:8px}',
-    '.va-card .in .bt.cp{margin-top:6px;background:transparent;color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}',
+    '.va-card .in .bt.sec{margin-top:6px;background:transparent;color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}',
     '.va-vazio{grid-column:1/-1;text-align:center;color:#6b7280;font-size:14px;padding:30px 0}',
     '.va-tab{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);background:#fff;border-top:1px solid #eef0f3;display:grid;grid-template-columns:repeat(3,1fr);padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:30}',
     '.va-tab a{text-align:center;text-decoration:none;color:#6b7280;font-size:11px;font-weight:600;cursor:pointer}.va-tab a.on{color:var(--brand)}',
@@ -426,14 +426,14 @@
   // 23/11/2026 (Lucas): foto inteira é escolha de cada produto (cadastro); sem escolha, segue o tema da loja
   function FI(p) { return X && typeof X.fotoInteira === 'function' ? X.fotoInteira(p) : !!(X && X.tema && X.tema.fotoInteira); }
   function card(p, i) {
-    var d = desconto(p), n = provas(p);
+    var d = desconto(p), n = provas(p), cp = _VEND() && X.comprar && !ehLente(p) && !X.ehKit(p) && Number(X.preco(p)) > 0;
     return '<button class="va-card" data-p="' + esc(p.id) + '"><div class="ft' + (FI(p) ? ' inteira' : '') + '"><img loading="lazy" decoding="async" src="' + esc(MINI(p.img, 480)) + '" alt="">' +
       (i != null ? '<span class="pos">#' + (i + 1) + '</span>' : '') + (d ? '<span class="off">-' + d + '%</span>' : '') +
       (n >= 3 && !_SEM_PROV ? '<span class="fire">' + IC.trend + ' ' + n + ' provaram</span>' : '') + '</div>' +
       '<div class="in"><div class="nm">' + esc(p.name) + '</div><div class="pr">' + X.brl(X.preco(p)) + (d ? '<span class="de">' + X.brl(p.originalPrice) + '</span>' : '') + '</div>' +
-      (ehLente(p) ? '<span class="bt">Ver lente</span>' : _SEM_PROV ? '<span class="bt">Ver peça</span>' : '<span class="bt" data-provar="' + esc(p.id) + '">' + IC.spark + ' ' + (X.ehKit(p) ? 'Ver o kit' : 'Provar') + '</span>') +
-      // 15/12/2026 (Lucas, Centro Visual): loja que vende online também compra direto do cartão
-      (_VEND() && X.comprar && !ehLente(p) && !X.ehKit(p) && Number(X.preco(p)) > 0 ? '<span class="bt cp" data-comprar="' + esc(p.id) + '">Comprar</span>' : '') + '</div></button>';
+      // 15/12/2026 (Lucas, Centro Visual): loja que vende online também compra direto do cartão (Comprar em cima, Provar contornado)
+      (cp ? '<span class="bt" data-comprar="' + esc(p.id) + '">Comprar</span>' : '') +
+      (ehLente(p) ? '<span class="bt">Ver lente</span>' : _SEM_PROV ? '<span class="bt' + (cp ? ' sec' : '') + '">Ver peça</span>' : '<span class="bt' + (cp ? ' sec' : '') + '" data-provar="' + esc(p.id) + '">' + IC.spark + ' ' + (X.ehKit(p) ? 'Ver o kit' : 'Provar') + '</span>') + '</div></button>';
   }
 
   function slides() {
