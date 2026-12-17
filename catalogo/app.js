@@ -329,7 +329,7 @@
       if (nomeTxt) nomeTxt.textContent = STORE.name;
       configuraBotoesCompra();
       if (window.PLLoja && !window.__plLojaIni) { window.__plLojaIni = 1;
-        window.PLLoja.inicia({ slug: STORE_SLUG, anon: SB_ANON, toast: toast, pixel: pixelEvento }).then(ok => { if (!ok) return; configuraBotoesCompra(); renderCatalog();
+        window.PLLoja.inicia({ slug: STORE_SLUG, anon: SB_ANON, toast: toast, pixel: pixelEvento }).then(ok => { if (!ok) return; configuraBotoesCompra(); renderCatalog(); poeQuantidade();
           const conf = () => window.PLLoja.confere(id => { const p = catalog.find(x => String(x.id) === String(id)); return p ? { preco: Number(precoProduto(p)), max: p.estoque > 0 ? Number(p.estoque) : 0 } : null; });
           Promise.resolve(cargaInicial).then(conf, () => {}); }); }
     }
@@ -1581,6 +1581,7 @@
       icone: iconeCategoria, temCat: produtoTemCategoria, preco: precoProduto, temOferta: temOferta, brl: brl, ehKit: ehKit,
       abrir: p => openProduct(p),
       provar: p => { if (ehKit(p)) openProduct(p); else startTryOn(p); },
+      comprar: p => comprarDireto(p),
       mudouCategoria: c => { catFiltro = c; try { history.pushState({ cat: c }, '', linkCategoria(c)); } catch (e) {} },
       admin: () => { const b = $('#btn-admin'); if (b) b.click(); },
       subirBanner: f => subirBanner(f),
@@ -2357,6 +2358,7 @@
       valorParcela: valorParcela
     });
     if (!pgApp) { const sp = $('#screen-product'); if (sp) sp.classList.remove('va-pg'); }
+    poeQuantidade();
     renderTamanhosCliente();   // depois da página App existir (ela tem o próprio bloco .vp-tam)
     show('product');
     // troca a URL sem recarregar, pra quem chegou pelo catálogo poder copiar da
@@ -4346,12 +4348,25 @@
 
   // 11/12/2026: loja com venda online (loja.js) -> "Comprar" põe no carrinho. Sem preço, segue no WhatsApp.
   function vendeOnline() { return !!(window.PLLoja && window.PLLoja.ativa()); }
+  // 15/12/2026 (Lucas): quantidade na página do produto, e o "Comprar" abre direto o fechamento
+  function poeQuantidade() {
+    if (!current || !vendeOnline() || !numeroPositivo(precoProduto(current))) return;
+    const tela = $('#screen-product'), app = tela && tela.classList.contains('va-pg');
+    const bs = app ? [...tela.querySelectorAll('#va-produto .vp-dir [data-vp="comprar"]')] : [$('#btn-buy-direct')];
+    if (!bs[0]) return;
+    bs.slice(1).forEach(b => b.remove());
+    if (app) { bs[0].className = 'vp-wa vp-car'; bs[0].removeAttribute('data-tel'); } else bs[0].hidden = false;
+    bs[0].textContent = 'Comprar';
+    // acima dos dois botões (Provar e Comprar); sem provador, acima do Comprar
+    const topo = (app ? tela.querySelector('#va-produto .vp-dir .vp-provar') : $('#btn-try')) || bs[0];
+    window.PLLoja.quantidade(topo, current.id, current.estoque > 0 ? Number(current.estoque) : 0);
+  }
   function vaiProCarrinho(p) {
     if (!p || !vendeOnline() || !numeroPositivo(precoProduto(p))) return false;
     const aberto = current === p;
     if (temTamanhos(p) && !(aberto && tamanhoSel)) { if (!aberto) openProduct(p); else faltaTamanho(p); return true; }
     const v = aberto ? String(nomeProdutoAtual() || '').replace(p.name, '').replace(/^[\s—-]+/, '') : '';
-    window.PLLoja.add({ id: p.id, nome: p.name, variante: v, tam: temTamanhos(p) ? tamanhoSel : '', preco: Number(precoProduto(p)), max: p.estoque > 0 ? Number(p.estoque) : 0, foto: (aberto && fotoAtual()) || p.img });
+    window.PLLoja.direto({ id: p.id, nome: p.name, variante: v, tam: temTamanhos(p) ? tamanhoSel : '', preco: Number(precoProduto(p)), max: p.estoque > 0 ? Number(p.estoque) : 0, foto: (aberto && fotoAtual()) || p.img });
     return true;
   }
   function comprarNoWhatsapp(telefone) {

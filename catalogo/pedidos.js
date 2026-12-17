@@ -63,6 +63,49 @@
       return fetch(ctx.url + '/rest/v1/rpc/' + nome, { method: 'POST', headers: { apikey: ctx.anon, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
     }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'Não deu certo agora. Tente de novo.'); return j; }); });
   }
+  // 16/12/2026: etiqueta da SuperFrete. O servidor cria como pendente; quem paga é a loja, na conta dela.
+  var WH = 'https://n8n.segredosdodrop.com/webhook/pl-loja', SF = 'https://web.superfrete.com/#/minhas-etiquetas';
+  function servidor(a, id) {
+    return Promise.resolve(ctx.token()).then(function (tk) {
+      return fetch(WH, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: a, pedido: id }) });
+    }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok || !j || j.erro) throw new Error((j && j.erro) || 'Não deu certo agora. Tente de novo.'); return j; }); });
+  }
+  var reve = null;   // confere a etiqueta de novo quando o lojista volta da SuperFrete
+  window.addEventListener('focus', function () { if (reve && fundo) reve(); });
+  function blocoEtiqueta(o, rast) {
+    var cx = h('div.pdq-b', {}), lendo = false, pdf = null; reve = null;
+    var sub = function (t) { return h('p.pdq-mut', { style: 'margin-bottom:10px' }, t); };
+    function erro(e) { lendo = false; ctx.toast(e.message); pinta(); }
+    function ver(quieto) {
+      if (lendo) return; lendo = true; if (!quieto) pinta();
+      servidor('etiqueta_ver', o.id).then(function (r) {
+        lendo = false; if (r.cancelada) { o.etiqueta = null; pdf = null; reve = null; ctx.toast('A etiqueta foi cancelada na SuperFrete'); pinta(); return; }
+        var antes = (o.etiqueta || {}).status; o.etiqueta = r; pdf = r.pdf;
+        if (r.rastreio && !o.rastreio) { o.rastreio = r.rastreio; if (!rast.value) rast.value = r.rastreio; }
+        if (antes === 'pending' && r.status !== 'pending') ctx.toast('Etiqueta paga ✓ Já pode imprimir'); else if (!quieto && r.status === 'pending') ctx.toast('A SuperFrete ainda não confirmou o pagamento');
+        pinta();
+      }, function (e) { if (quieto) { lendo = false; pinta(); } else erro(e); });
+    }
+    function pinta() {
+      var et = o.etiqueta, f = [h('h4', {}, 'Etiqueta de envio')];
+      if (!et || !et.id) {
+        if (!D.tem_superfrete) f.push(sub('Salve a chave da SuperFrete em Pagamentos e entrega para gerar a etiqueta por aqui.'));
+        else {
+          f.push(sub((o.pago ? '' : 'Este pedido ainda não foi pago. ') + 'Os dados do cliente já vão preenchidos. Você paga e imprime pela sua conta da SuperFrete.'));
+          f.push(h('button.pdq-bt.p', { type: 'button', disabled: lendo, onclick: function () { if (lendo) return; lendo = true; pinta(); servidor('etiqueta', o.id).then(function (r) { lendo = false; o.etiqueta = r; ctx.toast('Etiqueta criada ✓ Falta pagar na SuperFrete'); reve = function () { ver(true); }; pinta(); }, erro); } }, lendo ? 'Gerando…' : 'Gerar etiqueta'));
+        }
+      } else if (!et.status || et.status === 'pending') {
+        f.push(h('p', {}, 'Etiqueta criada' + (Number(et.preco) ? ' · ' + brl(et.preco) : '') + ' · falta pagar'), sub('Depois de pagar, volte aqui para imprimir.'));
+        f.push(h('div.pdq-acoes', {}, h('a.pdq-bt.p', { href: SF, target: '_blank', rel: 'noopener' }, 'Pagar na SuperFrete'), h('button.pdq-bt.s', { type: 'button', disabled: lendo, onclick: function () { ver(); } }, lendo ? 'Conferindo…' : 'Já paguei')));
+      } else {
+        f.push(h('p', {}, ({ released: 'Paga, pronta para imprimir', posted: 'Postada', delivered: 'Entregue' }[et.status] || 'Etiqueta paga')), et.rastreio ? sub('Rastreio ' + et.rastreio) : null);
+        f.push(h('div.pdq-acoes', {}, pdf ? h('a.pdq-bt.p', { href: pdf, target: '_blank', rel: 'noopener' }, 'Imprimir etiqueta') : h('button.pdq-bt.p', { type: 'button', disabled: lendo, onclick: function () { ver(); } }, lendo ? 'Carregando…' : 'Carregar etiqueta'), h('a.pdq-bt.s', { href: SF, target: '_blank', rel: 'noopener' }, 'Ver na SuperFrete')));
+      }
+      cx.replaceChildren.apply(cx, f.filter(Boolean));
+    }
+    if (o.etiqueta && o.etiqueta.id) { reve = function () { ver(true); }; ver(true); }
+    pinta(); return cx;
+  }
   function acao(a, p) { return rpc('pl_loja_acao', { p_store: ctx.store, p_acao: a, p: p || {} }); }
   function carrega() {
     if (carregando) return carregando;
@@ -150,7 +193,7 @@
   }
   // ── gaveta com o pedido ──
   var fundo = null;
-  function fechaGav() { if (fundo) fundo.remove(); fundo = null; aberto = null; document.removeEventListener('keydown', esc); }
+  function fechaGav() { if (fundo) fundo.remove(); fundo = null; aberto = null; reve = null; document.removeEventListener('keydown', esc); }
   function esc(e) { if (e.key === 'Escape') fechaGav(); }
   function abre(id) {
     var o = (D.pedidos || []).find(function (x) { return x.id === id; }); if (!o) return; aberto = id;
@@ -185,6 +228,7 @@
         h('div.pdq-b', {}, h('h4', {}, 'Entrega'), h('p', {}, entregaTxt(o) + (ent.prazo ? ' · ' + ent.prazo : '')),
           ent.id === 'retirada' ? h('p.pdq-mut', {}, 'O cliente busca na loja.') : (e.rua ? h('p.pdq-mut', {}, [e.rua + (e.numero ? ', ' + e.numero : ''), e.complemento, e.bairro, (e.cidade || '') + (e.uf ? '/' + e.uf : ''), dig(e.cep).length === 8 ? 'CEP ' + dig(e.cep).replace(/(\d{5})(\d{3})/, '$1-$2') : e.cep].filter(Boolean).join(' · ')) : null),
           ent.id !== 'retirada' && o.status !== 'Cancelado' ? h('label.pdq-campo', { style: 'margin-top:10px' }, h('span', {}, 'Rastreio'), rast) : null),
+        /^sf-\d+$/.test(ent.id || '') && o.status !== 'Cancelado' ? blocoEtiqueta(o, rast) : null,
         h('div.pdq-b', {}, h('h4', {}, 'Pagamento'), h('p', {}, PAG[o.pagamento] || o.pagamento), h('p.pdq-mut', {}, o.pago ? 'Pago' + (o.pago_em ? ' em ' + dataHora(o.pago_em) : '') : 'Ainda não pago')),
         h('div.pdq-b', {}, h('label.pdq-campo', {}, h('span', {}, 'Anotação interna'), obs),
           h('div.pdq-linha', {}, h('button.pdq-bt.p', { type: 'button', onclick: function () { var p = { obs: obs.value }; if (rast.isConnected) p.rastreio = rast.value; faz(p, 'Salvo ✓'); } }, 'Salvar'),
