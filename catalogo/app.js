@@ -860,7 +860,10 @@
                 brand: '#DD3197', dark: '#B8237A', soft: 'rgba(221,49,151,.14)', on: '#ffffff', cta: '#C92A88', ctaDark: '#A81F72', onCta: '#ffffff' },
     // Óticas Centro Visual — marinho e azul-turquesa do logo; logo em fundo azul bem claro → bg igual; botão marinho com texto branco (~13:1)
     oticascentrovisual: { bg: '#EAF5FD', card: '#FFFFFF', line: '#D3E5F3',
-                brand: '#0C3054', dark: '#082440', soft: 'rgba(84,192,192,.14)', on: '#ffffff' }
+                brand: '#0C3054', dark: '#082440', soft: 'rgba(84,192,192,.14)', on: '#ffffff' },
+    // Ótica FagLux (Avaré/SP): preto e dourado do logo; botão preto, preço dourado (5,35:1)
+    oticafaglux: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE6D8',
+                brand: '#8A641E', dark: '#6E4F17', soft: 'rgba(138,100,30,.10)', on: '#ffffff', cta: '#1A1A1A', ctaDark: '#000000', onCta: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
