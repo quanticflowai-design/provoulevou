@@ -10,6 +10,14 @@
   const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyAgCiAgICAicm9sZSI6ICJhbm9uIiwKICAgICJpc3MiOiAic3VwYWJhc2UtZGVtbyIsCiAgICAiaWF0IjogMTY0MTc2OTIwMCwKICAgICJleHAiOiAxNzk5NTM1NjAwCn0.pCFnSnrlSUM2EwXi9gxAegpoC-9U0Mjx3iAtROR-E20';
   // Mesma chave do catálogo: mesma origem, então a sessão criada aqui já vale lá.
   const SESSAO = 'pc_sess_v1';
+  // 21/12/2026: navegador lotado (5 MB por site) fazia o login não ser gravado e a tela de senha voltava sem fim.
+  // As listas pc_catalog_v2:* são só cópia para abrir mais rápido: apaga e grava de novo.
+  function guardaSessao(s) {
+    const v = JSON.stringify(s);
+    try { localStorage.setItem(SESSAO, v); return true; } catch (e) {}
+    try { Object.keys(localStorage).filter(k => k.indexOf('pc_catalog_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { localStorage.setItem(SESSAO, v); return true; } catch (e) { return false; }
+  }
 
   function toast(msg) {
     const t = $('#toast');
@@ -442,7 +450,7 @@
         set('Esta conta não tem nenhum catálogo. Fale com a Provou Levou.');
         return;
       }
-      try { localStorage.setItem(SESSAO, JSON.stringify(s)); } catch (e) {}
+      if (!guardaSessao(s)) { set('Seu navegador está sem espaço para guardar o login. Limpe os dados do site e entre de novo.'); return; }
       $('#login-pass').value = '';
       if (lojas.length === 1) irPara(lojas[0].slug);
       else abrePainel(s, lojas);
@@ -466,7 +474,7 @@
     if (!s || !s.email) { mostraLogin(); return; }
     try {
       s = await validarSessao(s);
-      try { localStorage.setItem(SESSAO, JSON.stringify(s)); } catch (e) {}
+      guardaSessao(s);
       const lojas = await minhasLojas(s);
       if (lojas && lojas.length === 1) irPara(lojas[0].slug);
       else if (lojas && lojas.length > 1) abrePainel(s, lojas);

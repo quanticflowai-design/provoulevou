@@ -200,7 +200,11 @@
     return [];
   }
   function cacheKey() { return KEY + ':' + STORE_SLUG; }
-  function save() { try { localStorage.setItem(cacheKey(), JSON.stringify(catalog)); } catch (e) {} }
+  // guarda só a lista da loja aberta: quem visita muitos catálogos (nosso time) enchia o navegador
+  function save() {
+    try { Object.keys(localStorage).filter(k => k.indexOf('pc_catalog_v2:') === 0 && k !== cacheKey()).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { localStorage.setItem(cacheKey(), JSON.stringify(catalog)); } catch (e) {}
+  }
 
   // ─────────── Carga do backend ───────────
   async function sbGet(path) {
@@ -3340,7 +3344,7 @@
           body: JSON.stringify({ password: nova }) });
         const j2 = await r2.json().catch(() => ({}));
         if (!r2.ok) { diz((j2 && (j2.msg || j2.error_description || j2.message)) || 'Não consegui trocar a senha. Tente de novo.', true); return; }
-        try { sessao.token = j1.access_token; localStorage.setItem(SESSAO, JSON.stringify(sessao)); } catch (e) {}
+        sessao.token = j1.access_token; guardaSessao(sessao);
         ['#senha-atual', '#senha-nova', '#senha-confirma'].forEach(id => { const el = $(id); if (el) el.value = ''; });
         diz('Senha trocada ✓ Use a nova senha no próximo acesso.');
         toast('Senha trocada ✓');
@@ -4135,6 +4139,14 @@
   // catálogo dela. Agora a área do lojista fica atrás do login, e só abre para
   // quem entrar com o e-mail dono da loja (pl_catalog_stores.owner_email).
   const SESSAO = 'pc_sess_v1';
+  // 21/12/2026: navegador lotado (5 MB por site) fazia o login não ser gravado e a tela de senha voltava sem fim.
+  // As listas pc_catalog_v2:* são só cópia para abrir mais rápido: apaga e grava de novo.
+  function guardaSessao(s) {
+    const v = JSON.stringify(s);
+    try { localStorage.setItem(SESSAO, v); return true; } catch (e) {}
+    try { Object.keys(localStorage).filter(k => k.indexOf('pc_catalog_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { localStorage.setItem(SESSAO, v); return true; } catch (e) { return false; }
+  }
   let sessao = null;
   let sessaoValidada = false;
   try { sessao = JSON.parse(localStorage.getItem(SESSAO) || 'null'); } catch (e) { sessao = null; }
@@ -4155,7 +4167,7 @@
       const j = await r.json().catch(() => null);
       if (!r.ok || !j || !j.access_token) throw new Error('Sua sessão expirou. Saia e entre de novo no painel para continuar.');
       sessao.token = j.access_token; if (j.refresh_token) sessao.refresh = j.refresh_token;
-      try { localStorage.setItem(SESSAO, JSON.stringify(sessao)); } catch (e) {}
+      guardaSessao(sessao);
     })().finally(() => { renovandoToken = null; });
     return renovandoToken;
   }
@@ -4198,7 +4210,7 @@
       sessao.email = user.email;
       sessao.admin = !!(user.app_metadata && user.app_metadata.pl_catalog_admin);
       sessaoValidada = true;
-      try { localStorage.setItem(SESSAO, JSON.stringify(sessao)); } catch (e) {}
+      guardaSessao(sessao);
       aplicaPermissoes();
       await atualizaDono();
       return true;
