@@ -400,9 +400,9 @@ function desenha(d) {
   $('meulink').value = location.origin + location.pathname + '?ref=' + a.slug;
   $('indicadopor').textContent = a.indicado_por ? 'Você entrou pelo convite de ' + a.indicado_por + '.' : '';
   const ST = (cls, ic, lab, val, sub) => `<div class="stat ${cls}"><span class="si"><i class="ph-bold ${ic}"></i></span><div><h4>${lab}</h4><div class="value">${val}</div><div class="sub">${sub}</div></div></div>`;
-  $('money').innerHTML = ST('main', 'ph-wallet', 'A receber este mês', brl(d.a_receber_mes), 'fecha no último dia do mês')
+  $('money').innerHTML = ST('main', 'ph-wallet', 'A receber', brl(d.pendente_total), 'só o que ainda falta pagar · fecha no último dia do mês')
     + ST('', 'ph-arrows-clockwise', 'Recorrência total', brl(recorr) + '<small> /mês</small>', `se ${ativas.length === 1 ? 'a loja seguir ativa' : 'as ' + ativas.length + ' lojas seguirem ativas'}`)
-    + ST('', 'ph-check-circle', 'Já recebido', brl(d.recebido), Number(d.pendente_total) ? brl(d.pendente_total) + ' a receber no total' : 'desde que você entrou')
+    + ST('', 'ph-check-circle', 'Já recebido', brl(d.recebido), 'desde que você entrou')
     + ST('', 'ph-tree-structure', 'Sua rede', ativas.length + ' loja' + (ativas.length === 1 ? '' : 's'), `${afs.length} afiliado${afs.length === 1 ? '' : 's'} · ${lojas.filter(l => l.em_teste).length ? lojas.filter(l => l.em_teste).length + ' em teste · ' : ''}${lojas.filter(l => !l.ativa && !l.em_teste).length} cancelada${lojas.filter(l => !l.ativa && !l.em_teste).length === 1 ? '' : 's'}`);
   // árvore
   const cv = $('cv'), sv = $('sv'), gens = $('gens');
