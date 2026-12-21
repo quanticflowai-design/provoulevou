@@ -244,7 +244,7 @@
   var CSS = [
     '#pl-sacola-btn{position:fixed;top:12px;right:12px;z-index:9990;width:46px;height:46px;border-radius:50%;border:0;background:#111;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3)}',
     // a sacola é do cliente: não aparece na área do lojista
-    'body:has(#screen-admin.active) #pl-sacola-btn{display:none}',
+    'body:has(#screen-admin.active) #pl-sacola-btn,body.va-ed #pl-sacola-btn{display:none}',   // va-ed = modo Personalizar: cobria o botão Salvar
     '#pl-sacola-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
     '#pl-sacola-btn b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#e11d48;color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center;padding:0 5px}',
     '#pl-sacola-ov{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}',
