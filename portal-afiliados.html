@@ -110,6 +110,8 @@ svg.links{position:absolute;inset:0;overflow:visible}svg.links path{fill:none;st
 .next{display:grid;gap:12px;font-size:13.5px;color:var(--txt2)}.next .it{display:flex;gap:10px}.next .ic{width:28px;height:28px;flex:none;border-radius:8px;background:var(--bg);display:grid;place-items:center}.next b{color:var(--txt)}
 .hist{display:flex;align-items:flex-end;gap:10px;height:230px;padding-top:12px}.hist div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--txt3)}
 .hist i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--brand)}.hist div:last-child i{background:var(--ok)}
+#ext{font-size:13px}#ext th{padding:4px 10px 6px;font-size:12px}#ext td{vertical-align:middle;padding:4px 10px;white-space:nowrap}#ext .small{font-size:12.5px}#ext .pill{font-size:11px;padding:1px 8px}#ext-wrap{max-height:292px;overflow:auto;overscroll-behavior:auto}#ext{border-collapse:separate;border-spacing:0}#ext thead th{position:sticky;top:0;background:var(--card);z-index:1}#ext tfoot td{position:sticky;bottom:0;background:var(--card);z-index:1}#ext .tag1.in{margin-left:8px;display:inline-block;white-space:nowrap}#ext .ext-m{display:none}
+@media (max-width:700px){#ext td,#ext th{padding-left:3px;padding-right:5px}#ext .tag1.in{margin-left:4px}#ext tr>:nth-child(n+2):nth-child(-n+5){display:none}#ext td:first-child{white-space:normal}#ext .ext-m{display:block;font-size:12px;color:var(--txt3);margin-top:2px}}
 tfoot td{font-weight:700;border-top:1px solid var(--line)}
 @media (max-width:860px){.money{grid-template-columns:1fr 1fr}.money>div{border-left:0;border-top:1px solid var(--line)}.money>div:first-child{grid-column:1/-1;border-top:0}.split{grid-template-columns:1fr}}
 
@@ -208,14 +210,13 @@ body.plmod-on{overflow:hidden}
       <div class="stage" id="stage"><div class="gens" id="gens"></div><div class="canvas" id="cv"><svg class="links" id="sv"></svg></div></div>
       <div class="det" id="det"><span>Toque em alguém da árvore para ver os detalhes.</span></div>
     </div>
-    <div class="split">
-      <div class="card ext-card"><h2>Extrato deste mês</h2><div class="scroll" id="ext-wrap"><table id="ext"></table></div></div>
-      <div style="display:grid;gap:18px">
-        <div class="card"><h2>O que vem por aí</h2><div class="next" id="next"></div></div>
-        <div class="card"><h2>Seus últimos meses</h2><div class="hist" id="hist"></div></div>
-      </div>
-    </div>
+    <div class="card ext-card sec"><h2>Extrato deste mês</h2><div class="scroll" id="ext-wrap"><table id="ext"></table></div></div>
     <div class="grid g2 sec">
+      <div class="card"><h2>Seus últimos meses</h2><div class="hist" id="hist"></div></div>
+      <div class="card"><h2>O que vem por aí</h2><div class="next" id="next"></div></div>
+    </div>
+    <!-- 21/12/2026: "Suas indicações" e "Convide pessoas" fora da tela (pedido do Lucas); para voltar, tirar a classe hide -->
+    <div class="grid g2 sec hide">
       <div class="card" id="c-ind">
         <div class="ind-h"><h2>Suas indicações</h2><button class="btn pri" id="nova-ind" type="button"><i class="ph-bold ph-plus"></i>Nova indicação</button></div>
         <p class="small muted" style="margin:-6px 0 10px">Cadastre a loja aqui antes do fechamento. Quando ela pagar, a comissão cai sozinha para você e para a sua rede.</p>
@@ -407,7 +408,7 @@ function desenha(d) {
   const cv = $('cv'), sv = $('sv'), gens = $('gens');
   cv.querySelectorAll('.node,.vazio').forEach(x => x.remove()); gens.innerHTML = '';
   if (!(root.filhos || []).length) { cv.style.width = '100%'; cv.style.height = 'auto'; sv.innerHTML = '';
-    cv.insertAdjacentHTML('beforeend', '<div class="vazio">Sua árvore começa quando a primeira loja indicada por você pagar. Mande o seu link e indique lojas abaixo.</div>'); }
+    cv.insertAdjacentHTML('beforeend', '<div class="vazio">Sua árvore começa quando a primeira loja indicada por você pagar. Mande o seu link para as lojas.</div>'); }
   else {
     const L = layout(root), COL = 158, ROW = 104, PAD = 8, W = L.leaves * COL + PAD * 2, H = (L.depth + 1) * ROW + 20;
     cv.style.width = W + 'px'; cv.style.height = H + 'px'; gens.style.height = H + 'px';
@@ -436,10 +437,12 @@ function desenha(d) {
   }
   // extrato
   const ex = d.extrato || [];
-  $('ext').innerHTML = ex.length ? `<thead><tr><th>Loja</th><th>Origem</th><th class="num">Mensalidade</th><th class="num">Sua parte</th><th>Situação</th></tr></thead><tbody>${ex.map(c => `<tr><td>${esc(c.loja)}${c.primeiro_mes ? '<span class="tag1 in">1º mês</span>' : ''}<div class="small dim">${dt(c.data)}${c.nivel !== 'L1' && c.vendedor ? ' · venda de ' + esc(c.vendedor) : ''}</div></td><td class="small">${ORIG[c.nivel] || 'comissão'}</td><td class="num">${brl(c.base)}</td><td class="num"><b>${brl(c.valor)}</b><div class="small dim">${Number(c.taxa)}%</div></td><td>${c.status === 'pago' ? '<span class="pill p-ok">Pago</span>' : '<span class="pill p-brand">A receber</span>'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Total do mês</td><td class="num" style="color:var(--ok)">${brl(d.a_receber_mes)}</td><td></td></tr></tfoot>`
+  $('ext').innerHTML = ex.length ? `<thead><tr><th>Loja</th><th>Data</th><th>Origem</th><th class="num">Mensalidade</th><th class="num">%</th><th class="num">Sua parte</th><th>Situação</th></tr></thead><tbody>${ex.map(c => `<tr><td>${esc(c.loja)}${c.primeiro_mes ? '<span class="tag1 in">1º mês</span>' : ''}<span class="ext-m">${dt(c.data)} · ${Number(c.taxa)}% de ${brl(c.base)}</span></td><td class="small dim">${dt(c.data)}</td><td class="small">${ORIG[c.nivel] || 'comissão'}${c.nivel !== 'L1' && c.vendedor ? ' · venda de ' + esc(c.vendedor) : ''}</td><td class="num">${brl(c.base)}</td><td class="num small dim">${Number(c.taxa)}%</td><td class="num"><b>${brl(c.valor)}</b></td><td>${c.status === 'pago' ? '<span class="pill p-ok">Pago</span>' : '<span class="pill p-brand">A receber</span>'}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total do mês</td><td></td><td></td><td></td><td></td><td class="num" style="color:var(--ok)">${brl(d.a_receber_mes)}</td><td></td></tr></tfoot>`
     : '';
+  // 21/12/2026: extrato compacto com rolagem própria (cabeçalho e total fixos)
+  $('ext-wrap').scrollTop = 0;
   const vz = document.getElementById('ext-vazio'); if (vz) vz.remove();
-  if (!ex.length) $('ext-wrap').insertAdjacentHTML('beforeend', `<div class="vz" id="ext-vazio"><span class="vi"><i class="ph-bold ph-receipt"></i></span><b>Nenhuma comissão neste mês ainda</b><p>Quando uma loja indicada por você ou pela sua rede pagar a mensalidade, ela aparece aqui com o valor que é seu.</p><div class="acts"><button class="btn pri" type="button" onclick="document.getElementById('copiar').click()">Copiar meu link</button><button class="btn" type="button" onclick="document.getElementById('nova-ind').click()">Indicar uma loja</button></div></div>`);
+  if (!ex.length) $('ext-wrap').insertAdjacentHTML('beforeend', `<div class="vz" id="ext-vazio"><span class="vi"><i class="ph-bold ph-receipt"></i></span><b>Nenhuma comissão neste mês ainda</b><p>Quando uma loja indicada por você ou pela sua rede pagar a mensalidade, ela aparece aqui com o valor que é seu.</p><div class="acts"><button class="btn pri" type="button" onclick="document.getElementById('copiar').click()">Copiar meu link</button></div></div>`);
   const queda = prim.reduce((s, l) => s + Number(l.comissao || 0) - Number(l.valor || 0) * Number(l.rec_rate || 0) / 100, 0);
   // 26/11/2026: loja sem recorrência (rec_rate 0) só paga o 1º mês -> não promete recorrência dela
   const primRec = prim.filter(l => Number(l.rec_rate || 0) > 0), primSem = prim.length - primRec.length;
