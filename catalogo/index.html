@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=179">
+  <link rel="stylesheet" href="styles.css?v=180">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 </head>
 <body>
@@ -446,6 +446,14 @@
               </div>
               <label class="cad-campo admin-interest" id="admin-interest-wrap" hidden><span>Juros por parcela (%)</span>
                 <input type="text" id="admin-interest-rate" inputmode="decimal" placeholder="Ex.: 2,5"></label>
+            </section>
+
+            <!-- 21/12/2026: só loja com sacola (painel3.js tira o hidden) -->
+            <section class="cad-sec" id="cad-opcoes" hidden>
+              <h4 class="cad-sec-tit">Opções com preço próprio</h4>
+              <p class="cad-ajuda">Para vender o mesmo produto em kits ou tratamentos, como 1, 3 ou 5 meses. O cliente escolhe uma e ela vai para a sacola com o valor dela.</p>
+              <div id="admin-opcoes-lista"></div>
+              <button type="button" class="cad-mais" id="admin-op-add">+ Adicionar opção</button>
             </section>
 
             <section class="cad-sec">
@@ -944,10 +952,10 @@
   <script src="lentes.js?v=153"></script>
   <script src="loja.js?v=5"></script>
   <script src="pedidos.js?v=2"></script>
-  <script src="painel3.js?v=8"></script>
+  <script src="painel3.js?v=9"></script>
   <script src="vitrine-app.js?v=89"></script>
   <script>/* funções próprias de Intimíssima e Lily (sacola): as outras lojas nem baixam */
-  (function(){var s=(new URLSearchParams(location.search).get('loja')||'').toLowerCase();if(s==='intimissima'||s==='lilypresentes')document.write('<script src="lojas/intimissima.js?v=1"><\/script>');})();</script>
-  <script src="app.js?v=285"></script>
+  (function(){var s=(new URLSearchParams(location.search).get('loja')||'').toLowerCase();if(s==='intimissima'||s==='lilypresentes')document.write('<script src="lojas/intimissima.js?v=2"><\/script>');})();</script>
+  <script src="app.js?v=286"></script>
 </body>
 </html>

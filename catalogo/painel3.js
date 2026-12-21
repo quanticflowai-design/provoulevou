@@ -19,6 +19,7 @@
     clientes: 'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
     cupons: 'M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6zM9 15l6-6M9.5 9.5h.01M14.5 14.5h.01',
     pagamentos: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',
+    vendas: 'M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6',
     mais: 'M4 6h16M4 12h16M4 18h16'
   };
   function ic(nome) {
@@ -42,9 +43,9 @@
     s.textContent = [
       A + '{--p-bg:#f5f5f4;--p-side:#fff;--p-text:#1c1826;--p-sub:#6b6577;--p-mute:#8f8999;--p-border:#e7e5e2;--p-focus:#630ed4;--p-hover:#f6f5f4;--p-sel:#630ed4;--pv-ac:#630ed4;--pv-acs:#f3ecfd;--pv-ok:#12813f;--pv-oks:#e5f6ec;--pv-am:#8a5a00;--pv-ams:#fdf3d8;--brand:#630ed4;--brand-dark:#5309b5;--cta:#630ed4;--cta-dark:#5309b5;--p-card-shadow:0 0 0 1px #e7e5e2;background:#f5f5f4!important}',
       'html:has(' + A + '.active),body:has(' + A + '.active),#app:has(' + A + '.active){background:#f5f5f4!important}',
-      A + ' .admin-top{background:#1c1826!important}',
-      A + ' > .back{background:#353041!important}',
-      A + ' .btn-sair{background:#353041!important}',
+      A + ' .admin-top{background:#630ed4!important}',
+      A + ' > .back{background:rgba(255,255,255,.18)!important;color:#fff!important}',
+      A + ' .btn-sair{background:rgba(255,255,255,.18)!important;color:#fff!important}',
       A + ' .admin-menu-btn.ativo{background:var(--pv-ac)!important;color:#fff!important;box-shadow:none!important}',
       A + ' .admin-menu-btn.ativo .am-ic{color:#fff}',
       A + ' .admin-menu-btn{border-radius:10px!important;font-weight:500;color:#1c1826}',
@@ -208,7 +209,9 @@
     var c = cuEdit, nv = !c.id;
     var f = function (rot, el, dica) { return h('label', {}, h('span', {}, rot), el, dica ? h('small', {}, dica) : null); };
     var cod = h('input', { value: c.codigo || '', maxlength: 30, placeholder: 'Ex.: BEMVINDA10', autocapitalize: 'characters', autocomplete: 'off', style: 'text-transform:uppercase' });
-    var tipo = h('select', {}, [['percentual', 'Porcentagem (%)'], ['valor', 'Valor fixo (R$)'], ['frete_gratis', 'Frete grátis']].map(function (o) { return h('option', { value: o[0], selected: (c.tipo || 'percentual') === o[0] }, o[1]); }));
+    // loja com sacola (sem venda online): cupom pode valer só para um produto; frete é combinado, então não há frete grátis
+    var prod = CU && CU.sacola ? h('select', {}, [{ id: '', nome: 'A compra toda' }].concat(CU.produtos || []).map(function (o) { return h('option', { value: o.id, selected: (c.product_id || '') === o.id }, o.id ? 'Só ' + o.nome : o.nome); })) : null;
+    var tipo = h('select', {}, [['percentual', 'Porcentagem (%)'], ['valor', 'Valor fixo (R$)'], ['frete_gratis', 'Frete grátis']].filter(function (o) { return o[0] !== 'frete_gratis' || !(CU && CU.sacola); }).map(function (o) { return h('option', { value: o[0], selected: (c.tipo || 'percentual') === o[0] }, o[1]); }));
     var val = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: c.tipo === 'frete_gratis' ? '' : (c.valor != null ? c.valor : '') });
     var vLab = f('Desconto', val);
     var min = h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: Number(c.minimo) ? c.minimo : '', placeholder: 'Sem mínimo' });
@@ -221,13 +224,13 @@
     salvar.addEventListener('click', async function () {
       cuErro = ''; salvar.disabled = true; salvar.textContent = 'Salvando…';
       try {
-        await cuAcao('cupom', { id: c.id || null, codigo: cod.value, tipo: tipo.value, valor: val.value, minimo: min.value, limite_usos: lim.value, inicio: ini.value, fim: fim.value, unico: uni.checked, ativo: nv ? true : c.ativo });
+        await cuAcao('cupom', { id: c.id || null, codigo: cod.value, tipo: tipo.value, valor: val.value, minimo: min.value, limite_usos: lim.value, inicio: ini.value, fim: fim.value, unico: uni.checked, product_id: prod ? prod.value || null : c.product_id || null, ativo: nv ? true : c.ativo });
         cuEdit = null; await cuCarrega(); ctx.toast(nv ? 'Cupom criado ✓' : 'Cupom salvo ✓');
-      } catch (e) { cuErro = String(e.message || e); cuEdit = Object.assign({}, c, { codigo: cod.value, tipo: tipo.value, valor: val.value, minimo: min.value, limite_usos: lim.value, unico: uni.checked }); }
+      } catch (e) { cuErro = String(e.message || e); cuEdit = Object.assign({}, c, { codigo: cod.value, tipo: tipo.value, valor: val.value, minimo: min.value, limite_usos: lim.value, unico: uni.checked, product_id: prod ? prod.value : c.product_id }); }
       cuPinta();
     });
     return h('div.pv3-c', {}, h('h3', {}, nv ? 'Novo cupom' : 'Editar cupom ' + c.codigo), h('p', {}, 'O desconto é calculado na hora do pedido e nunca passa do valor dos produtos.'),
-      h('div.pv3-fm', {}, f('Código', cod, 'Letras e números, sem espaço'), f('Tipo', tipo), vLab, f('Compra mínima (R$)', min), f('Limite de usos', lim, 'Total de pedidos com este cupom'),
+      h('div.pv3-fm', {}, f('Código', cod, 'Letras e números, sem espaço'), f('Tipo', tipo), vLab, prod ? f('Vale para', prod) : null, f('Compra mínima (R$)', min), f('Limite de usos', lim, 'Total de pedidos com este cupom'),
         h('label', {}, h('span', {}, 'Uso'), h('span.pv3-ck', {}, uni, '1 vez por cliente (telefone)')), f('Começa em', ini, 'Vazio = já vale'), f('Termina em', fim, 'Vale até o fim do dia')),
       cuErro ? h('div.pv3-er', { role: 'alert' }, cuErro) : null,
       h('div.pv3-fa', {}, h('button.pv3-b', { type: 'button', onclick: function () { cuEdit = null; cuErro = ''; cuPinta(); } }, 'Cancelar'), salvar));
@@ -235,7 +238,8 @@
   function cuLinha(c) {
     var st = cuSituacao(c);
     var usos = c.usos + (c.limite_usos ? ' de ' + c.limite_usos : '') + (c.usos === 1 ? ' uso' : ' usos');
-    var regras = [cuDesc(c), Number(c.minimo) ? 'acima de ' + brl(c.minimo) : '', c.unico ? '1 por cliente' : '', c.inicio ? 'de ' + cuBr(cuDia(c.inicio)) : '', c.fim ? 'até ' + cuBr(cuDia(c.fim, true)) : ''].filter(Boolean).join(' · ');
+    var pn = c.product_id && (CU.produtos || []).filter(function (x) { return x.id === c.product_id; })[0];
+    var regras = [cuDesc(c), pn ? 'só em ' + pn.nome : '', Number(c.minimo) ? 'acima de ' + brl(c.minimo) : '', c.unico ? '1 por cliente' : '', c.inicio ? 'de ' + cuBr(cuDia(c.inicio)) : '', c.fim ? 'até ' + cuBr(cuDia(c.fim, true)) : ''].filter(Boolean).join(' · ');
     var acoes;
     if (cuApaga === c.id) {
       acoes = [h('span', { style: 'font-size:12.5px;color:#6b6577' }, 'Excluir o cupom?'), h('button.pv3-b.s', { type: 'button', onclick: function () { cuApaga = null; cuPinta(); } }, 'Não'),
@@ -253,7 +257,7 @@
   }
   function telaCupons() {
     var L = (CU && CU.cupons) || [];
-    var topo = h('div.pv3-topo', {}, h('div', {}, h('h1', {}, 'Cupons'), h('p', {}, 'Códigos de desconto que o cliente digita no carrinho.')),
+    var topo = h('div.pv3-topo', {}, h('div', {}, h('h1', {}, 'Cupons'), h('p', {}, CU && CU.sacola ? 'Códigos de desconto que o cliente digita na sacola.' : 'Códigos de desconto que o cliente digita no carrinho.')),
       CU && CU.liberado && !cuEdit ? h('div.pv3-ac', {}, h('button.pv3-b.p', { type: 'button', onclick: function () { cuEdit = { tipo: 'percentual', ativo: true }; cuErro = ''; cuPinta(); } }, '+ Novo cupom')) : null);
     if (CU && !CU.liberado) return [topo, h('div.pv3-c', {}, h('div.pv3-vazio', {}, h('b', {}, 'Cupons chegam junto com a venda online'), 'Quando a venda pelo catálogo for liberada para a sua loja, você cria os cupons aqui.'))];
     return [topo, cuEdit ? cuForm() : null,
@@ -409,33 +413,37 @@
       cfErro ? h('div.pv3-er', { role: 'alert', style: 'margin:0 0 10px' }, cfErro) : null,
       h('div.pv3-fa', { style: 'margin:0 0 20px' }, salvar)].filter(Boolean);
   }
-  var TELAS = { inicio: telaInicio, provas: telaProvas, clientes: telaClientes, cupons: telaCupons, pagamentos: telaPagamentos };
+  var TELAS = { inicio: telaInicio, provas: telaProvas, clientes: telaClientes, cupons: telaCupons, pagamentos: telaPagamentos, vendas: function () { return []; } };
+  // aba Vendas mora em vendas.js: só a loja com sacola baixa o arquivo, e só quando abre a aba
+  var vdCarga = null;
+  function vdArquivo() { return vdCarga = vdCarga || new Promise(function (ok, nao) { var s = document.createElement('script'); s.src = 'vendas.js?v=1'; s.onload = ok; s.onerror = function () { vdCarga = null; nao(new Error('sem conexão')); }; document.head.appendChild(s); }); }
+  async function vdAbre() { await vdArquivo(); await window.PLVendas.abre(aba('vendas'), { store: ctx.store, slug: ctx.slug, toast: ctx.toast, h: h, rpc: rpcSb, brl: brl, tel: telFmt, wa: wa }); }
   var abaAtual = '';
   async function abre(nome, forca) {
     if (!ligado || !TELAS[nome]) return;
     esperando(nome); abaAtual = nome;
-    try { if (nome === 'cupons') { if (!CU || forca) await cuCarrega(); } else if (nome === 'pagamentos') { if (!CF || forca) await cfCarrega(); } else { if (nome === 'inicio') { try { await cfCarrega(); } catch (e) {} } await carrega(forca); } if (abaAtual === nome) pinta(nome, TELAS[nome]()); } catch (e) { erro(nome, e); }
+    try { if (nome === 'vendas') { await vdAbre(); marcaBot(nome); return; } if (nome === 'cupons') { if (!CU || forca) await cuCarrega(); } else if (nome === 'pagamentos') { if (!CF || forca) await cfCarrega(); } else { if (nome === 'inicio') { try { await cfCarrega(); } catch (e) {} } await carrega(forca); } if (abaAtual === nome) pinta(nome, TELAS[nome]()); } catch (e) { erro(nome, e); }
     marcaBot(nome);
   }
 
   // ───── monta o esqueleto (uma vez) ─────
   var GRUPOS = [
     ['Minha vitrine', ['inicio', 'produtos', 'cadastrar', 'estoque', 'categorias', 'aparencia', 'links']],
-    ['Vendas e clientes', ['pedidos', 'pagamentos', 'cupons', 'clientes', 'provas']],
+    ['Vendas e clientes', ['pedidos', 'vendas', 'pagamentos', 'cupons', 'clientes', 'provas']],
     ['Gestão', ['lentes', 'bloqueios']],
     ['Conta', ['plano', 'conta']]
   ];
-  var NOMES = { inicio: 'Início', provas: 'Provas', clientes: 'Clientes', cupons: 'Cupons', pagamentos: 'Pagamentos e entrega' };
+  var NOMES = { inicio: 'Início', provas: 'Provas', clientes: 'Clientes', cupons: 'Cupons', pagamentos: 'Pagamentos e entrega', vendas: 'Vendas' };
   function monta() {
     var scr = document.getElementById('screen-admin'), menu = document.getElementById('admin-menu'), box = scr && scr.querySelector('.admin-box');
     if (!scr || !menu || !box) return false;
     scr.classList.add('pv3');
     if (menu.dataset.pv3) return true; menu.dataset.pv3 = '1';
     // abas novas
-    ['inicio', 'provas', 'clientes', 'cupons', 'pagamentos'].forEach(function (n) {
+    ['inicio', 'provas', 'clientes', 'cupons', 'pagamentos', 'vendas'].forEach(function (n) {
       if (!aba(n)) { var d = h('div.admin-aba', { 'data-aba': n, role: 'tabpanel', hidden: true }); box.appendChild(d); }
       if (!menu.querySelector('.admin-menu-btn[data-aba="' + n + '"]')) {
-        var b = h('button.admin-menu-btn', { type: 'button', 'data-aba': n, role: 'tab', hidden: n === 'cupons' || n === 'pagamentos' }, ic(n), NOMES[n]);
+        var b = h('button.admin-menu-btn', { type: 'button', 'data-aba': n, role: 'tab', hidden: n === 'cupons' || n === 'pagamentos' || n === 'vendas' }, ic(n), NOMES[n]);
         b.addEventListener('click', function () { vai(n); });
         menu.appendChild(b);
       }
@@ -467,7 +475,9 @@
   // Cupons e Pagamentos só aparecem para loja com venda online liberada (pl_loja_config.liberado)
   function menuVenda() {
     var lib = !!(CF && CF.liberado);
-    ['cupons', 'pagamentos'].forEach(function (n) { var b = document.querySelector('#screen-admin .admin-menu-btn[data-aba="' + n + '"]'); if (b) b.hidden = !lib; });
+    var sac = !!(CF && CF.sacola);   // 21/12/2026: sacola pelo WhatsApp (Intimíssima e Lily) liga Vendas, Cupons e os kits do cadastro
+    [['cupons', lib || sac], ['pagamentos', lib], ['vendas', sac]].forEach(function (x) { var b = document.querySelector('#screen-admin .admin-menu-btn[data-aba="' + x[0] + '"]'); if (b) b.hidden = !x[1]; });
+    var cad = document.getElementById('cad-opcoes'); if (cad) cad.hidden = !sac;
   }
   function marcaBot(nome) {
     var b = document.getElementById('pv3-bot'); if (!b) return;

@@ -1760,3 +1760,10 @@ html.loja-de-roupa.pv-modal #uploader-empty svg { display: block; }
 /* 14/12/2026: contador de pedidos novos no menu */
 #screen-admin .admin-menu-btn .am-num{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#303030;color:#fff;font-size:11.5px;font-weight:600;display:inline-grid;place-items:center}
 #screen-admin .admin-menu-btn .am-num[hidden]{display:none}
+
+/* 21/12/2026: opções com preço próprio no cadastro (loja com sacola) */
+.cad #admin-opcoes-lista { display: flex; flex-direction: column; gap: 10px; }
+.cad #admin-opcoes-lista:empty { display: none; }
+.cad .cad-op { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) 40px; gap: 10px; align-items: end; }
+.cad .cad-op-x { height: 36px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+@media (max-width: 600px) { .cad .cad-op { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 40px; } .cad .cad-op > .cad-campo:first-child { grid-column: 1 / 4; } }

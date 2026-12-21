@@ -24,22 +24,13 @@
       para falar com a vendedora no WhatsApp da loja.
    4. Sacola (ícone no canto superior direito), com título "Meus produtos":
       foto, quantidade e valor de cada item, total, campo de cupom e
-      "Finalizar pedido": 1) nome e sobrenome + telefone, 2) entrega
+      "Finalizar compra", que abre o checkout em outra tela: 1) nome e sobrenome + telefone, 2) entrega
       "A combinar", 3) pagamento Pix ou Cartão de crédito. O botão
       "Enviar pedido pelo WhatsApp" manda a lista, o total e esses dados
       para o WhatsApp da loja (nada é salvo no navegador).
-   5. Descontos vêm do cadastro de cada produto (campo "cupom"):
-        cupom = {
-          codigo:    'VERAO10',            // código que o cliente digita (ou vazio se automático)
-          automatico: false,               // true = aplica sem digitar
-          escopo:    'produto' | 'compra', // só no produto ou na compra toda
-          tipo:      'percentual' | 'valor',
-          valor:     10,                   // 10 = 10% (ou R$ 10 se tipo 'valor')
-          minimo:    0,                    // valor mínimo da compra (ou do produto), em R$
-          inicio:    '2026-12-01',         // opcional: validade (AAAA-MM-DD)
-          fim:       '2026-12-31'          // opcional
-        }
-
+   5. Cupons são criados na aba Cupons do painel (compra toda ou um
+      produto só) e conferidos no servidor (rpc pl_sacola_cupom).
+      O pedido enviado entra na aba Vendas (rpc pl_sacola_pedido).
    6. Kits / tratamentos (chave "kits"): se o produto tem o campo
       "subvariantes" no cadastro — [{ nome, valor, parcela }], até 6 —
       a página mostra as opções logo abaixo do preço, com a parcela em
@@ -66,14 +57,13 @@
   // ═══════════ CHAVES DE ATIVAÇÃO (Lucas) ═══════════
   // true = ligado no catálogo, false = desligado (a função some e o catálogo fica como antes).
   // Pode mudar aqui à mão ou pela página "painel-autorizacao-lucas.html", que gera este arquivo.
-  // As chaves "cupons" e "kits" só funcionam depois que o campo existir no cadastro.
   /*<CHAVES>*/
   var LIGAR = {
     textos: true,    // busca, "Ups! não encontramos", "Meus produtos", frase do atendimento
     sacola: true,    // botão "Adicionar à sacola", sacola, "Finalizar pedido" e envio no WhatsApp
     modelos: true,   // grade de modelos/cores com quantidade (fotos com nome de variante)
-    cupons: false,   // campo de cupom na sacola (precisa do campo "cupom" no cadastro)
-    kits: false,     // kits/tratamentos com preço próprio (precisa do campo "subvariantes" no cadastro)
+    cupons: true,    // campo de cupom na sacola (cupons criados na aba Cupons do painel; quem confere é o servidor)
+    kits: true,      // kits/tratamentos com preço próprio (precisa do campo "subvariantes" no cadastro)
     depoimentos: true // faixa de depoimentos de clientes depois dos 3 primeiros produtos (só aparece com fotos na lista)
   };
   /*</CHAVES>*/
@@ -104,6 +94,7 @@
     semResultadoBotao: 'Falar com a vendedora',
     titulo: 'Meus produtos',
     vazio: 'Você ainda não adicionou nenhum produto. Escolha o produto e toque em comprar: suas compras ficam guardadas aqui.',
+    checkout: 'Finalizar compra',
     finalizar: 'Enviar pedido pelo WhatsApp',
     kits: 'Escolha a opção'
   };
@@ -185,7 +176,6 @@
     if (p) {
       d.nome = p.name || d.nome;
       if (CAT && typeof CAT.preco === 'function') d.preco = Number(CAT.preco(p)) || d.preco;
-      d.cupom = p.cupom || null;
     }
     return d;
   }
@@ -194,6 +184,7 @@
   function adiciona(d, silencioso) {
     if (!d.id) d.id = d.nome;
     completaComCadastro(d);
+    d.pid = d.id;
     // kit escolhido na página: entra com o nome e o valor à vista do kit
     if (d.kit) {
       d.nome = d.nome + ' — ' + d.kit.nome;
@@ -209,81 +200,44 @@
     var n = d.qtd > 0 ? d.qtd : 1;
     var ja = itens.find(function (i) { return String(i.id) === String(d.id); });
     if (ja) ja.qtd += n;
-    else itens.push({ id: d.id, nome: d.nome, img: d.img, preco: d.preco, cupom: d.cupom || null, qtd: n });
+    else itens.push({ id: d.id, nome: d.nome, img: d.img, preco: d.preco, qtd: n, pid: d.pid, kit: d.kit ? d.kit.nome : null, modelo: d.modelo || null });
     atualizaBotao();
     if (!silencioso) avisa('Adicionado à sacola');
   }
 
-  function vigente(c) {
-    var hoje = hojeLocal();
-    if (c.inicio && hoje < c.inicio) return false;
-    if (c.fim && hoje > c.fim) return false;
-    return true;
+  // ───────── servidor: cupom e registro do pedido (21/12/2026) ─────────
+  // O código do cupom nunca vem para o navegador: quem confere e calcula é o banco, com o preço do cadastro.
+  var CUPOM = { ok: false, desconto: 0, texto: '', msg: '' }, cupomVez = 0, cupomChave = '';
+  var REF = null;   // identifica o pedido: reenviar a mesma sacola atualiza, não duplica
+  function rpc(fn, corpo) {
+    var s = window.PLSacolaSB; if (!s) return Promise.reject(new Error('sem conexão'));
+    return fetch(s.url + '/rest/v1/rpc/' + fn, { method: 'POST', keepalive: true, headers: { apikey: s.anon, Authorization: 'Bearer ' + s.anon, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'erro'); return j; }); });
   }
-  function valorDe(c, base) {
-    var v = c.tipo === 'valor' ? Math.min(Number(c.valor) || 0, base) : base * (Number(c.valor) || 0) / 100;
-    return Math.round(v * 100) / 100;
+  function itensServidor() { return itens.map(function (i) { return { id: i.pid, kit: i.kit || null, modelo: i.modelo || null, q: i.qtd }; }); }
+  function novoRef() { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return Math.floor(Math.random() * 16).toString(16); }); }
+  function confereCupom() {
+    var codigo = cupomTexto.trim().toUpperCase(), chave = codigo + JSON.stringify(itensServidor());
+    if (!codigo || !itens.length) { cupomVez++; cupomChave = ''; CUPOM = { ok: false, desconto: 0, texto: '', msg: '' }; return; }
+    if (chave === cupomChave) return;
+    cupomChave = chave; var n = ++cupomVez;
+    CUPOM = { ok: false, desconto: 0, texto: '', msg: 'Conferindo o cupom…', espera: true };
+    rpc('pl_sacola_cupom', { p_slug: SLUG, p_codigo: codigo, p_itens: itensServidor() }).then(function (r) {
+      if (n !== cupomVez) return;
+      CUPOM = r.ok ? { ok: true, codigo: r.codigo, desconto: Number(r.desconto) || 0, texto: r.texto, msg: 'Cupom aplicado!' } : { ok: false, desconto: 0, texto: '', msg: r.motivo };
+      montaPainel();
+    }).catch(function (e) { if (n !== cupomVez) return; cupomChave = ''; CUPOM = { ok: false, desconto: 0, texto: '', msg: /sacola|disponível|mudou/.test(e.message) ? e.message : 'Não deu para conferir o cupom. Toque em Aplicar de novo.' }; montaPainel(); });
   }
-  function motivoRecusa(c, base) {
-    if (!vigente(c)) return 'Esse cupom não está valendo hoje.';
-    if (c.minimo && base < Number(c.minimo)) return 'Esse cupom vale para compras acima de ' + brl(c.minimo) + '.';
-    return '';
-  }
-  function descricao(c, alvo) {
-    var quanto = c.tipo === 'valor' ? brl(c.valor) : c.valor + '%';
-    var onde = c.escopo === 'produto' ? 'no ' + alvo : 'na compra';
-    var minimo = c.minimo ? ' acima de ' + brl(c.minimo) : '';
-    return quanto + ' de desconto ' + onde + minimo;
+  // Grava o pedido na aba Vendas da loja como "Aguardando pagamento". Falhou? O WhatsApp já abriu: o pedido não se perde.
+  function registraPedido() {
+    REF = REF || novoRef();
+    rpc('pl_sacola_pedido', { p_slug: SLUG, p: { ref: REF, nome: cliente.nome.trim(), telefone: soDigitos(cliente.tel), forma: cliente.pag === 'Pix' ? 'pix' : 'cartao', cupom: CUPOM.ok ? CUPOM.codigo : null, itens: itensServidor() } }).catch(function () {});
   }
 
-  // Calcula subtotal, descontos e total. Cupom digitado ou automático.
   function calcula() {
-    var codigo = cupomTexto.trim().toUpperCase();
     var subtotal = itens.reduce(function (s, i) { return s + i.preco * i.qtd; }, 0);
-    if (!LIGAR.cupons) return { subtotal: subtotal, descontos: [], total: subtotal, ok: false, msg: '' };
-    var descontos = [], descProduto = 0, descCompra = 0, usouCompra = false;
-    var ok = false, motivo = '';
-
-    var typedDe = function (c) { return codigo && String(c.codigo || '').toUpperCase() === codigo; };
-
-    // 1º: descontos de produto específico
-    itens.forEach(function (i) {
-      var c = i.cupom;
-      if (!c || c.escopo === 'compra') return;
-      var digitado = typedDe(c);
-      if (!c.automatico && !digitado) return;
-      var base = i.preco * i.qtd;
-      var recusa = motivoRecusa(c, base);
-      if (recusa) { if (digitado) motivo = recusa; return; }
-      var v = valorDe(c, base);
-      if (v <= 0) return;
-      descProduto += v;
-      descontos.push({ texto: descricao(c, i.nome), valor: v });
-      if (digitado) ok = true;
-    });
-
-    // 2º: descontos na compra toda (sobre o que sobrou depois dos de produto)
-    var restante = subtotal - descProduto;
-    itens.forEach(function (i) {
-      var c = i.cupom;
-      if (!c || c.escopo !== 'compra' || usouCompra) return;
-      var digitado = typedDe(c);
-      if (!c.automatico && !digitado) return;
-      var recusa = motivoRecusa(c, subtotal);
-      if (recusa) { if (digitado) motivo = recusa; return; }
-      var v = valorDe(c, restante);
-      if (v <= 0) return;
-      descCompra += v;
-      usouCompra = true;
-      descontos.push({ texto: descricao(c, ''), valor: v });
-      if (digitado) ok = true;
-    });
-
-    if (codigo && !ok) {
-      motivo = motivo || 'Cupom inválido ou não encontrado. Confira o código ou adicione o produto do cupom.';
-    }
-    var total = Math.max(0, Math.round((subtotal - descProduto - descCompra) * 100) / 100);
-    return { subtotal: subtotal, descontos: descontos, total: total, ok: ok, msg: codigo && ok ? 'Cupom aplicado!' : motivo };
+    var desc = LIGAR.cupons && CUPOM.ok ? Math.min(CUPOM.desconto, subtotal) : 0;
+    return { subtotal: subtotal, descontos: desc ? [{ texto: CUPOM.texto, valor: desc }] : [], total: Math.round((subtotal - desc) * 100) / 100, ok: CUPOM.ok, msg: LIGAR.cupons ? CUPOM.msg : '' };
   }
 
   // ───────── interface ─────────
@@ -318,6 +272,20 @@
     '.pl-tot .pl-total{font-weight:800;font-size:17px;border-top:1px solid #eee;margin-top:6px;padding-top:8px}',
     '.pl-fin{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;background:#25d366;color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer}',
     '.pl-fin svg{width:22px;height:22px;fill:currentColor}',
+    // checkout em tela própria (21/12/2026, pedido do Lucas)
+    '.pl-fin.pl-ir{background:#111}',
+    '#pl-sacola-ov.ck{background:#fff;align-items:stretch}',
+    '#pl-sacola-ov.ck #pl-sheet{max-width:none;max-height:none;height:100%;border-radius:0;padding:0 18px 40px}',
+    '.pl-ck-top{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #eee;margin:0 -18px;padding:14px 18px}',
+    '.pl-ck-top>div,.pl-ck{max-width:980px;margin:0 auto}',
+    '.pl-ck-top>div{display:flex;align-items:center;gap:14px}',
+    '#pl-sheet .pl-volta{border:1px solid #ddd;background:#fff;color:#17171b;border-radius:10px;padding:9px 14px;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
+    '.pl-ck{display:grid;gap:22px;padding-top:20px}',
+    '.pl-ck #pl-pedido{margin:0;border:0;padding:0}',
+    '.pl-resumo{border:1px solid #e5e5e5;border-radius:16px;padding:16px;align-self:start}',
+    '.pl-resumo h3{margin:0 0 6px;font-size:17px}',
+    '.pl-resumo .pl-linha{grid-template-columns:48px 1fr auto}.pl-resumo .pl-linha img{width:48px;height:48px}',
+    '@media(min-width:860px){.pl-ck{grid-template-columns:minmax(0,1fr) 380px;gap:36px;padding-top:28px}.pl-resumo{position:sticky;top:86px}}',
     // finalizar pedido: dados, entrega, pagamento
     '#pl-pedido{margin-top:18px;border-top:1px solid #eee;padding-top:14px}',
     '#pl-pedido h3{margin:0;font-size:19px}',
@@ -383,7 +351,35 @@
     b.textContent = n;
   }
 
+  // Sacola e checkout são telas separadas. O "voltar" do celular sai do checkout para a sacola, sem fechar o produto.
+  var tela = 'sacola';
+  function vaiCheckout() {
+    if (!itens.length) return;
+    tela = 'checkout';
+    try { history.pushState({ plCheckout: 1 }, '', location.href); } catch (e) {}
+    montaPainel(); document.getElementById('pl-sheet').scrollTop = 0;
+  }
+  function voltaSacola() { tela = 'sacola'; montaPainel(); document.getElementById('pl-sheet').scrollTop = 0; }
+  window.addEventListener('popstate', function (e) {
+    if (tela !== 'checkout') return;
+    e.stopImmediatePropagation(); voltaSacola();
+  }, true);
+  function montaCheckout(sheet) {
+    var c = calcula();
+    sheet.innerHTML = '<div class="pl-ck-top"><div><button type="button" class="pl-volta" data-pl="voltar">‹ Voltar para a sacola</button><h2>Checkout</h2></div></div>' +
+      '<div class="pl-ck">' + painelPedido() +
+      '<div class="pl-resumo"><h3>Resumo do pedido</h3>' +
+        itens.map(function (i) { return '<div class="pl-linha"><img src="' + esc(i.img) + '" alt=""><div><b>' + esc(i.nome) + '</b><small>' + i.qtd + ' × ' + brl(i.preco) + '</small></div><strong>' + brl(i.preco * i.qtd) + '</strong></div>'; }).join('') +
+        '<div class="pl-tot"><div><span>Subtotal</span><span>' + brl(c.subtotal) + '</span></div>' +
+        c.descontos.map(function (d) { return '<div class="pl-desc"><span>' + esc(d.texto) + '</span><span>− ' + brl(d.valor) + '</span></div>'; }).join('') +
+        '<div class="pl-total"><span>Total</span><span>' + brl(c.total) + '</span></div></div>' +
+        '<button type="button" class="pl-fin" data-pl="finalizar">' + ICONE_WA + esc(TEXTO.finalizar) + '</button>' +
+      '</div></div>';
+    marcaEtapas();
+  }
+
   function abre() {
+    tela = 'sacola';
     montaPainel();
     document.getElementById('pl-sacola-ov').classList.add('on');
   }
@@ -395,6 +391,9 @@
   function montaPainel() {
     var sheet = document.getElementById('pl-sheet');
     if (!sheet) return;
+    if (!itens.length) tela = 'sacola';
+    sheet.parentNode.classList.toggle('ck', tela === 'checkout');
+    if (tela === 'checkout') { montaCheckout(sheet); return; }
     var topo = '<div class="pl-top"><h2>' + esc(TEXTO.titulo) + '</h2><button type="button" class="pl-x" data-pl="fechar" aria-label="Fechar">×</button></div>';
 
     if (!itens.length) {
@@ -402,6 +401,7 @@
       return;
     }
 
+    if (LIGAR.cupons && (CUPOM.ok || CUPOM.espera)) confereCupom();   // sacola mudou: confere de novo
     var c = calcula();
     var linhas = itens.map(function (i) {
       return '<div class="pl-linha">' +
@@ -427,9 +427,7 @@
         '<div><span>Subtotal</span><span>' + brl(c.subtotal) + '</span></div>' + descs +
         '<div class="pl-total"><span>Total</span><span>' + brl(c.total) + '</span></div>' +
       '</div>' +
-      painelPedido() +
-      '<button type="button" class="pl-fin" data-pl="finalizar">' + ICONE_WA + esc(TEXTO.finalizar) + '</button>';
-    marcaEtapas();
+      '<button type="button" class="pl-fin pl-ir" data-pl="checkout">' + esc(TEXTO.checkout) + '</button>';
   }
 
   // ───────── finalizar pedido: dados, entrega e pagamento ─────────
@@ -489,7 +487,7 @@
     });
     linhas.push('', 'Subtotal: ' + brl(c.subtotal));
     c.descontos.forEach(function (d) { linhas.push('- ' + d.texto + ': −' + brl(d.valor)); });
-    if (c.ok) linhas.push('Cupom: ' + cupomTexto.trim().toUpperCase());
+    if (c.ok) linhas.push('Cupom: ' + CUPOM.codigo);
     linhas.push('Total: ' + brl(c.total));
     linhas.push('', '*Seus dados*', 'Nome: ' + cliente.nome.trim(), 'Telefone: ' + mascaraTel(cliente.tel));
     linhas.push('', '*Entrega:* A combinar');
@@ -510,6 +508,8 @@
     }
     var numero = whatsappDaLoja();
     if (!numero) { avisa('Não foi possível abrir o WhatsApp da loja'); return; }
+    if (CUPOM.espera) { avisa('Conferindo o cupom, só um instante'); return; }
+    registraPedido();
     window.open('https://wa.me/' + numero + '?text=' + encodeURIComponent(mensagemWhatsapp()), '_blank', 'noopener');
   }
 
@@ -538,11 +538,13 @@
       var acao = b.getAttribute('data-pl');
       var id = b.getAttribute('data-id');
       var item = id != null ? itens.find(function (i) { return String(i.id) === String(id); }) : null;
+      if (acao === 'checkout') { if (CUPOM.espera) { avisa('Conferindo o cupom, só um instante'); return; } vaiCheckout(); return; }
+      if (acao === 'voltar') { if (history.state && history.state.plCheckout) history.back(); else voltaSacola(); return; }
       if (acao === 'fechar') fecha();
       else if (acao === 'mais' && item) item.qtd += 1;
       else if (acao === 'menos' && item) { item.qtd -= 1; if (item.qtd < 1) itens = itens.filter(function (i) { return i !== item; }); }
       else if (acao === 'remover' && item) itens = itens.filter(function (i) { return i !== item; });
-      else if (acao === 'aplicar') { var campo = document.getElementById('pl-cupom-in'); if (campo) cupomTexto = campo.value; }
+      else if (acao === 'aplicar') { var campo = document.getElementById('pl-cupom-in'); if (campo) { cupomTexto = campo.value; cupomChave = ''; confereCupom(); } }
       else if (acao === 'finalizar') { finaliza(); return; }
       atualizaBotao();
       montaPainel();
@@ -556,7 +558,10 @@
     var bt = t.closest('.va-card .bt');
     if (bt && bt.getAttribute('data-pl-sacola')) {
       e.stopPropagation(); e.preventDefault();
-      adiciona(dadosDoCard(bt.closest('.va-card')));
+      var cd = bt.closest('.va-card'), idc = cd.getAttribute('data-p');
+      var pc = CAT && CAT.catalog && CAT.catalog.find(function (x) { return String(x.id) === String(idc); });
+      if (LIGAR.kits && kitsDe(pc).length) { cd.querySelector('.ft').click(); return; }   // tem opções: abre o produto para escolher
+      adiciona(dadosDoCard(cd));
       return;
     }
 
@@ -588,7 +593,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'pl-cupom-in') {
-      cupomTexto = e.target.value;
+      cupomTexto = e.target.value; cupomChave = ''; confereCupom();
       montaPainel();
     }
   });
@@ -605,7 +610,9 @@
   function botaoSacola(el) {
     if (el.getAttribute('data-pl-sacola')) return;
     el.setAttribute('data-pl-sacola', '1');
-    el.innerHTML = '<span style="display:inline-flex;align-items:center;justify-content:center;gap:6px">' + ICONE_SACOLA + '<span>' + ROTULO_BOTAO + '</span></span>';
+    var cd = el.closest('.va-card'), idc = cd && cd.getAttribute('data-p');
+    var temOp = idc && LIGAR.kits && CAT && CAT.catalog && kitsDe(CAT.catalog.find(function (x) { return String(x.id) === String(idc); })).length;
+    el.innerHTML = '<span style="display:inline-flex;align-items:center;justify-content:center;gap:6px">' + ICONE_SACOLA + '<span>' + (temOp ? 'Escolher opção' : ROTULO_BOTAO) + '</span></span>';
   }
 
   // Botão dos cards da vitrine: "Ver peça" vira "Adicionar à sacola" com ícone

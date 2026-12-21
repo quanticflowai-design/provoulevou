@@ -1069,6 +1069,7 @@
         tamanhos: normalizaTamanhos(r.tamanhos),   // 26/11/2026: [{t:'39', q:1}] — vazio = sem tamanho
         position: Number(r.position) || 0,  // ordem definida pelo lojista (setas ↑↓)
         kit: Array.isArray(r.kit_itens) ? r.kit_itens : [],   // kit = ids das peças; vazio = produto normal
+        subvariantes: Array.isArray(r.subvariantes) ? r.subvariantes : [],   // 21/12/2026: [{nome, valor, parcela}] opções com preço próprio (loja com sacola)
         createdAt: r.created_at || '',
         cat: cats[0] || '',                 // compatibilidade com caches e links antigos
         cats: cats,                         // o produto pode aparecer em varias categorias
@@ -3253,6 +3254,7 @@
   // Cada .admin-aba é um bloco; o menu mostra um de cada vez. Guard: HTML em
   // cache sem as abas não tem .admin-aba e aí tudo continua visível como antes.
   // 14/12/2026: aba Pedidos (pedidos.js). Token renovado a cada chamada (garanteToken).
+  window.PLSacolaSB = { url: SB_URL, anon: SB_ANON, slug: STORE_SLUG };   // usado pela sacola (lojas/intimissima.js); a chave anon é pública
   function plPedidosCtx() { return { store: storeRow && storeRow.id, url: SB_URL, anon: SB_ANON, toast: toast, slug: STORE_SLUG, nome: storeRow && storeRow.display_name, logo: storeRow && storeRow.logo_url, painel3: !!(storeRow && !(storeRow.tema && storeRow.tema.painel_v3 === false)), token: async () => { await garanteToken(); return sessao.token; } }; }
   function plPedidosLiga() { try { if (window.PLPedidos && storeRow && sessao) window.PLPedidos.liga(plPedidosCtx()); } catch (e) {} }
   // 14/12/2026: painel v3 (visual Vitrine) é o padrão; tema.painel_v3=false volta a loja para o painel antigo (painel3.js)
@@ -3803,6 +3805,7 @@
     $('#admin-unit').value = p.unit || '';
     $('#admin-estoque').value = p.estoque == null ? '' : String(p.estoque);
     adminTamanhos = (p.tamanhos || []).map(x => ({ t: x.t, q: x.q })); renderAdminTamanhos();
+    adminOpcoes = (p.subvariantes || []).map(o => ({ nome: o.nome, valor: opTexto(o.valor), parcela: opTexto(o.parcela) })); renderAdminOpcoes();
     $('#admin-is-kit').checked = ehKit(p);
     adminKitSel = ehKit(p) ? p.kit.slice() : [];
     renderAdminKit();
@@ -3838,6 +3841,7 @@
     $('#admin-unit').value = '';
     $('#admin-estoque').value = '';
     adminTamanhos = []; renderAdminTamanhos();
+    adminOpcoes = []; renderAdminOpcoes();
     $('#admin-is-kit').checked = false; adminKitSel = []; renderAdminKit();
     $('#admin-interest-type').value = 'none'; $('#admin-interest-rate').value = '';
     atualizaCampoJuros();
@@ -3958,6 +3962,42 @@
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && ev.target && (ev.target.id === 'admin-tam-nome' || ev.target.id === 'admin-tam-qtd')) { ev.preventDefault(); adicionaTamanhoDigitado(); }
   });
+  // ── Opções com preço próprio (21/12/2026, kits da Intimíssima): só aparece para loja com sacola (painel3 mostra #cad-opcoes)
+  var adminOpcoes = [];   // var: entraEdicao/saiEdicao podem rodar antes desta linha
+  function opTexto(v) { return Number(v) > 0 ? Number(v).toFixed(2).replace('.', ',') : ''; }
+  function renderAdminOpcoes() {
+    const box = $('#admin-opcoes-lista'); if (!box) return;
+    adminOpcoes = adminOpcoes || []; box.textContent = '';
+    adminOpcoes.forEach((o, i) => {
+      const linha = document.createElement('div'); linha.className = 'cad-op';
+      const campo = (rot, k, dica, moeda) => {
+        const l = document.createElement('label'); l.className = 'cad-campo';
+        const s = document.createElement('span'); s.textContent = rot;
+        const inp = document.createElement('input'); inp.type = 'text'; inp.value = o[k] || ''; inp.placeholder = dica; if (moeda) inp.inputMode = 'decimal'; else inp.maxLength = 60;
+        inp.addEventListener('input', () => { o[k] = inp.value; });
+        if (moeda) { const m = document.createElement('span'); m.className = 'cad-moeda'; const r = document.createElement('i'); r.textContent = 'R$'; m.append(r, inp); l.append(s, m); } else l.append(s, inp);
+        return l;
+      };
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'cad-op-x'; del.textContent = '×'; del.title = 'Remover a opção'; del.setAttribute('aria-label', 'Remover a opção ' + (i + 1));
+      del.addEventListener('click', () => { adminOpcoes.splice(i, 1); renderAdminOpcoes(); });
+      linha.append(campo('Nome', 'nome', 'Ex.: 3 meses'), campo('À vista', 'valor', '0,00', true), campo('Parcela em 12x', 'parcela', 'Opcional', true), del);
+      box.appendChild(linha);
+    });
+    $('#admin-op-add').disabled = adminOpcoes.length >= 6;
+  }
+  document.addEventListener('click', ev => {
+    if (!ev.target || ev.target.id !== 'admin-op-add' || adminOpcoes.length >= 6) return;
+    adminOpcoes.push({ nome: '', valor: '', parcela: '' }); renderAdminOpcoes();
+    const ult = $$('#admin-opcoes-lista .cad-op'); ult[ult.length - 1].querySelector('input').focus();
+  });
+  // devolve null quando há algo errado (e avisa)
+  function leAdminOpcoes() {
+    const n = t => { t = String(t || '').trim(); return t ? Number(t.replace(/\./g, '').replace(',', '.')) : 0; };
+    const L = adminOpcoes.filter(o => o.nome.trim() || o.valor || o.parcela).map(o => ({ nome: o.nome.trim(), valor: Math.round(n(o.valor) * 100) / 100, parcela: Math.round(n(o.parcela) * 100) / 100 }));
+    if (L.some(o => !o.nome || !(o.valor > 0) || !(o.parcela >= 0))) { toast('Opções: preencha o nome e o valor à vista'); return null; }
+    if (new Set(L.map(o => o.nome.toLowerCase())).size !== L.length) { toast('Opções: use nomes diferentes'); return null; }
+    return L.map(o => o.parcela ? o : { nome: o.nome, valor: o.valor });
+  }
   let stagedProductId = null;
   function valorDigitado(id) {
     const raw = $(id).value.trim();
@@ -3992,6 +4032,7 @@
       parcelas, installment_interest_rate:interestRate, categories:categorias,
       is_featured:$('#admin-featured').checked, is_active:publicar, foto_inteira:$('#admin-foto-inteira').checked,
       kit_itens: kitLigado ? adminKitSel.slice() : [], tamanhos: normalizaTamanhos(adminTamanhos) };
+    if ($('#cad-opcoes') && !$('#cad-opcoes').hidden) { const ops = leAdminOpcoes(); if (!ops) return; fields.subvariantes = ops; }
     const label = btn.textContent;
     const locked = $$('.admin-fields input, .admin-fields textarea, .admin-fields select, .admin-fields button, #admin-photo');
     const disabledBefore = locked.map(x => x.disabled);
