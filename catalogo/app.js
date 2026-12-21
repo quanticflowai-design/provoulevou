@@ -4187,9 +4187,10 @@
         method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + sessao.token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_slug: slug })
       });
-      souDono = r.ok && (await r.json()) === true; souDonoSlug = slug;
+      const resp = r.ok ? await r.json() : null; souDono = resp === true; souDonoSlug = slug;
+      aplicaPermissoes(); return r.ok ? souDono : null;   // null = o servidor não respondeu
     } catch (e) { souDono = false; }
-    aplicaPermissoes();
+    aplicaPermissoes(); return null;
   }
 
   function ehDono() {
@@ -4974,10 +4975,14 @@
   // autenticar. Se a sessao nao servir pra esta loja, devolve pro painel em vez
   // de mostrar um catalogo publico sem explicacao.
   else if (location.hash === '#admin' || location.hash === '#login') {
-    Promise.all([cargaInicial || Promise.resolve(), sessaoPronta]).then(() => {
+    Promise.all([cargaInicial || Promise.resolve(), sessaoPronta]).then(async () => {
+      // 21/12/2026: espera o banco dizer se é o dono; antes decidia cedo demais e devolvia o lojista ao login, em ciclo
+      let dono = ehDono();
+      if (!dono && temSessao()) dono = storeRow ? await atualizaDono() : null;
+      if (dono === null) { show('catalog'); toast('Conexão lenta. Se o painel não aparecer, atualize a página.'); return; }
       // 28/10 (Lucas): depois do login o lojista cai na home do catálogo (com o Personalizar);
       // as configurações ficam no menu "Área do lojista".
-      if (ehDono()) show('catalog');
+      if (dono) show('catalog');
       else location.href = 'painel/';
     });
   }
