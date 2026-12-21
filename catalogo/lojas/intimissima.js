@@ -492,6 +492,8 @@
     linhas.push('', '*Seus dados*', 'Nome: ' + cliente.nome.trim(), 'Telefone: ' + mascaraTel(cliente.tel));
     linhas.push('', '*Entrega:* A combinar');
     linhas.push('*Pagamento:* ' + cliente.pag);
+    // página do pedido com a foto de cada produto (21/12/2026, pedido da Dione): o WhatsApp não leva imagem por link
+    if (REF) linhas.push('', '*Ver o pedido com as fotos:*', new URL('pedido/?p=' + REF, location.href.split(/[?#]/)[0]).href);
     return linhas.join('\n');
   }
 

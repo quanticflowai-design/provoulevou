@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Pedido</title>
+<meta property="og:title" content="Pedido com fotos">
+<meta property="og:description" content="Toque para ver os produtos deste pedido.">
+<style>
+:root{--cor:#17171b}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f7;color:#17171b;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+header img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid #e8e8ea}
+header b{display:block;font-size:17px}
+header span,small{color:#66666e;font-size:13px}
+.cx{background:#fff;border:1px solid #e8e8ea;border-radius:16px;padding:4px 16px;margin-bottom:12px}
+.it{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid #eee}
+.it:last-child{border:0}
+.ft{width:92px;height:92px;border-radius:12px;border:1px solid #eee;background:#f4f4f6;padding:0;overflow:hidden;display:block}
+button.ft{cursor:zoom-in}
+.ft img{width:100%;height:100%;object-fit:cover;display:block}
+.it b{display:block;font-size:15px;overflow-wrap:anywhere}
+.it .md{display:block;margin-top:2px;font-weight:600;overflow-wrap:anywhere}
+.it .pr{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+.it .pr strong{white-space:nowrap}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f0f0f1}
+.ln:last-child{border:0}
+.ln.ds{color:#15803d}
+.ln.tt{font-size:18px;font-weight:800}
+.av{background:#fff;border:1px solid #e8e8ea;border-radius:16px;padding:28px 20px;text-align:center}
+.av b{display:block;font-size:17px;margin-bottom:6px}
+.av button{margin-top:16px;border:0;border-radius:12px;background:#17171b;color:#fff;font:600 15px system-ui,sans-serif;padding:12px 20px;cursor:pointer}
+.can{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600}
+dialog{border:0;padding:0;background:transparent;max-width:94vw;max-height:94vh}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog img{display:block;max-width:94vw;max-height:88vh;border-radius:12px;cursor:zoom-out}
+</style>
+</head>
+<body>
+<main id="app"><div class="av">Abrindo o pedido…</div></main>
+<dialog id="zoom"><img alt=""></dialog>
+<script>
+(function () {
+  var URL_SB = 'https://quantic-supabase.k5jwra.easypanel.host', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyAgCiAgICAicm9sZSI6ICJhbm9uIiwKICAgICJpc3MiOiAic3VwYWJhc2UtZGVtbyIsCiAgICAiaWF0IjogMTY0MTc2OTIwMCwKICAgICJleHAiOiAxNzk5NTM1NjAwCn0.pCFnSnrlSUM2EwXi9gxAegpoC-9U0Mjx3iAtROR-E20';
+  var app = document.getElementById('app'), zoom = document.getElementById('zoom');
+  var ref = (new URLSearchParams(location.search).get('p') || '').trim();
+  zoom.onclick = function () { zoom.close(); };
+  function el(tag, cls, texto) { var e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; }
+  function brl(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+  function linha(a, b, cls) { var l = el('div', 'ln' + (cls ? ' ' + cls : '')); l.append(el('span', '', a), el('span', '', b)); return l; }
+  function aviso(t, s, de_novo) {
+    var c = el('div', 'av'); c.append(el('b', '', t), el('div', '', s));
+    if (de_novo) { var b = el('button', '', 'Tentar de novo'); b.onclick = function () { location.reload(); }; c.append(b); }
+    app.replaceChildren(c);
+  }
+  function mostra(d) {
+    document.title = 'Pedido · ' + d.loja;
+    var h = el('header'), t = el('div');
+    if (d.logo) { var g = el('img'); g.alt = ''; g.src = d.logo; g.onerror = function () { g.remove(); }; h.append(g); }
+    var q = new Date(d.quando);
+    t.append(el('b', '', 'Pedido de ' + d.cliente), el('span', '', d.loja + ' · ' + q.toLocaleDateString('pt-BR') + ' às ' + q.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })));
+    h.append(t);
+    var lista = el('div', 'cx');
+    (d.itens || []).forEach(function (i) {
+      var l = el('div', 'it'), c = el('div'), f = el(i.foto ? 'button' : 'div', 'ft'), partes = i.nome.split(' — ');
+      if (i.foto) {
+        var im = el('img'); im.alt = i.nome; im.src = i.foto; f.append(im); f.setAttribute('aria-label', 'Ampliar a foto de ' + i.nome);
+        f.onclick = function () { zoom.firstElementChild.src = i.foto; zoom.showModal(); };
+      }
+      c.append(el('b', '', partes[0]));
+      if (partes.length > 1) c.append(el('span', 'md', partes.slice(1).join(' · ')));
+      var p = el('div', 'pr'), v = Number(i.valor);
+      p.append(el('span', '', v ? i.qtd + ' × ' + brl(v) : 'Qtd. ' + i.qtd), el('strong', '', v ? brl(v * i.qtd) : 'Preço a combinar'));
+      c.append(p); l.append(f, c); lista.append(l);
+    });
+    var tot = el('div', 'cx');
+    if (Number(d.desconto)) tot.append(linha('Subtotal', brl(d.subtotal)), linha('Desconto' + (d.cupom ? ' (' + d.cupom + ')' : ''), '− ' + brl(d.desconto), 'ds'));
+    tot.append(linha('Pagamento', d.forma === 'pix' ? 'Pix' : 'Cartão'), linha('Total', brl(d.total), 'tt'));
+    app.replaceChildren(h); if (d.cancelado) app.append(el('div', 'can', 'Este pedido foi cancelado.')); app.append(lista, tot);
+  }
+  if (!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(ref)) return aviso('Link incompleto', 'Abra de novo pelo link que está na mensagem do pedido.');
+  var vez = 0;
+  (function busca() {
+    vez++;
+    fetch(URL_SB + '/rest/v1/rpc/pl_sacola_ver', { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_ref: ref }) })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { if (d) return mostra(d); if (vez < 4) return setTimeout(busca, 1500); aviso('Pedido não encontrado', 'Os produtos e o total estão escritos na mensagem do WhatsApp.', true); })
+      .catch(function () { if (vez < 4) return setTimeout(busca, 1500); aviso('Não deu para abrir agora', 'Confira a internet e tente de novo. Os produtos e o total também estão na mensagem do WhatsApp.', true); });
+  })();
+})();
+</script>
+</body>
+</html>
