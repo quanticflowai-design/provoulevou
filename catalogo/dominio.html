@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Abrindo o catálogo…</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:500 15px system-ui,sans-serif;color:#555;text-align:center;padding:20px;box-sizing:border-box}</style></head>
+<body><p id="m">Abrindo o catálogo…</p>
+<script>
+// Página inicial de um domínio próprio: descobre de qual loja é e abre o catálogo dela (22/12/2026).
+(function () {
+  var U = 'https://quantic-supabase.k5jwra.easypanel.host', K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyAgCiAgICAicm9sZSI6ICJhbm9uIiwKICAgICJpc3MiOiAic3VwYWJhc2UtZGVtbyIsCiAgICAiaWF0IjogMTY0MTc2OTIwMCwKICAgICJleHAiOiAxNzk5NTM1NjAwCn0.pCFnSnrlSUM2EwXi9gxAegpoC-9U0Mjx3iAtROR-E20';
+  var n = 0;
+  function tenta() {
+    fetch(U + '/rest/v1/rpc/pl_catalog_slug_por_dominio', { method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_host: location.hostname }) })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (s) {
+        if (!s) { document.getElementById('m').textContent = 'Este endereço ainda não está ligado a um catálogo.'; return; }
+        var q = new URLSearchParams(location.search); q.set('loja', s); location.replace('/catalogo/?' + q.toString());
+      })
+      .catch(function () { if (++n < 4) setTimeout(tenta, 900 * n); else document.getElementById('m').textContent = 'Não deu para abrir agora. Atualize a página em instantes.'; });
+  }
+  tenta();
+})();
+</script></body></html>

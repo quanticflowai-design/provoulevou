@@ -1931,29 +1931,37 @@
     const lista = $('#link-geral-lista');
     if (!lista) return;
     lista.textContent = '';
-    const url = location.origin + location.pathname + '?loja=' + encodeURIComponent(STORE_SLUG);
-    const item = document.createElement('div'); item.className = 'cat-link-item';
-    const nome = document.createElement('span'); nome.className = 'cat-link-nome'; nome.textContent = url.replace(/^https?:\/\//, '');
-    const qtd = document.createElement('span'); qtd.className = 'cat-link-qtd';
-    qtd.textContent = catalog.length + (catalog.length === 1 ? ' produto' : ' produtos');
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'cat-link-btn';
-    btn.title = 'Copiar link do catálogo'; btn.setAttribute('aria-label', 'Copiar link do catálogo');
-    const tpl = $('#tpl-link');
-    if (tpl) btn.appendChild(tpl.content.cloneNode(true)); else btn.textContent = '🔗';
-    btn.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(url); toast('Link copiado ✓'); }
-      catch (e) {
-        const i = document.createElement('input');
-        i.value = url; document.body.appendChild(i); i.select();
-        try { document.execCommand('copy'); toast('Link copiado ✓'); }
-        catch (_) { toast('Copie: ' + url); }
-        i.remove();
-      }
+    // 22/12/2026: loja com domínio próprio conectado mostra o domínio dela e o link da Provou.
+    const proprio = window.PLDominio ? window.PLDominio.ativo() : '';
+    const daProvou = 'https://provoulevou.com.br/catalogo/?loja=' + encodeURIComponent(STORE_SLUG);
+    const n = catalog.length + (catalog.length === 1 ? ' produto' : ' produtos');
+    const links = proprio ? [['https://' + proprio, 'Seu domínio'], [daProvou, 'Link da Provou']] : [[daProvou, n]];
+    links.forEach(([url, rotulo]) => {
+      const item = document.createElement('div'); item.className = 'cat-link-item';
+      const nome = document.createElement('span'); nome.className = 'cat-link-nome'; nome.textContent = url.replace(/^https?:\/\//, '');
+      const qtd = document.createElement('span'); qtd.className = 'cat-link-qtd'; qtd.textContent = rotulo;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'cat-link-btn';
+      btn.title = 'Copiar link do catálogo'; btn.setAttribute('aria-label', 'Copiar ' + nome.textContent);
+      const tpl = $('#tpl-link');
+      if (tpl) btn.appendChild(tpl.content.cloneNode(true)); else btn.textContent = '🔗';
+      btn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(url); toast('Link copiado ✓'); }
+        catch (e) {
+          const i = document.createElement('input');
+          i.value = url; document.body.appendChild(i); i.select();
+          try { document.execCommand('copy'); toast('Link copiado ✓'); }
+          catch (_) { toast('Copie: ' + url); }
+          i.remove();
+        }
+      });
+      item.append(nome, qtd, btn);
+      lista.appendChild(item);
     });
-    item.append(nome, qtd, btn);
-    lista.appendChild(item);
   }
+  // Link que o lojista copia: usa o domínio próprio quando existe. NÃO usar em pushState (tem de ser o endereço aberto).
+  function linkPublico(url) { return window.PLDominio ? window.PLDominio.publico(url) : url; }
+  document.addEventListener('pl-dominio', () => { try { renderLinksCategoria(); renderLinksUnidade(); } catch (e) {} });
 
   function renderLinksCategoria() {
     renderLinkGeral();
@@ -1975,7 +1983,7 @@
       const tpl = $('#tpl-link');
       if (tpl) btn.appendChild(tpl.content.cloneNode(true)); else btn.textContent = '🔗';
       btn.addEventListener('click', async () => {
-        const url = linkCategoria(c);
+        const url = linkPublico(linkCategoria(c));
         try { await navigator.clipboard.writeText(url); toast('Link copiado ✓'); }
         catch (e) {
           const i = document.createElement('input');
@@ -2007,7 +2015,7 @@
       const tpl = $('#tpl-link');
       if (tpl) btn.appendChild(tpl.content.cloneNode(true)); else btn.textContent = '🔗';
       btn.addEventListener('click', async () => {
-        const url = linkUnidade(u);
+        const url = linkPublico(linkUnidade(u));
         try { await navigator.clipboard.writeText(url); toast('Link copiado ✓'); }
         catch (e) {
           const i = document.createElement('input');
@@ -3269,7 +3277,7 @@
   function plPedidosLiga() { try { if (window.PLPedidos && storeRow && sessao) window.PLPedidos.liga(plPedidosCtx()); } catch (e) {} }
   // 14/12/2026: painel v3 (visual Vitrine) é o padrão; tema.painel_v3=false volta a loja para o painel antigo (painel3.js)
   window.__plMostraAba = (n) => mostraAba(n);
-  function plPainel3Liga() { try { if (window.PLPainel3 && storeRow && sessao) window.PLPainel3.liga(plPedidosCtx()); } catch (e) {} }
+  function plPainel3Liga() { try { if (window.PLDominio && storeRow && sessao) window.PLDominio.liga(plPedidosCtx()); } catch (e) {} try { if (window.PLPainel3 && storeRow && sessao) window.PLPainel3.liga(plPedidosCtx()); } catch (e) {} }
   function mostraAba(nome) {
     const abas = $$('.admin-aba');
     if (!abas.length) return;
@@ -3519,7 +3527,7 @@
       const tplLink = $('#tpl-link');
       if (tplLink) copiar.appendChild(tplLink.content.cloneNode(true)); else copiar.textContent = '🔗';
       copiar.addEventListener('click', async () => {
-        const url = linkProduto(p);
+        const url = linkPublico(linkProduto(p));
         try { await navigator.clipboard.writeText(url); toast('Link copiado ✓'); }
         catch (e) {
           // clipboard bloqueado (http, permissão): seleciona pra copiar na mão

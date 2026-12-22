@@ -108,6 +108,16 @@
   function esperando(nome) { var a = aba(nome); if (a && !a.childElementCount) pinta(nome, h('div.pv3-c', {}, h('div.pv3-vazio', {}, 'Carregando…'))); }
 
   function linkVitrine() { return 'https://provoulevou.com.br/catalogo/?loja=' + encodeURIComponent(ctx.slug); }
+  // 22/12/2026: com domínio próprio conectado, mostra o domínio da loja e o link da Provou.
+  function linksVitrine() {
+    var d = window.PLDominio ? window.PLDominio.ativo() : '';
+    return h('div.pv3-links', { style: 'display:grid;gap:8px' }, (d ? ['https://' + d, linkVitrine()] : [linkVitrine()]).map(function (u, i) {
+      return h('div.pv3-link', {}, h('code', {}, u),
+        h('button.pv3-b' + (i ? '' : '.p'), { type: 'button', onclick: function () { copia(u); } }, 'Copiar link'),
+        h('a.pv3-b', { href: u, target: '_blank', rel: 'noopener' }, 'Ver vitrine'));
+    }));
+  }
+  document.addEventListener('pl-dominio', function () { var x = document.querySelector('#screen-admin .pv3-links'); if (x && ctx) x.replaceWith(linksVitrine()); });
   function copia(t) { try { navigator.clipboard.writeText(t); ctx.toast('Link copiado ✓'); } catch (e) { ctx.toast(t); } }
   function inicial(n) { n = String(n || '').trim(); return n ? n[0].toUpperCase() : '?'; }
 
@@ -125,9 +135,7 @@
         k('Pedidos em aberto', num(R.pedidos_abertos), R.a_receber > 0 ? brl(R.a_receber) + ' a receber' : 'nada a receber'),
         k('Produtos', num(R.produtos), R.produtos_ocultos ? num(R.produtos_ocultos) + ' ocultos' : 'todos na vitrine')),
       h('div.pv3-c', {}, h('h3', {}, 'Sua vitrine'), h('p', {}, 'Mande esse link para os clientes provarem e comprarem.'),
-        h('div.pv3-link', {}, h('code', {}, linkVitrine()),
-          h('button.pv3-b.p', { type: 'button', onclick: function () { copia(linkVitrine()); } }, 'Copiar link'),
-          h('a.pv3-b', { href: linkVitrine(), target: '_blank', rel: 'noopener' }, 'Ver vitrine'))),
+        linksVitrine()),
       h('div.pv3-c', {}, h('h3', {}, 'Atalhos'), h('p', {}, 'O que você mais usa no dia a dia.'),
         h('div.pv3-at', {},
           [['cadastrar', 'Cadastrar produto', 'Foto + nome e pronto'], ['produtos', 'Meus produtos', 'Editar, ocultar, preço'], ['provas', 'Provas', 'Quem provou o quê'],
