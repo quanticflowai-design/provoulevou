@@ -867,7 +867,10 @@
                 brand: '#0C3054', dark: '#082440', soft: 'rgba(84,192,192,.14)', on: '#ffffff' },
     // Ótica FagLux (Avaré/SP): preto e dourado do logo; botão preto, preço dourado (5,35:1)
     oticafaglux: { bg: '#FFFFFF', card: '#FFFFFF', line: '#EFE6D8',
-                brand: '#8A641E', dark: '#6E4F17', soft: 'rgba(138,100,30,.10)', on: '#ffffff', cta: '#1A1A1A', ctaDark: '#000000', onCta: '#ffffff' }
+                brand: '#8A641E', dark: '#6E4F17', soft: 'rgba(138,100,30,.10)', on: '#ffffff', cta: '#1A1A1A', ctaDark: '#000000', onCta: '#ffffff' },
+    // Cantieri — logo preto sobre branco; botão preto com texto branco (~18:1)
+    cantieri: { bg: '#FFFFFF', card: '#FFFFFF', line: '#E6E6E6',
+                brand: '#141414', dark: '#000000', soft: 'rgba(20,20,20,.07)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
