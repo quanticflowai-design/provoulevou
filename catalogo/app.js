@@ -2529,7 +2529,7 @@
     // loja de roupa: óculos só se o NOME disser (a descrição "excelente", "proteção solar" casava com RE_OCULOS)
     if (lojaDeRoupa() ? /(^|[^a-zà-ú])([óo]culos|arma[çc][ãa]o|clip[- ]?on)(?![a-zà-ú])/i.test((row && row.name) || '') : RE_OCULOS.test(t)) return 'oculos';
     if (LOJAS_ROUPA.indexOf(STORE_SLUG) !== -1 && RE_CALCADO.test((row && row.name) || '')) return 'calcado';
-    if (STORE_SLUG === 'prevedelloacessorios') return 'oculos'; // joias: usa o gerador de óculos (prompt) c/ bloco de joia por título
+    if (STORE_SLUG === 'prevedelloacessorios' || STORE_SLUG === 'tulinda') return 'oculos'; // joias: usa o gerador de óculos (prompt) c/ bloco de joia por título
     const c = String(row && row.categoria || '').toLowerCase().trim();
     // 10/12/2026 (Infinity Wear): o painel grava categoria 'oculos' por padrão. Em loja de roupa isso mandava camisa e
     // calça pro gerador de ÓCULOS. Lá, óculos só pelo NOME (RE_OCULOS, acima).
