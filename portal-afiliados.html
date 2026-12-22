@@ -110,7 +110,7 @@ svg.links{position:absolute;inset:0;overflow:visible}svg.links path{fill:none;st
 .next{display:grid;gap:12px;font-size:13.5px;color:var(--txt2)}.next .it{display:flex;gap:10px}.next .ic{width:28px;height:28px;flex:none;border-radius:8px;background:var(--bg);display:grid;place-items:center}.next b{color:var(--txt)}
 .hist{display:flex;align-items:flex-end;gap:10px;height:230px;padding-top:12px}.hist div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--txt3)}
 .hist i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--brand)}.hist div:last-child i{background:var(--ok)}
-#ext{font-size:13px}#ext th{padding:4px 10px 6px;font-size:12px}#ext td{vertical-align:middle;padding:4px 10px;white-space:nowrap}#ext .small{font-size:12.5px}#ext .pill{font-size:11px;padding:1px 8px}#ext-wrap{max-height:292px;overflow:auto;overscroll-behavior:auto}#ext{border-collapse:separate;border-spacing:0}#ext thead th{position:sticky;top:0;background:var(--card);z-index:1}#ext tfoot td{position:sticky;bottom:0;background:var(--card);z-index:1}#ext .tag1.in{margin-left:8px;display:inline-block;white-space:nowrap}#ext .ext-m{display:none}
+#ext{font-size:13px}#ext th{padding:4px 10px 6px;font-size:12px}#ext td{vertical-align:middle;padding:4px 10px;white-space:nowrap}#ext .small{font-size:12.5px}#ext .pill{font-size:11px;padding:1px 8px}#ext-wrap{max-height:292px;overflow:auto;overscroll-behavior:auto}#ext{border-collapse:separate;border-spacing:0}#ext thead th{position:sticky;top:0;background:var(--card);z-index:1}#ext tfoot{position:sticky;bottom:0;z-index:1}#ext tfoot td{background:var(--card)}#ext tfoot tr:not(:first-child) td{border-top:0}#ext tfoot .sub td{font-weight:500}#ext .tag1.in{margin-left:8px;display:inline-block;white-space:nowrap}#ext .ext-m{display:none}
 @media (max-width:700px){#ext td,#ext th{padding-left:3px;padding-right:5px}#ext .tag1.in{margin-left:4px}#ext tr>:nth-child(n+2):nth-child(-n+5){display:none}#ext td:first-child{white-space:normal}#ext .ext-m{display:block;font-size:12px;color:var(--txt3);margin-top:2px}}
 tfoot td{font-weight:700;border-top:1px solid var(--line)}
 @media (max-width:860px){.money{grid-template-columns:1fr 1fr}.money>div{border-left:0;border-top:1px solid var(--line)}.money>div:first-child{grid-column:1/-1;border-top:0}.split{grid-template-columns:1fr}}
@@ -230,7 +230,6 @@ body.plmod-on{overflow:hidden}
         <p class="small dim" id="indicadopor" style="margin:12px 0 0"></p>
       </div>
     </div>
-    <div class="card sec" id="regra-painel"></div>
   </section>
 </div>
 
@@ -286,7 +285,6 @@ const REGRA_HTML = `
   </div>
   <p class="small dim" style="margin:12px 0 0">A comissão conta depois que o pagamento da loja é confirmado e para quando a loja deixa de pagar. O ganho vai até o 3º nível: quem a Carla convidar não gera nada para a Ana.</p>`;
 document.getElementById('regra-pub').innerHTML = REGRA_HTML;
-document.getElementById('regra-painel').innerHTML = REGRA_HTML;
 
 const SB_URL = (window.ENV && window.ENV.SUPABASE_URL) || 'https://quantic-supabase.k5jwra.easypanel.host';
 const sb = window.supabase.createClient(SB_URL, window.ENV.SUPABASE_KEY);
@@ -437,7 +435,8 @@ function desenha(d) {
   }
   // extrato
   const ex = d.extrato || [];
-  $('ext').innerHTML = ex.length ? `<thead><tr><th>Loja</th><th>Data</th><th>Origem</th><th class="num">Mensalidade</th><th class="num">%</th><th class="num">Sua parte</th><th>Situação</th></tr></thead><tbody>${ex.map(c => `<tr><td>${esc(c.loja)}${c.primeiro_mes ? '<span class="tag1 in">1º mês</span>' : ''}<span class="ext-m">${dt(c.data)} · ${Number(c.taxa)}% de ${brl(c.base)}</span></td><td class="small dim">${dt(c.data)}</td><td class="small">${ORIG[c.nivel] || 'comissão'}${c.nivel !== 'L1' && c.vendedor ? ' · venda de ' + esc(c.vendedor) : ''}</td><td class="num">${brl(c.base)}</td><td class="num small dim">${Number(c.taxa)}%</td><td class="num"><b>${brl(c.valor)}</b></td><td>${c.status === 'pago' ? '<span class="pill p-ok">Pago</span>' : '<span class="pill p-brand">A receber</span>'}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total do mês (pago + a receber)</td><td></td><td></td><td></td><td></td><td class="num" style="color:var(--ok)">${brl(d.a_receber_mes)}</td><td></td></tr></tfoot>`
+  const soma = s => ex.reduce((t, c) => t + ((c.status === 'pago') === (s === 'pago') ? Number(c.valor || 0) : 0), 0);
+  $('ext').innerHTML = ex.length ? `<thead><tr><th>Loja</th><th>Data</th><th>Origem</th><th class="num">Mensalidade</th><th class="num">%</th><th class="num">Sua parte</th><th>Situação</th></tr></thead><tbody>${ex.map(c => `<tr><td>${esc(c.loja)}${c.primeiro_mes ? '<span class="tag1 in">1º mês</span>' : ''}<span class="ext-m">${dt(c.data)} · ${Number(c.taxa)}% de ${brl(c.base)}</span></td><td class="small dim">${dt(c.data)}</td><td class="small">${ORIG[c.nivel] || 'comissão'}${c.nivel !== 'L1' && c.vendedor ? ' · venda de ' + esc(c.vendedor) : ''}</td><td class="num">${brl(c.base)}</td><td class="num small dim">${Number(c.taxa)}%</td><td class="num"><b>${brl(c.valor)}</b></td><td>${c.status === 'pago' ? '<span class="pill p-ok">Pago</span>' : '<span class="pill p-brand">A receber</span>'}</td></tr>`).join('')}</tbody><tfoot><tr class="sub"><td>Já pago</td><td></td><td></td><td></td><td></td><td class="num">${brl(soma('pago'))}</td><td></td></tr><tr class="sub"><td>A receber</td><td></td><td></td><td></td><td></td><td class="num">${brl(soma(''))}</td><td></td></tr><tr><td>Total do mês</td><td></td><td></td><td></td><td></td><td class="num" style="color:var(--ok)">${brl(d.a_receber_mes)}</td><td></td></tr></tfoot>`
     : '';
   // 21/12/2026: extrato compacto com rolagem própria (cabeçalho e total fixos)
   $('ext-wrap').scrollTop = 0;
