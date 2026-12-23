@@ -263,7 +263,10 @@
     try { localStorage.setItem(k, hoje); } catch (e) {}
     return false;
   }
+  // loja que vende no próprio catálogo: sacola, pagamento e compra chegam por aqui
+  const GTM_DO_PIXEL = { AddToCart: 'add_to_cart', AddPaymentInfo: 'add_payment_info', Purchase: 'purchase' };
   function pixelEvento(nome, dados) {
+    if (GTM_DO_PIXEL[nome]) gtmEvento(GTM_DO_PIXEL[nome], { ecommerce: { currency: 'BRL', value: Number(dados && dados.value) || 0, items: [].concat((dados && dados.content_ids) || []).map(i => ({ item_id: String(i) })) } });
     if (!_pixelOn) return;
     if (PX_1X_DIA[nome] && _pxJaHoje(nome)) return;
     const eid = nome + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -298,6 +301,51 @@
     sc.async = true; sc.src = 'https://www.googletagmanager.com/gtm.js?id=' + id;
     document.head.appendChild(sc);
   }
+  // 23/12/2026 (Lucas): tudo que o cliente faz no catálogo vira evento no dataLayer, para a loja usar no GTM.
+  // Nomes do GA4 quando existem (view_item_list, search, view_item, begin_checkout...); os do provador são nossos.
+  // NUNCA vai telefone, foto, receita nem texto digitado que pareça contato.
+  function gtmEvento(nome, dados) {
+    if (!_gtmOn) return;
+    try { window.dataLayer.push({ ecommerce: null }); window.dataLayer.push(Object.assign({ event: nome, loja: STORE_SLUG }, dados || {})); } catch (e) {}
+  }
+  function gtmProduto(p) {
+    if (!p) return {};
+    const v = Number(precoProduto(p)) || 0;
+    let variante = '';
+    try { if (p === current) variante = [String(nomeProdutoAtual() || '').replace(p.name, '').replace(/^[\s—-]+/, ''), tamanhoSel].filter(Boolean).join(' / '); } catch (e) {}
+    const item = { item_id: String(p.id || ''), item_name: p.name || '', item_category: (p.cats || [p.cat]).filter(Boolean)[0] || '', quantity: 1 };
+    if (variante) item.item_variant = variante;
+    if (v > 0) item.price = v;
+    return { produto_nome: item.item_name, produto_id: item.item_id, ecommerce: Object.assign({ items: [item] }, v > 0 ? { currency: 'BRL', value: v } : {}) };
+  }
+  let _gtmCat = null, _gtmBuscaT = null, _gtmBusca = '';
+  function gtmLista() {
+    if (!_gtmOn || !catalog.length || _gtmCat === catFiltro) return;
+    _gtmCat = catFiltro;
+    gtmEvento('view_item_list', { categoria: catFiltro || 'Todas', ecommerce: { item_list_name: catFiltro || 'Todas' } });
+  }
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (!_gtmOn || !t || t.type !== 'search') return;
+    clearTimeout(_gtmBuscaT);
+    _gtmBuscaT = setTimeout(() => {
+      const termo = String(t.value || '').trim().toLowerCase().slice(0, 60);
+      if (termo.length < 2 || termo === _gtmBusca || /@|\d{8,}/.test(termo.replace(/[\s().-]/g, ''))) return;
+      _gtmBusca = termo; gtmEvento('search', { search_term: termo });
+    }, 1200);
+  }, true);
+  document.addEventListener('click', e => {
+    if (!_gtmOn || !e.target || !e.target.closest) return;
+    const fl = e.target.closest('[data-cat^="__"], [data-c^="__"]');   // Novidades, Em alta, Promoções: filtro interno da vitrine App
+    if (fl) {
+      const c = fl.getAttribute('data-cat') || fl.getAttribute('data-c'), nome = { __novos: 'Novidades', __alta: 'Em alta', __promo: 'Promoções' }[c] || c.replace(/^__(sec:)?/, '');
+      if (_gtmCat !== c) { _gtmCat = c; gtmEvento('view_item_list', { categoria: nome, ecommerce: { item_list_name: nome } }); }
+    }
+    const a = e.target.closest('a[href*="wa.me"]');
+    if (!a) return;
+    const noProduto = current && new URLSearchParams(location.search).get('p');
+    gtmEvento('clique_whatsapp', Object.assign({ origem: noProduto ? 'produto' : 'catalogo' }, noProduto ? gtmProduto(current) : {}));
+  }, true);
   // O GTM só conta conversão em clique de LINK (gatilho "wa.me"); window.open passa em branco.
   function abreZap(url) {
     if (!_gtmOn) { window.open(url, '_blank'); return; }
@@ -1325,6 +1373,7 @@
     });
   }
   function show(name) {
+    if (name === 'tryon') gtmEvento('provador_aberto', gtmProduto(current));
     if (name === 'tryon') { try { montaEscolhaProvador(); } catch (e) {} }
     if (name === 'tryon' && lojaDeRoupa()) { const tx = document.querySelector('#screen-tryon .tryon-box > .muted'); if (tx) tx.textContent = 'Informe seu WhatsApp e envie uma foto de corpo inteiro, de frente e com boa luz.'; }
     // sair do produto tira o ?p= da URL: senão o lojista copia da barra achando
@@ -1482,6 +1531,7 @@
   }
 
   function renderCatalog() {
+    gtmLista();
     const grid = $('#catalog-grid');
     grid.innerHTML = '';
     const termo = textoBusca(buscaProduto);
@@ -1618,7 +1668,7 @@
       abrir: p => openProduct(p),
       provar: p => { if (ehKit(p)) openProduct(p); else startTryOn(p); },
       comprar: p => comprarDireto(p),
-      mudouCategoria: c => { catFiltro = c; try { history.pushState({ cat: c }, '', linkCategoria(c)); } catch (e) {} },
+      mudouCategoria: c => { catFiltro = c; gtmLista(); try { history.pushState({ cat: c }, '', linkCategoria(c)); } catch (e) {} },
       admin: () => { const b = $('#btn-admin'); if (b) b.click(); },
       subirBanner: f => subirBanner(f),
       sb: { url: SB_URL, key: SB_ANON },
@@ -2352,7 +2402,7 @@
         b.textContent = x.t; b.disabled = x.q <= 0;
         b.title = x.q <= 0 ? 'Esgotado' : (x.q === 1 ? 'Última peça' : x.q + ' disponíveis');
         b.setAttribute('aria-pressed', x.t === tamanhoSel ? 'true' : 'false');
-        b.addEventListener('click', () => { tamanhoSel = x.t; renderTamanhosCliente(); });
+        b.addEventListener('click', () => { tamanhoSel = x.t; gtmEvento('tamanho_escolhido', gtmProduto(current)); renderTamanhosCliente(); });
         lista.appendChild(b);
       });
     });
@@ -2370,6 +2420,7 @@
     current = p;
     if (tamanhoDe !== p.id) { tamanhoSel = ''; tamanhoDe = p.id; }   // trocou de produto: escolhe de novo
     pixelEvento('ViewContent', _pxProduto(p));
+    gtmEvento('view_item', gtmProduto(p));
     if (STORE.name) document.title = p.name + ' · ' + STORE.name;
     fotoSel = 0;   // produto novo, galeria volta pra primeira foto
     $('#p-img').classList.toggle('inteira', fotoInteiraDe(p));
@@ -2842,6 +2893,7 @@
     }
     _telPixel = String(tel || '');
     pixelEvento('Lead', _pxProduto(current));
+    gtmEvento('prova_iniciada', gtmProduto(current));
     show('loading');
     const bar = $('#progress-bar');
     let i = 0; bar.style.width = '8%';
@@ -2897,11 +2949,13 @@
       const blob = await res.blob();
       // Só conta o que o gerador entregou: prova que falhou não foi usada.
       registraProva('55' + tel);
+      gtmEvento('prova_concluida', gtmProduto(current));
       clearInterval(iv); bar.style.width = '100%';
       guardaMinhaProva(blob, current, fotoSel);
       showResult(URL.createObjectURL(blob));
     } catch (e) {
       clearInterval(iv);
+      gtmEvento('prova_erro', gtmProduto(current));
       toast((e && e.message) || 'Não consegui gerar sua prova agora.');
       show('tryon');
     }
@@ -4469,6 +4523,7 @@
     const tel = String(telefone || (storeRow && storeRow.whatsapp) || '').replace(/\D/g, '');
     if (!tel) { openCheckout(); return; }
     pixelEvento('InitiateCheckout', _pxProduto(current));
+    gtmEvento('begin_checkout', Object.assign({ origem: $('#screen-result') && $('#screen-result').classList.contains('active') ? 'depois_da_prova' : 'produto' }, gtmProduto(current)));
     const num = tel.length <= 11 ? '55' + tel : tel;
     const unidade = (STORE_SLUG === 'oticasprimemagrini' || unidadesTema().length)
       ? lojasCompra().find(loja => loja.telefone === num) : null;
@@ -4490,6 +4545,7 @@
     if (!tel) { toast('Esta loja ainda não tem WhatsApp cadastrado.'); return; }
     if (faltaTamanho(p)) return;
     pixelEvento('InitiateCheckout', _pxProduto(p));
+    gtmEvento('begin_checkout', Object.assign({ origem: 'compra_direta' }, gtmProduto(p)));
     const num = tel.length <= 11 ? '55' + tel : tel;
     const txt = 'Oi! Vi o ' + (nome || p.name) +
       (numeroPositivo(precoProduto(p)) ? ' (' + brl(precoProduto(p)) + ')' : '') +
@@ -4797,6 +4853,7 @@
   }
 
   function lzAbrir() {
+    gtmEvento('lentes_abertas', gtmProduto(current));
     Object.assign(lz, { passo: 'trat', trat: null, lente: null, multifocal: false, lidoIA: null });
     lzRender(); show('lentes');
   }
