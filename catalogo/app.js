@@ -4636,14 +4636,14 @@
       tit.append(lzaEl('b', null, l.nome));
       info.append(tit);
       const tags = lzaEl('div', 'lza-tags');
-      tags.append(lzaEl('span', 'lza-tag', lzaNomeTipo(l.tipo)));
+      if (l.tipo) tags.append(lzaEl('span', 'lza-tag', lzaNomeTipo(l.tipo)));
       if (l.indice) tags.append(lzaEl('span', 'lza-tag', l.indice)); // 23/12/2026: espessura opcional
       (l.trat || []).forEach(t => tags.append(lzaEl('span', 'lza-tag cinza', lzaNomeTrat(t))));
-      tags.append(lzaEl('span', 'lza-tag cinza', (l.faixas || []).length + ((l.faixas || []).length === 1 ? ' faixa de grau' : ' faixas de grau')));
+      tags.append(lzaEl('span', 'lza-tag cinza', !(l.faixas || []).length ? 'Qualquer grau' : l.faixas.length + (l.faixas.length === 1 ? ' faixa de grau' : ' faixas de grau')));
       info.append(tags);
       const pr = lzaEl('div', 'lza-preco');
-      if (l.precoDe) pr.append(lzaEl('s', null, lzaR(l.precoDe)));
-      pr.append(document.createTextNode(lzaR(l.preco) + (l.prazo ? ' · ' + l.prazo : '')));
+      if (l.preco && l.precoDe) pr.append(lzaEl('s', null, lzaR(l.precoDe)));
+      pr.append(document.createTextNode((l.preco ? lzaR(l.preco) : 'Sem preço') + (l.prazo ? ' · ' + l.prazo : '')));
       info.append(pr);
 
       const ac = lzaEl('div', 'lza-acoes');
@@ -4667,7 +4667,7 @@
       b.onclick = () => {
         if (multi) b.classList.toggle('sel');
         else {
-          const tira = boxSel === '#lza-indice' && b.classList.contains('sel'); // espessura é opcional: clicar de novo desmarca
+          const tira = b.classList.contains('sel'); // tipo e espessura são opcionais: clicar de novo desmarca
           box.querySelectorAll('.admin-cat-chip').forEach(x => x.classList.remove('sel'));
           if (!tira) b.classList.add('sel');
         }
@@ -4744,12 +4744,15 @@
 
   function lzaAviso(msg) { const e = $('#lza-erro'); e.textContent = msg; e.hidden = false; }
 
+  function lzaNomeAuto(tipo, indice, trat) {
+    return ((tipo ? lzaNomeTipo(tipo) : 'Lente') + (indice ? ' ' + indice : '') + (trat.length ? ' com ' + trat.map(lzaNomeTrat).join(' + ') : '')).slice(0, 120);
+  }
+
   function lzaSalvar() {
     $('#lza-erro').hidden = true;
-    const nome = $('#lza-nome').value.trim();
-    const tipo = lzaLidos('#lza-tipo')[0], indice = lzaLidos('#lza-indice')[0] || '', trat = lzaLidos('#lza-trat');
-    if (!nome) return lzaAviso('Dê um nome para a lente.');
-    if (!tipo) return lzaAviso('Escolha o tipo de lente.');
+    // 23/12/2026 (pedido do Lucas): nenhum campo é obrigatório; aqui só confere número digitado errado.
+    const tipo = lzaLidos('#lza-tipo')[0] || '', indice = lzaLidos('#lza-indice')[0] || '', trat = lzaLidos('#lza-trat');
+    const nome = $('#lza-nome').value.trim() || lzaNomeAuto(tipo, indice, trat);
     const faixas = [];
     for (const row of $('#lza-faixas').children) {
       const v = {}; row.querySelectorAll('input').forEach(i => { v[i.dataset.k] = lzaNum(i.value); });
@@ -4760,11 +4763,12 @@
       if (c1 > 0 || c2 > 0) return lzaAviso('Use o cilíndrico negativo (ex.: até -2,00).');
       faixas.push({ esfMin: Math.min(e1, e2), esfMax: Math.max(e1, e2), cilMin: Math.min(c1, c2), cilMax: Math.max(c1, c2) });
     }
-    if (tipo !== 'sem_grau' && !faixas.length) return lzaAviso('Informe pelo menos uma faixa de grau.');
-    const preco = lzaNum($('#lza-preco').value), precoDe = lzaNum($('#lza-precode').value);
-    if (preco == null || Number.isNaN(preco) || preco <= 0) return lzaAviso('Informe o preço do par.');
-    if (precoDe != null && (Number.isNaN(precoDe) || precoDe <= preco)) return lzaAviso('O preço "de" precisa ser maior que o preço.');
+    const preco = lzaNum($('#lza-preco').value) === 0 ? null : lzaNum($('#lza-preco').value), precoDe = lzaNum($('#lza-precode').value);
+    if (Number.isNaN(preco) || preco < 0) return lzaAviso('Confira o preço do par.');
+    if (Number.isNaN(precoDe)) return lzaAviso('Confira o preço "de".');
+    if (preco && precoDe && precoDe <= preco) return lzaAviso('O preço "de" precisa ser maior que o preço.');
     const add_min = lzaTemAdicao() ? lzaNum($('#lza-add-min').value) : null, add_max = lzaTemAdicao() ? lzaNum($('#lza-add-max').value) : null;
+    if (Number.isNaN(add_min) || Number.isNaN(add_max)) return lzaAviso('Confira os números da adição.');
     const l = { id: lzaEditando ? lzaEditando.id : 'l' + Date.now().toString(36), nome, tipo, indice, trat, faixas,
       add_min, add_max, preco, precoDe: precoDe || null, prazo: $('#lza-prazo').value.trim(), desc: $('#lza-desc').value.trim(), img: lzaFoto || null, ativo: $('#lza-ativo').checked };
     if (lzaEditando) lentes[lentes.indexOf(lzaEditando)] = l; else lentes.push(l);
@@ -4778,7 +4782,8 @@
     if (add > 0 && !['multifocal', 'ocupacional'].includes(l.tipo)) return false;
     if (!(add > 0) && ['multifocal', 'ocupacional'].includes(l.tipo)) return false;
     if (add > 0) { if (l.add_min != null && add < l.add_min) return false; if (l.add_max != null && add > l.add_max) return false; }
-    return olhos.every(o => (l.faixas || []).some(f => o.esf >= f.esfMin && o.esf <= f.esfMax && o.cil >= f.cilMin && o.cil <= f.cilMax));
+    if (!(l.faixas || []).length) return true; // sem faixa: aparece para qualquer grau, a ótica confirma
+    return olhos.every(o => l.faixas.some(f => o.esf >= f.esfMin && o.esf <= f.esfMax && o.cil >= f.cilMin && o.cil <= f.cilMax));
   }
   function lzaTesta() {
     const box = $('#lza-resultado'); box.replaceChildren();
@@ -4788,10 +4793,10 @@
     if (vals.some(v => Number.isNaN(v))) { box.append(lzaEl('p', 'lza-res-vazio', 'Confira os números da receita.')); return; }
     const olhos = [lzaTranspoe(vals[0] || 0, vals[1] || 0), lzaTranspoe(vals[2] || 0, vals[3] || 0)];
     const add = g('#lza-t-add') || 0;
-    const ok = lentes.filter(l => lzaServe(l, olhos, add)).sort((a, b) => a.preco - b.preco);
+    const ok = lentes.filter(l => lzaServe(l, olhos, add)).sort((a, b) => (a.preco || 1e9) - (b.preco || 1e9));
     if (!ok.length) { box.append(lzaEl('p', 'lza-res-vazio', 'Nenhuma lente cadastrada atende essa receita. O cliente vai ver o botão para falar com a loja no WhatsApp.')); return; }
     box.append(lzaEl('p', 'lza-res-ok', ok.length + (ok.length === 1 ? ' lente serve' : ' lentes servem') + ' para essa receita'));
-    ok.forEach(l => { const r = lzaEl('div', 'lza-res-item'); const n = lzaEl('div', 'lza-res-nome'); if (l.img) { const im = lzaEl('img', 'lza-thumb lza-thumb-p'); im.src = l.img; im.alt = ''; n.append(im); } n.append(lzaEl('b', null, l.nome)); r.append(n, lzaEl('span', null, lzaR(l.preco))); box.append(r); });
+    ok.forEach(l => { const r = lzaEl('div', 'lza-res-item'); const n = lzaEl('div', 'lza-res-nome'); if (l.img) { const im = lzaEl('img', 'lza-thumb lza-thumb-p'); im.src = l.img; im.alt = ''; n.append(im); } n.append(lzaEl('b', null, l.nome)); r.append(n, lzaEl('span', null, l.preco ? lzaR(l.preco) : 'Sem preço')); box.append(r); });
   }
 
   let lzaIniciado = false;
@@ -4914,12 +4919,13 @@
             outras.map(id => '<button class="lz-opcao" data-lz-trat2="' + lzEsc(id) + '"><b>' + lzEsc(lzTratNome(id)) + '</b></button>').join('') + '</div>' : '') +
           '<button class="btn-primary big" data-lz="fim">Continuar com a ótica</button>';
       } else {
-        h = '<h2 class="lz-titulo">Lentes que servem no seu grau</h2>' +
+        h = '<h2 class="lz-titulo">' + (lista.some(l => l.faixas.length) ? 'Lentes que servem no seu grau' : 'Lentes disponíveis') + '</h2>' +
           '<p class="lz-sub">' + lzEsc(lz.multifocal ? 'Multifocal' : lzTratNome(lz.trat)) + ' · ' + lzEsc(lzResumoReceita(lz.receita)) + '</p><div class="lz-opcoes">' +
           lista.map((l, i) => '<button class="lz-opcao lz-lente' + (lz.lente && lz.lente.id === l.id ? ' sel' : '') + '" data-lz-lente="' + lzEsc(l.id) + '">' +
-            (i === 0 ? '<em>Indicada</em>' : '') + (l.img ? '<img class="lz-lente-foto" src="' + lzEsc(l.img) + '" alt="">' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
+            (i === 0 && l.faixas.length ? '<em>Indicada</em>' : '') + (l.img ? '<img class="lz-lente-foto" src="' + lzEsc(l.img) + '" alt="">' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
             (l.indice || l.prazo ? '<small>' + [l.indice ? 'Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') : '', l.prazo ? lzEsc(l.prazo) : ''].filter(Boolean).join(' · ') + '</small>' : '') +
             (l.desc && l.trats ? '<small>' + lzEsc(l.desc) + '</small>' : '') +
+            (l.faixas.length ? '' : '<small>A ótica confirma se atende o seu grau</small>') +
             (lzPreco(l) ? '<span class="lz-preco">' + (lzPrecoDe(l) ? '<s>' + lzPrecoDe(l) + '</s> ' : '') + lzPreco(l) + '</span>'
               : '<small>Valor com a ótica</small>') + '</button>').join('') +
           '</div><p class="lz-disclaimer">Indicação pelo que você informou. <b>A ótica confere a receita</b> antes de montar.</p>' +
@@ -4988,7 +4994,7 @@
     const linhas = ['Oi! Provei o ' + nomeProdutoAtual() +
       (current && numeroPositivo(precoProduto(current)) ? ' (' + brl(precoProduto(current)) + ')' : '') +
       ' no provador virtual da ' + STORE.name + ' e quero comprar com lente' + (unidade ? ' na unidade ' + unidade.rotulo : '') + '.',
-      '', '*Lente:* ' + lzNomeLente() + (lzPreco(lz.lente) ? ' (' + lzPreco(lz.lente) + ')' : ''),
+      '', '*Lente:* ' + lzNomeLente() + (lzPreco(lz.lente) ? ' (' + lzPreco(lz.lente) + ')' : '') + (lz.lente && lz.receita && !lz.lente.faixas.length ? ' (confirmar se atende o meu grau)' : ''),
       '*Receita:* ' + (lz.receita ? lzResumoReceita(lz.receita) : 'vou enviar aqui')];
     if (lzValor(lz.lente) && current && numeroPositivo(precoProduto(current)))
       linhas.push('*Total:* ' + brl(precoProduto(current) + lzValor(lz.lente)));

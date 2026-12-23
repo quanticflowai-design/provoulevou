@@ -777,13 +777,14 @@
           <div class="lza-form" id="lza-form" hidden>
             <div class="lza-form-top">
               <h3 class="cat-links-tit" id="lza-form-tit">Cadastrar lente</h3>
-              <span class="lza-passos">Preencha de cima para baixo</span>
+              <span class="lza-passos">Nenhum campo é obrigatório. Preencha o que souber.</span>
             </div>
             <div class="admin-fields">
 
               <div class="lza-campo" data-passo="1">
                 <label class="lza-rot" for="lza-nome"><span class="lza-num">1</span> Nome da lente</label>
                 <input type="text" id="lza-nome" maxlength="120" placeholder="Ex.: Haytek 1.56 Filtro Azul com Antirreflexo">
+                <p class="admin-categorias-sub" style="margin:6px 0 0">Em branco, o nome é montado com o tipo e os tratamentos.</p>
               </div>
 
               <div class="admin-categorias lza-campo" data-passo="2">
@@ -793,7 +794,7 @@
               </div>
 
               <div class="admin-categorias lza-campo" data-passo="3">
-                <p class="admin-categorias-tit"><span class="lza-num">3</span> Espessura / índice (opcional)</p>
+                <p class="admin-categorias-tit"><span class="lza-num">3</span> Espessura / índice</p>
                 <p class="admin-categorias-sub">Quanto maior o número, mais fina a lente. Se não souber, deixe sem marcar.</p>
                 <div class="admin-categorias-opcoes" id="lza-indice" data-modo="um"></div>
               </div>
@@ -806,7 +807,7 @@
 
               <div class="admin-categorias lza-campo" data-passo="5">
                 <p class="admin-categorias-tit"><span class="lza-num">5</span> Graus que ela atende</p>
-                <p class="admin-categorias-sub">Copie da tabela do seu laboratório. Cada linha da tabela vira uma faixa. Cilíndrico sempre negativo (ex.: de 0,00 até -2,00).</p>
+                <p class="admin-categorias-sub">Copie da tabela do seu laboratório. Cada linha da tabela vira uma faixa. Cilíndrico sempre negativo (ex.: de 0,00 até -2,00). Sem faixa, a lente aparece para qualquer grau e a ótica confirma.</p>
                 <div class="lza-faixas" id="lza-faixas"></div>
                 <button type="button" class="btn-outline lza-mini" id="lza-add-faixa">+ Adicionar faixa</button>
                 <div class="lza-adicao" id="lza-adicao" hidden>
@@ -822,8 +823,9 @@
                 <label class="lza-rot"><span class="lza-num">6</span> Preço do par</label>
                 <div class="lza-par">
                   <input type="text" id="lza-preco" inputmode="decimal" placeholder="Preço (ex.: 220,00)">
-                  <input type="text" id="lza-precode" inputmode="decimal" placeholder="Preço &quot;de&quot; (opcional)">
+                  <input type="text" id="lza-precode" inputmode="decimal" placeholder="Preço &quot;de&quot;">
                 </div>
+                <p class="admin-categorias-sub" style="margin:6px 0 0">Sem preço, o cliente vê "Valor com a ótica".</p>
               </div>
 
               <div class="lza-campo" data-passo="7">
@@ -832,12 +834,12 @@
               </div>
 
               <div class="lza-campo" data-passo="8">
-                <label class="lza-rot" for="lza-desc"><span class="lza-num">8</span> Descrição para o cliente (opcional)</label>
+                <label class="lza-rot" for="lza-desc"><span class="lza-num">8</span> Descrição para o cliente</label>
                 <textarea id="lza-desc" rows="2" placeholder="Ex.: Menos reflexo e proteção contra a luz do celular e do computador."></textarea>
               </div>
 
               <div class="lza-campo" data-passo="9">
-                <label class="lza-rot"><span class="lza-num">9</span> Foto da lente (opcional)</label>
+                <label class="lza-rot"><span class="lza-num">9</span> Foto da lente</label>
                 <p class="admin-categorias-sub" style="margin:0">Uma foto da lente ou da embalagem do laboratório. Aparece para o cliente ao lado do nome.</p>
                 <div class="lza-foto">
                   <label class="lza-foto-box" id="lza-foto-box">
@@ -950,7 +952,7 @@
   </template>
   <div id="toast"></div>
 
-  <script src="lentes.js?v=153"></script>
+  <script src="lentes.js?v=154"></script>
   <script src="loja.js?v=5"></script>
   <script src="pedidos.js?v=2"></script>
   <script src="dominio.js?v=1"></script>
@@ -958,6 +960,6 @@
   <script src="vitrine-app.js?v=90"></script>
   <script>/* funções próprias de Intimíssima e Lily (sacola): as outras lojas nem baixam */
   (function(){var s=(new URLSearchParams(location.search).get('loja')||'').toLowerCase();if(s==='intimissima'||s==='lilypresentes')document.write('<script src="lojas/intimissima.js?v=5"><\/script>');})();</script>
-  <script src="app.js?v=294"></script>
+  <script src="app.js?v=295"></script>
 </body>
 </html>

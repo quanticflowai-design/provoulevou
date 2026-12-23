@@ -106,7 +106,7 @@
       if (!vistos[l.trat]) vistos[l.trat] = { id: l.trat, nome: nomeTrat(l.trat), desc: COMBO[l.trat] ? COMBO[l.trat][1] : '', min: Infinity };
       if (l.preco != null) vistos[l.trat].min = Math.min(vistos[l.trat].min, l.preco);
     });
-    TRAT_LOJA[slug] = Object.values(vistos).sort((a, b) => a.min - b.min);
+    TRAT_LOJA[slug] = Object.values(vistos).sort((a, b) => a.min === b.min ? 0 : a.min - b.min);
   }
   const usaDB = slug => Object.prototype.hasOwnProperty.call(DB, slug);
   function todas(slug) { return usaDB(slug) ? DB[slug] : (LENTES_POR_LOJA[slug] || []); }
@@ -121,6 +121,7 @@
     return cil > 0 ? { esf: esf + cil, cil: -cil } : { esf, cil };
   }
   function olhoCabe(lente, esf, cil) {
+    if (!lente.faixas.length) return true; // 23/12/2026: lente sem faixa serve para qualquer grau (a ótica confirma)
     const o = transpoe(esf, cil);
     return lente.faixas.some(x => o.esf >= x.esfMin - 1e-9 && o.esf <= x.esfMax + 1e-9 &&
                                   o.cil >= x.cilMin - 1e-9 && o.cil <= x.cilMax + 1e-9);
@@ -140,12 +141,12 @@
      as multifocais (trat = 'multifocal'). Da mais simples (índice menor) pra mais fina. */
   function lentesQueServem(slug, trat, receita) {
     return todas(slug).filter(l => (trat === 'multifocal' ? ehMulti(l) : (!ehMulti(l) && l.tipo !== 'sem_grau' && l.trat === trat)) && cabe(l, receita))
-      .sort((a, b) => (ORDEM_INDICE[a.indice] ?? 9) - (ORDEM_INDICE[b.indice] ?? 9) || (a.preco || 0) - (b.preco || 0));
+      .sort((a, b) => (a.faixas.length ? 0 : 1) - (b.faixas.length ? 0 : 1) || (ORDEM_INDICE[a.indice] ?? 9) - (ORDEM_INDICE[b.indice] ?? 9) || (a.preco || 0) - (b.preco || 0));
   }
   /* Tratamentos que têm pelo menos 1 lente pra esse grau (pra avisar antes). */
   function tratamentosQueServem(slug, receita) {
     const ls = todas(slug);
-    return tratamentos(slug).filter(t => ls.some(l => !ehMulti(l) && l.trat === t.id && cabe(l, receita))).map(t => t.id);
+    return tratamentos(slug).filter(t => ls.some(l => !ehMulti(l) && l.trat === t.id && l.faixas.length && cabe(l, receita))).map(t => t.id);
   }
 
   const api = { LENTES_POR_LOJA, TRATAMENTOS, registra, tratamentos, temLentes, temMultifocal, lente, nomeTrat,
