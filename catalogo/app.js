@@ -4636,7 +4636,8 @@
       tit.append(lzaEl('b', null, l.nome));
       info.append(tit);
       const tags = lzaEl('div', 'lza-tags');
-      tags.append(lzaEl('span', 'lza-tag', lzaNomeTipo(l.tipo)), lzaEl('span', 'lza-tag', l.indice));
+      tags.append(lzaEl('span', 'lza-tag', lzaNomeTipo(l.tipo)));
+      if (l.indice) tags.append(lzaEl('span', 'lza-tag', l.indice)); // 23/12/2026: espessura opcional
       (l.trat || []).forEach(t => tags.append(lzaEl('span', 'lza-tag cinza', lzaNomeTrat(t))));
       tags.append(lzaEl('span', 'lza-tag cinza', (l.faixas || []).length + ((l.faixas || []).length === 1 ? ' faixa de grau' : ' faixas de grau')));
       info.append(tags);
@@ -4665,7 +4666,11 @@
       const b = lzaEl('button', 'admin-cat-chip' + (sel.includes(id) ? ' sel' : ''), nome); b.type = 'button'; b.dataset.v = id;
       b.onclick = () => {
         if (multi) b.classList.toggle('sel');
-        else { box.querySelectorAll('.admin-cat-chip').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); }
+        else {
+          const tira = boxSel === '#lza-indice' && b.classList.contains('sel'); // espessura é opcional: clicar de novo desmarca
+          box.querySelectorAll('.admin-cat-chip').forEach(x => x.classList.remove('sel'));
+          if (!tira) b.classList.add('sel');
+        }
         if (boxSel === '#lza-tipo') $('#lza-adicao').hidden = !lzaTemAdicao();
       };
       box.append(b);
@@ -4742,10 +4747,9 @@
   function lzaSalvar() {
     $('#lza-erro').hidden = true;
     const nome = $('#lza-nome').value.trim();
-    const tipo = lzaLidos('#lza-tipo')[0], indice = lzaLidos('#lza-indice')[0], trat = lzaLidos('#lza-trat');
+    const tipo = lzaLidos('#lza-tipo')[0], indice = lzaLidos('#lza-indice')[0] || '', trat = lzaLidos('#lza-trat');
     if (!nome) return lzaAviso('Dê um nome para a lente.');
     if (!tipo) return lzaAviso('Escolha o tipo de lente.');
-    if (!indice) return lzaAviso('Escolha a espessura (índice).');
     const faixas = [];
     for (const row of $('#lza-faixas').children) {
       const v = {}; row.querySelectorAll('input').forEach(i => { v[i.dataset.k] = lzaNum(i.value); });
@@ -4818,7 +4822,7 @@
   // fotossensível, ou índice sem produto na vitrine), vale ele. Senão vem do PRODUTO de lente
   // cadastrado no catálogo (ex.: "Lente Monofocal 1.56"): o lojista muda no painel e o fluxo acompanha. Casa pelo índice no nome.
   function lzProduto(l) {
-    if (!l) return null;
+    if (!l || !l.indice) return null; // sem espessura não dá para casar com o produto pelo nome
     const idx = String(l.indice).slice(0, 4);
     const ok = p => p.active && /lente/i.test(p.name) && p.name.includes(idx) && numeroPositivo(precoProduto(p));
     return (catalog || []).find(ok) || null;
@@ -4914,7 +4918,7 @@
           '<p class="lz-sub">' + lzEsc(lz.multifocal ? 'Multifocal' : lzTratNome(lz.trat)) + ' · ' + lzEsc(lzResumoReceita(lz.receita)) + '</p><div class="lz-opcoes">' +
           lista.map((l, i) => '<button class="lz-opcao lz-lente' + (lz.lente && lz.lente.id === l.id ? ' sel' : '') + '" data-lz-lente="' + lzEsc(l.id) + '">' +
             (i === 0 ? '<em>Indicada</em>' : '') + (l.img ? '<img class="lz-lente-foto" src="' + lzEsc(l.img) + '" alt="">' : '') + '<b>' + lzEsc(l.nome) + '</b>' +
-            '<small>Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') + (l.prazo ? ' · ' + lzEsc(l.prazo) : '') + '</small>' +
+            (l.indice || l.prazo ? '<small>' + [l.indice ? 'Índice ' + lzEsc(l.indice) + (/^1\.(67|74)/.test(l.indice) ? ' · mais fina, boa pra grau alto' : /Poli/.test(l.indice) ? ' · mais resistente a impacto' : '') : '', l.prazo ? lzEsc(l.prazo) : ''].filter(Boolean).join(' · ') + '</small>' : '') +
             (l.desc && l.trats ? '<small>' + lzEsc(l.desc) + '</small>' : '') +
             (lzPreco(l) ? '<span class="lz-preco">' + (lzPrecoDe(l) ? '<s>' + lzPrecoDe(l) + '</s> ' : '') + lzPreco(l) + '</span>'
               : '<small>Valor com a ótica</small>') + '</button>').join('') +
