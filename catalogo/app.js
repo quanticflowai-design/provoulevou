@@ -285,12 +285,33 @@
     return Object.assign({ content_name: p.name || '', content_ids: [String(p.id || '')], content_type: 'product' }, v > 0 ? { value: v, currency: 'BRL' } : {});
   }
 
+  // ── Google Tag Manager por loja (23/12/2026) ──
+  // Só liga na loja com pl_catalog_stores.gtm_id, e nunca no painel do lojista (#admin).
+  let _gtmOn = false;
+  function gtmInit(id) {
+    id = String(id || '').trim().toUpperCase();
+    if (_gtmOn || !/^GTM-[A-Z0-9]{4,12}$/.test(id) || /admin/i.test(location.hash)) return;
+    _gtmOn = true;
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    const sc = document.createElement('script');
+    sc.async = true; sc.src = 'https://www.googletagmanager.com/gtm.js?id=' + id;
+    document.head.appendChild(sc);
+  }
+  // O GTM só conta conversão em clique de LINK (gatilho "wa.me"); window.open passa em branco.
+  function abreZap(url) {
+    if (!_gtmOn) { window.open(url, '_blank'); return; }
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
+  }
+
   async function loadStore() {
     // store_api_key entra no select: e ela que autentica a loja nos geradores.
     // Fica exposta no browser, igual a api_key dos widgets das outras lojas — o
     // gerador so aceita se o Origin bater com o domain registrado.
     const rows = await sbGet('pl_catalog_stores?slug=eq.' + encodeURIComponent(STORE_SLUG) +
-      '&is_active=eq.true&select=id,slug,display_name,logo_url,whatsapp,bio,primary_color,tema,is_active,store_api_key,categorias_ordem,meta_pixel_id,fluxo_lentes,lentes&limit=1');
+      '&is_active=eq.true&select=id,slug,display_name,logo_url,whatsapp,bio,primary_color,tema,is_active,store_api_key,categorias_ordem,meta_pixel_id,gtm_id,fluxo_lentes,lentes&limit=1');
     storeRow = (rows && rows[0]) || null;
     // 30/11/2026: lentes cadastradas na aba Lentes (só lojas com fluxo_lentes) valem no lugar da grade fixa do lentes.js
     try { if (storeRow && storeRow.fluxo_lentes && Array.isArray(storeRow.lentes) && window.PLLentes) window.PLLentes.registra(STORE_SLUG, storeRow.lentes); } catch (e) {}
@@ -313,6 +334,7 @@
         ap.href = storeRow.logo_url;
       }
       pixelInit(storeRow.meta_pixel_id);
+      gtmInit(storeRow.gtm_id);
       aplicaTema(storeRow.primary_color);
       // O logo nasce escondido e sem src (ver index.html): só entra em cena o da
       // loja de verdade. Sem logo cadastrado, mostra o nome em texto — melhor que
@@ -4455,7 +4477,7 @@
       ' no provador virtual da ' + STORE.name + ' e quero comprar' +
       (unidade ? ' na unidade ' + unidade.rotulo : '') + '.' +
       (current && current.unit ? ' Unidade do produto: ' + current.unit + '.' : '') + textoTamanho();
-    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(txt), '_blank');
+    abreZap('https://wa.me/' + num + '?text=' + encodeURIComponent(txt));
   }
   // Compra SEM provar: as demais lojas só compram depois da prova (vira lead).
   // Aqui entra quem pediu botão de compra na vitrine e na página do produto.
@@ -4472,7 +4494,7 @@
     const txt = 'Oi! Vi o ' + (nome || p.name) +
       (numeroPositivo(precoProduto(p)) ? ' (' + brl(precoProduto(p)) + ')' : '') +
       ' no catálogo da ' + STORE.name + ' e quero comprar.' + textoTamanho();
-    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(txt), '_blank');
+    abreZap('https://wa.me/' + num + '?text=' + encodeURIComponent(txt));
   }
   $('#btn-buy-direct').addEventListener('click', () => { if (current) comprarDireto(current, nomeProdutoAtual()); });
   $('#btn-buy').addEventListener('click', e => comprarNoWhatsapp(e.currentTarget.dataset.telefone));
@@ -4912,7 +4934,7 @@
     const obsEl = document.getElementById('lz-obs');
     lz.obs = obsEl ? String(obsEl.value || '').trim().slice(0, 300) : (lz.obs || '');
     if (lz.obs) linhas.push('*Observação:* ' + lz.obs);
-    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(linhas.join('\n')), '_blank');
+    abreZap('https://wa.me/' + num + '?text=' + encodeURIComponent(linhas.join('\n')));
   }
 
   $('#btn-lentes').addEventListener('click', lzAbrir);
@@ -4952,7 +4974,7 @@
       const num = tel.length <= 11 ? '55' + tel : tel;
       const txt = 'Oi! Usei minhas provas de hoje no provador virtual da ' + STORE.name +
         (current && current.name ? ' e fiquei interessado no ' + nomeProdutoAtual() : '') + '.';
-      window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(txt), '_blank');
+      abreZap('https://wa.me/' + num + '?text=' + encodeURIComponent(txt));
     });
   }
   $('#btn-tryother').addEventListener('click', () => show('catalog'));
