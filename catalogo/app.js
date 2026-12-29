@@ -943,7 +943,10 @@
                 brand: '#141414', dark: '#000000', soft: 'rgba(20,20,20,.07)', on: '#ffffff' },
     // Tu Linda — semijoias; logo dourado sobre rosa chapado -> fundo = rosa do logo; marrom-dourado fechado p/ contraste (~5,5:1 no rosa, ~8:1 com branco)
     tulinda: { bg: '#FDBDC6', card: '#FFFFFF', line: '#F3A9B5',
-                brand: '#6E4410', dark: '#55340B', soft: 'rgba(110,68,16,.10)', on: '#ffffff' }
+                brand: '#6E4410', dark: '#55340B', soft: 'rgba(110,68,16,.10)', on: '#ffffff' },
+    // Jéssica Valentim — logo azul-ardósia sobre branco; contraste ~6,4:1 com branco
+    jessicavalentim: { bg: '#FFFFFF', card: '#FFFFFF', line: '#DDE5EC',
+                brand: '#3D6080', dark: '#2C4760', soft: 'rgba(61,96,128,.10)', on: '#ffffff' }
   };
 
   // ─────────── Tema ───────────
